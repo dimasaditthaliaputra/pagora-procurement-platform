@@ -30,4 +30,14 @@ interface PrediksiHargaRepositoryInterface
      * Row holding the highest recommended ceiling price in the most recent forecast run.
      */
     public function latestCeiling(int $commodityId): ?PrediksiHarga;
+
+    /**
+     * Batch-fetch the highest ceiling row (from the latest forecast run) for every
+     * commodity ID in the given array.  Returns a Collection keyed by commodity_id.
+     * Commodities that have no prediction rows are simply absent from the result.
+     *
+     * @param  list<int>  $commodityIds
+     * @return Collection<int, PrediksiHarga> keyed by commodity_id
+     */
+    public function latestCeilingsForCommodities(array $commodityIds): Collection;
 }

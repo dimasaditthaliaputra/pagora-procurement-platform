@@ -69,6 +69,18 @@ class PricePredictionService
     }
 
     /**
+     * Batch-fetch ceiling rows for multiple commodities in a single SQL query.
+     * Returns a Collection keyed by commodity_id.
+     *
+     * @param  list<int>  $commodityIds
+     * @return Collection<int, PrediksiHarga>
+     */
+    public function latestCeilingsForCommodities(array $commodityIds): Collection
+    {
+        return $this->predictions->latestCeilingsForCommodities($commodityIds);
+    }
+
+    /**
      * Sync every active commodity mapped to a BI code, one after another (BI etiquette).
      *
      * @return array<string, array{status: string, message: string}>

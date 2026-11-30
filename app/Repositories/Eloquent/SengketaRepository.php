@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Repositories\Contracts\SengketaRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -141,43 +142,123 @@ class SengketaRepository implements SengketaRepositoryInterface
     {
         $tenantId = $actor->vendor_id !== null ? null : (int) $actor->tenant_id;
 
-        return $this->basePartyQuery($actor)
+        $sengketa = $this->basePartyQuery($actor)
             ->where('uuid', $uuid)
             ->with([
-                'pembuka.role',
                 'purchaseOrder.vendor',
                 'purchaseOrder.perusahaanBuyer',
-                'purchaseOrder.pembuat.role',
                 'purchaseOrder.poItems.komoditas.tenantCommodities' => function ($q) use ($tenantId): void {
                     // The Vendor sees the buyer's tolerance; the resolver picks the PO Tenant's row.
                     $q->when($tenantId !== null, fn ($tq) => $tq->where('tenant_id', $tenantId));
                 },
-                'purchaseOrder.pengiriman.pelapor',
-                'purchaseOrder.penerimaanBarang.inspector',
+                'purchaseOrder.pengiriman',
                 'purchaseOrder.penerimaanBarang.shipment',
                 'purchaseOrder.penerimaanBarang.items.poItem.komoditas',
-                'purchaseOrder.chatNegosiasi.pengirim.role',
+                'purchaseOrder.chatNegosiasi',
                 'poItem.komoditas.tenantCommodities' => function ($q) use ($tenantId): void {
                     $q->when($tenantId !== null, fn ($tq) => $tq->where('tenant_id', $tenantId));
                 },
-                'poItem.penerimaanBarangItems.goodsReceipt.inspector',
                 'poItem.penerimaanBarangItems.goodsReceipt.shipment',
-                'invoice.verifikator',
                 'invoice.creditNotes',
                 'purchaseOrder.invoices.creditNotes',
                 'creditNotes.invoice',
-                'creditNotes.pembuat',
-                'creditNotes.vendorConfirmer',
                 'purchaseReturns.items.poItem.komoditas',
                 'purchaseReturns.items.receiptItem',
-                'purchaseReturns.pembuat',
                 'purchaseReturns.purchaseOrder',
-                'purchaseReturns.vendorConfirmer',
-                'vendorConfirmer',
-                'penyelesai',
-                'logs.penulis.role',
+                'logs',
             ])
             ->first();
+
+        if ($sengketa !== null) {
+            $this->hydrateUsers($sengketa);
+        }
+
+        return $sengketa;
+    }
+
+    /**
+     * Batch-hydrate all BelongsTo(User) relations across a Sengketa aggregate in a single
+     * `users` query + a single `roles` query (replaces up to 14 repeated `users` queries).
+     */
+    private function hydrateUsers(Sengketa $sengketa): void
+    {
+        /** @var list<array{0: Model, 1: string, 2: int|null}> $bindings */
+        $bindings = [
+            [$sengketa, 'pembuka', $sengketa->opened_by !== null ? (int) $sengketa->opened_by : null],
+            [$sengketa, 'vendorConfirmer', $sengketa->vendor_confirmed_by !== null ? (int) $sengketa->vendor_confirmed_by : null],
+            [$sengketa, 'penyelesai', $sengketa->resolved_by !== null ? (int) $sengketa->resolved_by : null],
+        ];
+
+        $po = $sengketa->relationLoaded('purchaseOrder') ? $sengketa->purchaseOrder : null;
+        if ($po !== null) {
+            $bindings[] = [$po, 'pembuat', $po->created_by !== null ? (int) $po->created_by : null];
+
+            if ($po->relationLoaded('pengiriman')) {
+                foreach ($po->pengiriman as $shipment) {
+                    $bindings[] = [$shipment, 'pelapor', $shipment->reported_by !== null ? (int) $shipment->reported_by : null];
+                }
+            }
+
+            if ($po->relationLoaded('penerimaanBarang')) {
+                foreach ($po->penerimaanBarang as $receipt) {
+                    $bindings[] = [$receipt, 'inspector', $receipt->inspected_by !== null ? (int) $receipt->inspected_by : null];
+                }
+            }
+
+            if ($po->relationLoaded('chatNegosiasi')) {
+                foreach ($po->chatNegosiasi as $message) {
+                    $bindings[] = [$message, 'pengirim', $message->sender_id !== null ? (int) $message->sender_id : null];
+                }
+            }
+        }
+
+        $poItem = $sengketa->relationLoaded('poItem') ? $sengketa->poItem : null;
+        if ($poItem !== null && $poItem->relationLoaded('penerimaanBarangItems')) {
+            foreach ($poItem->penerimaanBarangItems as $receiptItem) {
+                $receipt = $receiptItem->relationLoaded('goodsReceipt') ? $receiptItem->goodsReceipt : null;
+                if ($receipt !== null) {
+                    $bindings[] = [$receipt, 'inspector', $receipt->inspected_by !== null ? (int) $receipt->inspected_by : null];
+                }
+            }
+        }
+
+        $invoice = $sengketa->relationLoaded('invoice') ? $sengketa->invoice : null;
+        if ($invoice !== null) {
+            $bindings[] = [$invoice, 'verifikator', $invoice->diverifikasi_oleh !== null ? (int) $invoice->diverifikasi_oleh : null];
+        }
+
+        if ($sengketa->relationLoaded('creditNotes')) {
+            foreach ($sengketa->creditNotes as $note) {
+                $bindings[] = [$note, 'pembuat', $note->created_by !== null ? (int) $note->created_by : null];
+                $bindings[] = [$note, 'vendorConfirmer', $note->vendor_confirmed_by !== null ? (int) $note->vendor_confirmed_by : null];
+            }
+        }
+
+        if ($sengketa->relationLoaded('purchaseReturns')) {
+            foreach ($sengketa->purchaseReturns as $return) {
+                $bindings[] = [$return, 'pembuat', $return->created_by !== null ? (int) $return->created_by : null];
+                $bindings[] = [$return, 'vendorConfirmer', $return->vendor_confirmed_by !== null ? (int) $return->vendor_confirmed_by : null];
+            }
+        }
+
+        if ($sengketa->relationLoaded('logs')) {
+            foreach ($sengketa->logs as $log) {
+                $bindings[] = [$log, 'penulis', $log->user_id !== null ? (int) $log->user_id : null];
+            }
+        }
+
+        $userIds = array_values(array_unique(array_filter(
+            array_map(static fn (array $binding): ?int => $binding[2], $bindings),
+            static fn (?int $id): bool => $id !== null,
+        )));
+
+        $users = $userIds !== []
+            ? User::query()->with('role')->whereIn('id', $userIds)->get()->keyBy('id')
+            : collect();
+
+        foreach ($bindings as [$record, $relationName, $userId]) {
+            $record->setRelation($relationName, $userId !== null ? $users->get($userId) : null);
+        }
     }
 
     /**

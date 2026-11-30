@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\VerificationStatus;
+use Database\Factories\VendorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -35,6 +36,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Hidden(['id'])]
 class Vendor extends Model
 {
+    /** @use HasFactory<VendorFactory> */
     use HasFactory, HasUuids, SoftDeletes;
 
     /**

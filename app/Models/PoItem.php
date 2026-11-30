@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\NegotiationStatus;
+use Database\Factories\PoItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,7 +29,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Hidden(['id', 'estimated_unit_price'])]
 class PoItem extends Model
 {
-    use HasUuids;
+    /** @use HasFactory<PoItemFactory> */
+    use HasFactory, HasUuids;
 
     protected $table = 'po_item';
 

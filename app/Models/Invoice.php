@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\StatusMatching;
+use Database\Factories\InvoiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,7 +30,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Hidden(['id'])]
 class Invoice extends Model
 {
-    use HasUuids;
+    /** @use HasFactory<InvoiceFactory> */
+    use HasFactory, HasUuids;
 
     public const UPDATED_AT = null;
 

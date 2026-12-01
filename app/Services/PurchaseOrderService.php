@@ -147,8 +147,12 @@ class PurchaseOrderService
 
         $commodities = $commodityQuery->orderBy('name')->get();
 
-        $komoditasOptions = $commodities->map(function (Komoditas $commodity) {
-            $ceiling = $this->pricePredictionService->latestCeiling($commodity->id);
+        // Batch-fetch ceiling prices for all commodities in a single query (instead of 2×N).
+        $commodityIds = $commodities->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $ceilingsByComId = $this->pricePredictionService->latestCeilingsForCommodities($commodityIds);
+
+        $komoditasOptions = $commodities->map(function (Komoditas $commodity) use ($ceilingsByComId) {
+            $ceiling = $ceilingsByComId->get($commodity->id);
             $hargaPagu = $ceiling !== null ? (float) $ceiling->recommended_ceiling_price : null;
 
             return [

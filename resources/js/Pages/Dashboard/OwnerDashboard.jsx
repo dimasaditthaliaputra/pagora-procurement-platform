@@ -173,7 +173,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                 <h1 className="text-2xl font-bold tracking-tight">
                     Selamat Datang Kembali, {userName || 'Owner'}!
                 </h1>
-                <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl">
+                <p className="text-sm leading-relaxed text-muted-foreground text-justify">
                     Semoga aktivitas bisnis Anda berjalan lancar hari ini. Melalui halaman ini,
                     Anda dapat memantau kesehatan pengadaan perusahaan secara menyeluruh—mulai dari
                     progres Purchase Order, kecocokan verifikasi tagihan 3-Way Matching, hingga

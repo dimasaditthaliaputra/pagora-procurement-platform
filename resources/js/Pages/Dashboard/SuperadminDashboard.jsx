@@ -225,7 +225,7 @@ export default function SuperadminDashboard({ userName, dashboard }) {
                 <h1 className="text-2xl font-bold tracking-tight">
                     Selamat Datang Kembali, {userName || 'Superadmin'}!
                 </h1>
-                <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl">
+                <p className="text-sm leading-relaxed text-muted-foreground text-justify">
                     Selamat bertugas mengawal tata kelola dan keandalan ekosistem B2B{' '}
                     {integrations.app_name}. Melalui pusat kendali ini, Anda dapat meninjau antrean
                     verifikasi pendaftaran perusahaan dan dokumen legalitas pemasok, memperbarui

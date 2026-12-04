@@ -121,30 +121,15 @@ export default function QcDashboard({ userName, dashboard }) {
 
             {/* Banner pengiriman menunggu inspeksi */}
             {inspectionsStats.pending_receipts > 0 && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 mt-0.5 sm:mt-0">
-                            <AlertTriangle className="size-5" />
-                        </div>
-                        <div className="space-y-0.5">
-                            <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">
-                                Terdapat Pengiriman Belum Diinspeksi
-                            </p>
-                            <p className="text-xs text-amber-800/90 dark:text-amber-300/90">
-                                <strong>{inspectionsStats.pending_receipts} pengiriman</strong> telah
-                                tiba di gudang dan menunggu inspeksi kualitas barang.
-                            </p>
-                        </div>
+                <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="size-4" />
                     </div>
-                    <Button
-                        asChild
-                        size="sm"
-                        className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white shrink-0"
-                    >
-                        <Link href="/inspeksi-qc/pesanan-in-transit">
-                            Mulai Inspeksi ({inspectionsStats.pending_receipts})
-                        </Link>
-                    </Button>
+                    <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-200 leading-relaxed">
+                        Terdapat{' '}
+                        <strong>{inspectionsStats.pending_receipts} pengiriman barang</strong> di
+                        gudang yang memerlukan tindak lanjut pemeriksaan kualitas.
+                    </p>
                 </div>
             )}
 

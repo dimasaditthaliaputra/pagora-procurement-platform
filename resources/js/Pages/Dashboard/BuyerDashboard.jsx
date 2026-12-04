@@ -167,6 +167,22 @@ export default function BuyerDashboard({ userName, dashboard }) {
         ? dashboard.active_disputes
         : [];
 
+    const totalAttentionItems =
+        Number(invoicesStats.pending || 0) +
+        Number(invoicesStats.mismatched || 0) +
+        Number(disputesStats.active || 0);
+    const attentionCategories = [
+        invoicesStats.pending > 0 && 'verifikasi tagihan',
+        invoicesStats.mismatched > 0 && 'tagihan selisih',
+        disputesStats.active > 0 && 'sengketa aktif',
+    ].filter(Boolean);
+    const attentionSummaryLabel =
+        attentionCategories.length <= 1
+            ? attentionCategories[0] || ''
+            : attentionCategories.length === 2
+              ? `${attentionCategories[0]} dan ${attentionCategories[1]}`
+              : `${attentionCategories.slice(0, -1).join(', ')}, dan ${attentionCategories[attentionCategories.length - 1]}`;
+
     return (
         <div className="flex flex-col gap-6 pb-8">
             {/* Header */}
@@ -193,51 +209,16 @@ export default function BuyerDashboard({ userName, dashboard }) {
                 </div>
             </div>
 
-            {/* Banner Tagihan Butuh Verifikasi */}
-            {(invoicesStats.pending > 0 || invoicesStats.mismatched > 0 || disputesStats.active > 0) && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 mt-0.5 sm:mt-0">
-                            <AlertTriangle className="size-5" />
-                        </div>
-                        <div className="space-y-0.5">
-                            <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">
-                                Terdapat Item yang Membutuhkan Perhatian
-                            </p>
-                            <p className="text-xs text-amber-800/90 dark:text-amber-300/90">
-                                {invoicesStats.pending > 0 && (
-                                    <span>
-                                        <strong>{invoicesStats.pending} tagihan</strong> menunggu verifikasi 3-Way Matching
-                                    </span>
-                                )}
-                                {invoicesStats.pending > 0 && invoicesStats.mismatched > 0 && ' • '}
-                                {invoicesStats.mismatched > 0 && (
-                                    <span>
-                                        <strong>{invoicesStats.mismatched} tagihan tidak cocok</strong> perlu ditindaklanjuti
-                                    </span>
-                                )}
-                                {disputesStats.active > 0 && (invoicesStats.pending > 0 || invoicesStats.mismatched > 0) && ' • '}
-                                {disputesStats.active > 0 && (
-                                    <span>
-                                        <strong>{disputesStats.active} sengketa aktif</strong> menunggu penyelesaian
-                                    </span>
-                                )}
-                            </p>
-                        </div>
+            {/* Banner Perhatian Pengadaan & Tagihan */}
+            {totalAttentionItems > 0 && (
+                <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="size-4" />
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {(invoicesStats.pending > 0 || invoicesStats.mismatched > 0) && (
-                            <Button
-                                asChild
-                                size="sm"
-                                className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white"
-                            >
-                                <Link href="/verifikasi-tagihan">
-                                    Verifikasi Tagihan ({invoicesStats.pending + invoicesStats.mismatched})
-                                </Link>
-                            </Button>
-                        )}
-                    </div>
+                    <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-200 leading-relaxed">
+                        Terdapat <strong>{totalAttentionItems} item pengadaan</strong> yang
+                        memerlukan tindak lanjut ({attentionSummaryLabel}).
+                    </p>
                 </div>
             )}
 

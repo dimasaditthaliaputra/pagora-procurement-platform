@@ -189,30 +189,14 @@ export default function VendorDashboard({ userName, dashboard }) {
 
             {/* Banner PO menunggu respons */}
             {ordersStats.pending_response > 0 && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 mt-0.5 sm:mt-0">
-                            <ShoppingBag className="size-5" />
-                        </div>
-                        <div className="space-y-0.5">
-                            <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">
-                                Terdapat Pesanan Menunggu Respons Anda
-                            </p>
-                            <p className="text-xs text-amber-800/90 dark:text-amber-300/90">
-                                <strong>{ordersStats.pending_response} Purchase Order</strong> telah masuk
-                                dan menunggu persetujuan atau negosiasi harga dari Anda.
-                            </p>
-                        </div>
+                <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                        <ShoppingBag className="size-4" />
                     </div>
-                    <Button
-                        asChild
-                        size="sm"
-                        className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white shrink-0"
-                    >
-                        <Link href="/purchase-order">
-                            Tanggapi Pesanan ({ordersStats.pending_response})
-                        </Link>
-                    </Button>
+                    <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-200 leading-relaxed">
+                        Terdapat <strong>{ordersStats.pending_response} pesanan masuk</strong> yang
+                        memerlukan tindak lanjut persetujuan atau negosiasi harga.
+                    </p>
                 </div>
             )}
 

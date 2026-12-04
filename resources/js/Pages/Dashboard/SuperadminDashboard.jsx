@@ -206,6 +206,12 @@ export default function SuperadminDashboard({ userName, dashboard }) {
 
     const totalPendingVerifications =
         (tenantsStats.pending ?? 0) + (vendorsStats.pending ?? 0);
+    const verificationCategories = [
+        (tenantsStats.pending ?? 0) > 0 && 'pendaftaran tenant',
+        ((vendorsStats.pending ?? 0) > 0 || (vendorsStats.pending_documents ?? 0) > 0) &&
+            'legalitas vendor',
+    ].filter(Boolean);
+    const verificationSummaryLabel = verificationCategories.join(' dan ');
 
     const maxMonthlyValue = Math.max(
         1,
@@ -235,65 +241,29 @@ export default function SuperadminDashboard({ userName, dashboard }) {
 
             {/* Banner Peringatan Antrean Verifikasi bila ada yang Pending */}
             {(totalPendingVerifications > 0 || vendorsStats.pending_documents > 0) && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 mt-0.5 sm:mt-0">
-                            <AlertTriangle className="size-5" />
-                        </div>
-                        <div className="space-y-0.5">
-                            <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">
-                                Terdapat Antrean Verifikasi Akun &amp; Dokumen Legalitas
-                            </p>
-                            <p className="text-xs text-amber-800/90 dark:text-amber-300/90">
-                                {tenantsStats.pending > 0 && (
-                                    <span>
-                                        <strong>{tenantsStats.pending} Perusahaan Buyer (Tenant)</strong>{' '}
-                                        menunggu persetujuan
-                                    </span>
-                                )}
-                                {tenantsStats.pending > 0 &&
-                                    (vendorsStats.pending > 0 ||
-                                        vendorsStats.pending_documents > 0) &&
-                                    ' serta '}
-                                {(vendorsStats.pending > 0 ||
-                                    vendorsStats.pending_documents > 0) && (
-                                    <span>
-                                        <strong>{vendorsStats.pending} Rekanan Vendor</strong> (
-                                        {vendorsStats.pending_documents} berkas legalitas) menunggu
-                                        pemeriksaan
-                                    </span>
-                                )}
-                                . Akun baru belum dapat masuk ke sistem sebelum diverifikasi.
-                            </p>
-                        </div>
+                <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="size-4" />
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {tenantsStats.pending > 0 && (
-                            <Button
-                                asChild
-                                size="sm"
-                                variant="outline"
-                                className="h-8 text-xs border-amber-600/30 bg-background hover:bg-amber-500/10"
-                            >
-                                <Link href="/master/tenant/verifikasi-dokumen?verification_status=pending">
-                                    Verifikasi Tenant ({tenantsStats.pending})
-                                </Link>
-                            </Button>
+                    <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-200 leading-relaxed">
+                        {totalPendingVerifications > 0 ? (
+                            <>
+                                Terdapat{' '}
+                                <strong>
+                                    {totalPendingVerifications} pengajuan verifikasi mitra
+                                </strong>{' '}
+                                yang memerlukan tindak lanjut ({verificationSummaryLabel}).
+                            </>
+                        ) : (
+                            <>
+                                Terdapat{' '}
+                                <strong>
+                                    {vendorsStats.pending_documents} dokumen legalitas vendor
+                                </strong>{' '}
+                                yang memerlukan tindak lanjut pemeriksaan.
+                            </>
                         )}
-                        {(vendorsStats.pending > 0 ||
-                            vendorsStats.pending_documents > 0) && (
-                            <Button
-                                asChild
-                                size="sm"
-                                className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white"
-                            >
-                                <Link href="/master/vendor/verifikasi-dokumen?verification_status=pending">
-                                    Verifikasi Vendor ({vendorsStats.pending})
-                                </Link>
-                            </Button>
-                        )}
-                    </div>
+                    </p>
                 </div>
             )}
 

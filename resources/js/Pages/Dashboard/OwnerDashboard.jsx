@@ -149,11 +149,24 @@ export default function OwnerDashboard({ userName, dashboard }) {
     const activeDisputesCount = Number(governanceStats.disputes_active || 0);
     const inTransitQcCount = Number(governanceStats.qc_in_transit || 0);
 
-    const hasAttentionItems =
-        pendingInvoicesCount > 0 ||
-        mismatchedInvoicesCount > 0 ||
-        activeDisputesCount > 0 ||
-        inTransitQcCount > 0;
+    const totalAttentionItems =
+        pendingInvoicesCount +
+        mismatchedInvoicesCount +
+        inTransitQcCount +
+        activeDisputesCount;
+    const hasAttentionItems = totalAttentionItems > 0;
+    const attentionCategories = [
+        pendingInvoicesCount > 0 && 'verifikasi tagihan',
+        mismatchedInvoicesCount > 0 && 'tagihan selisih',
+        inTransitQcCount > 0 && 'antrean inspeksi',
+        activeDisputesCount > 0 && 'sengketa aktif',
+    ].filter(Boolean);
+    const attentionSummaryLabel =
+        attentionCategories.length <= 1
+            ? attentionCategories[0] || ''
+            : attentionCategories.length === 2
+              ? `${attentionCategories[0]} dan ${attentionCategories[1]}`
+              : `${attentionCategories.slice(0, -1).join(', ')}, dan ${attentionCategories[attentionCategories.length - 1]}`;
 
     const maxMonthlyCount = Math.max(
         1,
@@ -181,83 +194,17 @@ export default function OwnerDashboard({ userName, dashboard }) {
                 </p>
             </div>
 
-            {/* Banner Perhatian Eksekutif (Tagihan Menunggu, Selisih 3-Way Matching, Sengketa, atau Antrean QC) */}
+            {/* Banner Perhatian Eksekutif */}
             {hasAttentionItems && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 mt-0.5 sm:mt-0">
-                            <AlertTriangle className="size-5" />
-                        </div>
-                        <div className="space-y-0.5">
-                            <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">
-                                Ringkasan Operasional yang Memerlukan Tindak Lanjut
-                            </p>
-                            <p className="text-xs text-amber-800/90 dark:text-amber-300/90">
-                                Status saat ini:{' '}
-                                <strong>
-                                    {formatNumber(pendingInvoicesCount)} tagihan menunggu
-                                    verifikasi 3-Way Matching
-                                </strong>
-                                {mismatchedInvoicesCount > 0 && (
-                                    <>
-                                        ,{' '}
-                                        <strong>
-                                            {formatNumber(mismatchedInvoicesCount)} tagihan
-                                            selisih (mismatched)
-                                        </strong>
-                                    </>
-                                )}
-                                ,{' '}
-                                <strong>
-                                    {formatNumber(inTransitQcCount)} pengiriman menunggu
-                                    inspeksi QC
-                                </strong>
-                                , dan{' '}
-                                <strong>
-                                    {formatNumber(activeDisputesCount)} sengketa aktif
-                                </strong>
-                                .
-                            </p>
-                        </div>
+                <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="size-4" />
                     </div>
-
-                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-                        {pendingInvoicesCount > 0 && (
-                            <Button
-                                asChild
-                                size="sm"
-                                className="h-8 px-3 text-xs bg-amber-600 hover:bg-amber-700 text-white whitespace-nowrap"
-                            >
-                                <Link href="/verifikasi-tagihan">
-                                    Verifikasi Tagihan ({pendingInvoicesCount})
-                                </Link>
-                            </Button>
-                        )}
-                        {inTransitQcCount > 0 && (
-                            <Button
-                                asChild
-                                size="sm"
-                                variant="outline"
-                                className="h-8 px-3 text-xs border-amber-600/30 bg-background hover:bg-amber-500/10 whitespace-nowrap"
-                            >
-                                <Link href="/inspeksi-qc">
-                                    Inspeksi QC ({inTransitQcCount})
-                                </Link>
-                            </Button>
-                        )}
-                        {activeDisputesCount > 0 && (
-                            <Button
-                                asChild
-                                size="sm"
-                                variant="outline"
-                                className="h-8 px-3 text-xs border-amber-600/30 bg-background hover:bg-amber-500/10 whitespace-nowrap"
-                            >
-                                <Link href="/log-sengketa">
-                                    Log Sengketa ({activeDisputesCount})
-                                </Link>
-                            </Button>
-                        )}
-                    </div>
+                    <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-200 leading-relaxed">
+                        Terdapat{' '}
+                        <strong>{formatNumber(totalAttentionItems)} item operasional</strong> yang
+                        memerlukan tindak lanjut ({attentionSummaryLabel}).
+                    </p>
                 </div>
             )}
 

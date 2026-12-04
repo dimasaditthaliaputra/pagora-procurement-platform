@@ -98,6 +98,11 @@ export default function ManajemenDashboard({ userName, dashboard }) {
 
     const activeDisputesCount =
         (disputesStats.open ?? 0) + (disputesStats.in_mediation ?? 0);
+    const disputeCategories = [
+        (disputesStats.open ?? 0) > 0 && 'menunggu tinjauan awal',
+        (disputesStats.in_mediation ?? 0) > 0 && 'dalam proses mediasi',
+    ].filter(Boolean);
+    const disputeSummaryLabel = disputeCategories.join(' dan ');
     const pendingPartnershipsCount =
         (partnershipsStats.pending_incoming ?? 0) +
         (partnershipsStats.pending_outgoing ?? 0);
@@ -139,54 +144,14 @@ export default function ManajemenDashboard({ userName, dashboard }) {
 
             {/* Banner Peringatan Sengketa Pengadaan Aktif */}
             {activeDisputesCount > 0 && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 mt-0.5 sm:mt-0">
-                            <AlertTriangle className="size-5" />
-                        </div>
-                        <div className="space-y-0.5">
-                            <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">
-                                Terdapat {activeDisputesCount} Sengketa Pengadaan yang Memerlukan
-                                Tinjauan &amp; Mediasi Manajemen
-                            </p>
-                            <p className="text-xs text-amber-800/90 dark:text-amber-300/90">
-                                Rincian:{' '}
-                                <strong>{disputesStats.open} sengketa berstatus Terbuka</strong>{' '}
-                                (menunggu tinjauan awal) dan{' '}
-                                <strong>
-                                    {disputesStats.in_mediation} sengketa Dalam Mediasi
-                                </strong>
-                                . Selama sengketa terbuka, bagian Purchase Order yang terdampak
-                                dibekukan.
-                            </p>
-                        </div>
+                <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="size-4" />
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {disputesStats.open > 0 && (
-                            <Button
-                                asChild
-                                size="sm"
-                                className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white"
-                            >
-                                <Link href="/log-sengketa?status=terbuka">
-                                    Tinjau Sengketa Terbuka ({disputesStats.open})
-                                </Link>
-                            </Button>
-                        )}
-                        {disputesStats.in_mediation > 0 && (
-                            <Button
-                                asChild
-                                size="sm"
-                                variant="outline"
-                                className="h-8 text-xs border-amber-600/30 bg-background hover:bg-amber-500/10"
-                            >
-                                <Link href="/log-sengketa?status=dalam_mediasi">
-                                    Dalam Mediasi ({disputesStats.in_mediation})
-                                </Link>
-                            </Button>
-                        )}
-                    </div>
+                    <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-200 leading-relaxed">
+                        Terdapat <strong>{activeDisputesCount} sengketa pengadaan aktif</strong>{' '}
+                        yang memerlukan tindak lanjut ({disputeSummaryLabel}).
+                    </p>
                 </div>
             )}
 

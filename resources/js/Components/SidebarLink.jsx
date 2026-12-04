@@ -64,17 +64,24 @@ export function SidebarLink({
             tooltip={tooltip || title}
             className={cn(
                 "group flex h-10 w-full items-center justify-between rounded-lg px-3 transition-all duration-200",
+                "group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
                 "text-zinc-400 hover:bg-zinc-900 hover:text-white",
                 "data-[active=true]:bg-white/12 data-[active=true]:text-white data-[active=true]:font-semibold data-[active=true]:shadow-xs data-[active=true]:border data-[active=true]:border-white/10",
                 className
             )}
         >
-            <Link href={href} className="flex w-full items-center justify-between gap-3" {...props}>
-                <div className="flex min-w-0 items-center gap-3">
+            <Link
+                href={href}
+                className="flex w-full items-center justify-between gap-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0"
+                {...props}
+            >
+                <div className="flex min-w-0 items-center gap-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0">
                     {Icon && (
-                        <Icon className="size-5 shrink-0 transition-transform duration-200 group-hover:scale-110 text-zinc-400 group-hover:text-white group-data-[active=true]:text-white" />
+                        <Icon className="size-5! shrink-0 transition-transform duration-200 group-hover:scale-110 text-zinc-400 group-hover:text-white group-data-[active=true]:text-white" />
                     )}
-                    <span className="truncate font-medium">{title || children}</span>
+                    <span className="truncate font-medium group-data-[collapsible=icon]:hidden">
+                        {title || children}
+                    </span>
                 </div>
                 {badge && (
                     <Badge className="ml-auto h-5 px-1.5 text-[10px] font-semibold shrink-0 group-data-[collapsible=icon]:hidden bg-zinc-800 text-zinc-200 border-zinc-700">
@@ -91,7 +98,7 @@ export function SidebarLink({
  */
 export function SidebarItem(props) {
     return (
-        <SidebarMenuItem>
+        <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
             <SidebarLink {...props} />
         </SidebarMenuItem>
     );

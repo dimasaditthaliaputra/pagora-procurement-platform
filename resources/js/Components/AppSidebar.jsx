@@ -145,13 +145,13 @@ export function AppSidebar({ className, ...props }) {
             {...props}
         >
             {/* Header: Logo, Theme Toggle, Notification Bell, & Quick Search */}
-            <SidebarHeader className="border-b border-zinc-800/80 px-4 py-4 group-data-[collapsible=icon]:p-2 transition-all">
-                <div className="flex items-center justify-between gap-2">
+            <SidebarHeader className="border-b border-zinc-800/80 px-4 py-4 group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 transition-all">
+                <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
                     <Link
                         href="/dashboard"
-                        className="group/logo flex items-center gap-2.5 min-w-0 outline-none"
+                        className="group/logo flex items-center gap-2.5 min-w-0 outline-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0"
                     >
-                        <div className="flex aspect-square size-9 items-center justify-center rounded-xl bg-white shadow-2xs border border-white/20 p-1.5 shrink-0 transition-transform duration-200 group-hover/logo:scale-105">
+                        <div className="flex aspect-square size-9 group-data-[collapsible=icon]:size-8 items-center justify-center rounded-xl group-data-[collapsible=icon]:rounded-lg bg-white shadow-2xs border border-white/20 p-1.5 group-data-[collapsible=icon]:p-1 shrink-0 transition-transform duration-200 group-hover/logo:scale-105">
                             <img
                                 src={aplikasi?.logo_url || Logo}
                                 alt={`Logo ${namaAplikasi}`}
@@ -224,9 +224,9 @@ export function AppSidebar({ className, ...props }) {
             </SidebarHeader>
 
             {/* Navigation Content */}
-            <SidebarContent className="px-3 py-3 gap-2">
+            <SidebarContent className="px-3 py-3 gap-2 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-2.5 group-data-[collapsible=icon]:gap-1.5">
                 {!hasResults ? (
-                    <div className="flex flex-col items-center justify-center py-8 px-3 text-center">
+                    <div className="flex flex-col items-center justify-center py-8 px-3 text-center group-data-[collapsible=icon]:hidden">
                         <Search className="size-6 text-zinc-600 mb-2" />
                         <p className="text-xs font-medium text-zinc-400">
                             Tidak ada menu ditemukan
@@ -237,13 +237,20 @@ export function AppSidebar({ className, ...props }) {
                     </div>
                 ) : (
                     navGroups.map((group, index) => (
-                        <SidebarGroup key={group.label} className={index > 0 ? 'mt-2' : ''}>
-                            <SidebarGroupLabel className="px-2 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+                        <SidebarGroup
+                            key={group.label}
+                            className={`${
+                                index > 0
+                                    ? 'mt-2 group-data-[collapsible=icon]:mx-2.5 group-data-[collapsible=icon]:mt-0 group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-zinc-800/70 group-data-[collapsible=icon]:pt-2'
+                                    : ''
+                            } group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-0.5`}
+                        >
+                            <SidebarGroupLabel className="px-2 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase group-data-[collapsible=icon]:hidden">
                                 {group.label}
                             </SidebarGroupLabel>
 
-                            <SidebarGroupContent className="mt-1">
-                                <SidebarMenu className="gap-1">
+                            <SidebarGroupContent className="mt-1 group-data-[collapsible=icon]:mt-0">
+                                <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
                                     {group.items.map((item) => (
                                         <SidebarItem
                                             key={item.title}
@@ -264,14 +271,14 @@ export function AppSidebar({ className, ...props }) {
             </SidebarContent>
 
             {/* Footer: User Profile Card & Account Dropdown */}
-            <SidebarFooter className="mt-auto border-t border-zinc-800/80 p-3">
-                <SidebarMenu>
-                    <SidebarMenuItem>
+            <SidebarFooter className="mt-auto border-t border-zinc-800/80 p-3 group-data-[collapsible=icon]:p-2">
+                <SidebarMenu className="group-data-[collapsible=icon]:items-center">
+                    <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <SidebarMenuButton
                                     size="lg"
-                                    className="group flex h-12 w-full items-center gap-3 rounded-lg p-2 transition-all hover:bg-zinc-900 data-[state=open]:bg-zinc-900"
+                                    className="group flex h-12 w-full items-center gap-3 rounded-lg p-2 transition-all hover:bg-zinc-900 data-[state=open]:bg-zinc-900 group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0!"
                                 >
                                     <Avatar className="size-9 rounded-lg border border-zinc-800 shrink-0">
                                         <AvatarImage

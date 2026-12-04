@@ -60,6 +60,7 @@ export function AppSidebar({ className, ...props }) {
 
     const namaAplikasi = aplikasi?.nama || 'PAGORA';
     const roleLabel = auth?.role?.label ?? 'Pengguna';
+    const companyName = auth?.company?.name ?? null;
     const permissions = auth?.can ?? {};
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -178,8 +179,28 @@ export function AppSidebar({ className, ...props }) {
                     </div>
                 </div>
 
+                {/* Company Identity (Tenant / Vendor) */}
+                {companyName && (
+                    <div
+                        title={companyName}
+                        className="mt-3 flex items-center gap-2.5 rounded-lg border border-zinc-800/90 bg-zinc-900/70 px-2.5 py-2 group-data-[collapsible=icon]:hidden"
+                    >
+                        <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400">
+                            <Building2 className="size-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1 leading-tight">
+                            <p className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
+                                Perusahaan
+                            </p>
+                            <p className="truncate text-xs font-semibold text-zinc-100">
+                                {companyName}
+                            </p>
+                        </div>
+                    </div>
+                )}
+
                 {/* Search Bar */}
-                <div className="relative mt-3 w-full group-data-[collapsible=icon]:hidden">
+                <div className={`${companyName ? 'mt-2.5' : 'mt-3'} relative w-full group-data-[collapsible=icon]:hidden`}>
                     <Search className="absolute top-2.5 left-3 size-4 text-zinc-500 pointer-events-none" />
 
                     <Input

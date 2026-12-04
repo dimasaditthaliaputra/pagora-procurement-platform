@@ -1,10 +1,7 @@
 import { Link } from '@inertiajs/react';
 import {
     ArrowUpRight,
-    CheckCircle2,
-    FileText,
     Handshake,
-    MapPin,
     Plus,
     Receipt,
     ShoppingBag,
@@ -16,7 +13,6 @@ import { Button } from '@/Components/ui/button';
 import {
     Card,
     CardContent,
-    CardDescription,
     CardHeader,
     CardTitle,
 } from '@/Components/ui/card';
@@ -201,7 +197,7 @@ export default function VendorDashboard({ userName, dashboard }) {
             )}
 
             {/* 4 KPI Utama */}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-2">
                 {/* KPI 1: Purchase Order */}
                 <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -243,6 +239,35 @@ export default function VendorDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
+                        <div className="pt-2 border-t space-y-1.5">
+                            <p className="text-[11px] font-medium text-muted-foreground">Pesanan Terbaru</p>
+                            {recentOrders.length === 0 ? (
+                                <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Belum ada Purchase Order masuk.</div>
+                            ) : (
+                                <div className="space-y-1.5">
+                                    {recentOrders.slice(0, 3).map((po) => (
+                                        <Link
+                                            key={po.uuid}
+                                            href={'/purchase-order/' + po.uuid}
+                                            className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="font-semibold text-foreground truncate">{po.po_number}</span>
+                                                    <Badge className={cn('text-[10px] px-1.5 py-0 border shrink-0', getPoStatusClass(po.status))}>
+                                                        {po.status_label}
+                                                    </Badge>
+                                                </div>
+                                                <span className="text-[11px] text-muted-foreground truncate block">
+                                                    {po.buyer_name} • {formatDate(po.created_at)}
+                                                </span>
+                                            </div>
+                                            <span className="font-semibold text-foreground shrink-0">{formatCompactCurrency(po.total_amount)}</span>
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                         <Link
                             href="/purchase-order"
                             className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
@@ -294,6 +319,35 @@ export default function VendorDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
+                        <div className="pt-2 border-t space-y-1.5">
+                            <p className="text-[11px] font-medium text-muted-foreground">Invoice Terbaru</p>
+                            {recentInvoices.length === 0 ? (
+                                <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Belum ada invoice diterbitkan.</div>
+                            ) : (
+                                <div className="space-y-1.5">
+                                    {recentInvoices.slice(0, 3).map((invoice) => (
+                                        <Link
+                                            key={invoice.uuid}
+                                            href={'/invoice/' + invoice.uuid}
+                                            className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="font-semibold text-foreground truncate">{invoice.invoice_number}</span>
+                                                    <Badge className={cn('text-[10px] px-1.5 py-0 border shrink-0', getMatchingStatusClass(invoice.matching_status))}>
+                                                        {invoice.matching_status_label}
+                                                    </Badge>
+                                                </div>
+                                                <span className="text-[11px] text-muted-foreground truncate block">
+                                                    {invoice.buyer_name} • PO: {invoice.po_number}
+                                                </span>
+                                            </div>
+                                            <span className="font-semibold text-foreground shrink-0">{formatCompactCurrency(invoice.amount)}</span>
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                         <Link
                             href="/invoice"
                             className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
@@ -339,6 +393,34 @@ export default function VendorDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
+                        <div className="pt-2 border-t space-y-1.5">
+                            <p className="text-[11px] font-medium text-muted-foreground">Kerja Sama Terbaru</p>
+                            {partnerships.length === 0 ? (
+                                <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Belum ada kerja sama dengan perusahaan buyer.</div>
+                            ) : (
+                                <div className="space-y-1.5">
+                                    {partnerships.slice(0, 3).map((ks) => (
+                                        <div
+                                            key={ks.uuid}
+                                            className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs"
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <span className="font-semibold text-foreground truncate block">{ks.buyer_name}</span>
+                                                <span className="text-[11px] text-muted-foreground truncate block">
+                                                    {ks.buyer_city ? ks.buyer_city + ' • ' : ''}
+                                                    {ks.status === 'agreed' || ks.status === 'Aktif'
+                                                        ? 'Aktif sejak ' + formatDate(ks.agreed_at || ks.created_at)
+                                                        : 'Diajukan ' + formatDate(ks.created_at)}
+                                                </span>
+                                            </div>
+                                            <Badge className={cn('text-[10px] px-1.5 py-0 border shrink-0', getPartnershipStatusClass(ks.status))}>
+                                                {ks.status_label}
+                                            </Badge>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                         <Link
                             href="/kerja-sama/calon-mitra"
                             className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
@@ -428,226 +510,6 @@ export default function VendorDashboard({ userName, dashboard }) {
                     </Link>
                 ))}
             </div>
-
-            {/* Tiga Tabel: PO Terbaru + Kemitraan + Invoice */}
-            <div className="grid gap-4 lg:grid-cols-2">
-                {/* Purchase Order Terbaru */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
-                        <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                                <CardTitle className="text-base">Pesanan Terbaru</CardTitle>
-                                <Badge variant="secondary" className="text-xs">
-                                    {ordersStats.total} Total
-                                </Badge>
-                            </div>
-                            <CardDescription className="text-xs">
-                                Purchase Order terbaru yang masuk dari mitra buyer.
-                            </CardDescription>
-                        </div>
-                        <Button asChild variant="outline" size="sm" className="h-8 text-xs shrink-0">
-                            <Link href="/purchase-order">Lihat Semua</Link>
-                        </Button>
-                    </CardHeader>
-                    <CardContent className="flex-1">
-                        {recentOrders.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-8 px-4 text-center">
-                                <ShoppingBag className="size-8 text-muted-foreground/40 mb-2" />
-                                <p className="text-sm font-medium text-foreground">
-                                    Belum Ada Purchase Order
-                                </p>
-                                <p className="text-xs text-muted-foreground mt-0.5">
-                                    Pesanan dari mitra buyer akan muncul di sini.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="space-y-2.5">
-                                {recentOrders.map((po) => (
-                                    <div
-                                        key={po.uuid}
-                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border bg-muted/20 p-3 transition-colors hover:bg-muted/40"
-                                    >
-                                        <div className="min-w-0 space-y-1">
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <p className="text-sm font-semibold text-foreground">
-                                                    {po.po_number}
-                                                </p>
-                                                <Badge
-                                                    className={cn(
-                                                        'text-[10px] border',
-                                                        getPoStatusClass(po.status),
-                                                    )}
-                                                >
-                                                    {po.status_label}
-                                                </Badge>
-                                            </div>
-                                            <p className="text-xs text-muted-foreground">
-                                                {po.buyer_name}
-                                            </p>
-                                            <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-                                                <span>{po.items_count} item</span>
-                                                <span className="font-medium text-foreground">
-                                                    {formatCompactCurrency(po.total_amount)}
-                                                </span>
-                                                <span>{formatDate(po.created_at)}</span>
-                                            </div>
-                                        </div>
-                                        <Button asChild size="sm" variant="outline" className="h-8 text-xs shrink-0">
-                                            <Link href={`/purchase-order/${po.uuid}`}>Detail</Link>
-                                        </Button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {/* Invoice Terbaru */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
-                        <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                                <CardTitle className="text-base">Invoice Terbaru</CardTitle>
-                                <Badge variant="secondary" className="text-xs">
-                                    {invoicesStats.total} Total
-                                </Badge>
-                            </div>
-                            <CardDescription className="text-xs">
-                                Tagihan yang telah diterbitkan — prioritas: pending & mismatched.
-                            </CardDescription>
-                        </div>
-                        <Button asChild variant="outline" size="sm" className="h-8 text-xs shrink-0">
-                            <Link href="/invoice">Lihat Semua</Link>
-                        </Button>
-                    </CardHeader>
-                    <CardContent className="flex-1">
-                        {recentInvoices.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-8 px-4 text-center">
-                                <FileText className="size-8 text-muted-foreground/40 mb-2" />
-                                <p className="text-sm font-medium text-foreground">
-                                    Belum Ada Invoice
-                                </p>
-                                <p className="text-xs text-muted-foreground mt-0.5">
-                                    Tagihan dapat diterbitkan setelah barang diterima oleh buyer.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="space-y-2.5">
-                                {recentInvoices.map((invoice) => (
-                                    <div
-                                        key={invoice.uuid}
-                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border bg-muted/20 p-3 transition-colors hover:bg-muted/40"
-                                    >
-                                        <div className="min-w-0 space-y-1">
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <p className="text-sm font-semibold text-foreground truncate">
-                                                    {invoice.invoice_number}
-                                                </p>
-                                                <Badge
-                                                    className={cn(
-                                                        'text-[10px] border shrink-0',
-                                                        getMatchingStatusClass(invoice.matching_status),
-                                                    )}
-                                                >
-                                                    {invoice.matching_status_label}
-                                                </Badge>
-                                            </div>
-                                            <p className="text-xs text-muted-foreground">
-                                                {invoice.buyer_name} · PO: {invoice.po_number}
-                                            </p>
-                                            <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-                                                <span className="font-medium text-foreground">
-                                                    {formatCompactCurrency(invoice.amount)}
-                                                </span>
-                                                <span>{formatDate(invoice.invoice_date || invoice.created_at)}</span>
-                                            </div>
-                                        </div>
-                                        <Button asChild size="sm" variant="outline" className="h-8 text-xs shrink-0">
-                                            <Link href={`/invoice/${invoice.uuid}`}>Detail</Link>
-                                        </Button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-
-            {/* Kemitraan Aktif & Pending */}
-            <Card className="border-border/80 shadow-xs">
-                <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
-                    <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                            <CardTitle className="text-base">Kerja Sama Mitra Buyer</CardTitle>
-                            <Badge variant="secondary" className="text-xs">
-                                {partnershipsStats.active} Aktif
-                            </Badge>
-                            {partnershipsStats.pending > 0 && (
-                                <Badge className="text-xs bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30">
-                                    {partnershipsStats.pending} Pending
-                                </Badge>
-                            )}
-                        </div>
-                        <CardDescription className="text-xs">
-                            Status kemitraan dengan perusahaan buyer — hanya mitra aktif yang dapat
-                            membuat PO.
-                        </CardDescription>
-                    </div>
-                    <Button asChild variant="outline" size="sm" className="h-8 text-xs shrink-0">
-                        <Link href="/kerja-sama/calon-mitra">Kelola Semua</Link>
-                    </Button>
-                </CardHeader>
-                <CardContent>
-                    {partnerships.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-8 px-4 text-center">
-                            <Handshake className="size-8 text-muted-foreground/40 mb-2" />
-                            <p className="text-sm font-medium text-foreground">
-                                Belum Ada Kerja Sama
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                                Ajukan kerja sama ke perusahaan buyer untuk mulai menerima pesanan.
-                            </p>
-                            <Button asChild size="sm" className="mt-3 h-8 text-xs">
-                                <Link href="/kerja-sama/calon-mitra">Ajukan Kerja Sama</Link>
-                            </Button>
-                        </div>
-                    ) : (
-                        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                            {partnerships.map((ks) => (
-                                <div
-                                    key={ks.uuid}
-                                    className="flex flex-col gap-1.5 rounded-xl border bg-muted/20 p-3 hover:bg-muted/40 transition-colors"
-                                >
-                                    <div className="flex items-start justify-between gap-2">
-                                        <p className="text-sm font-semibold text-foreground truncate">
-                                            {ks.buyer_name}
-                                        </p>
-                                        <Badge
-                                            className={cn(
-                                                'text-[10px] shrink-0 border',
-                                                getPartnershipStatusClass(ks.status),
-                                            )}
-                                        >
-                                            {ks.status_label}
-                                        </Badge>
-                                    </div>
-                                    {ks.buyer_city && (
-                                        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                                            <MapPin className="size-3" />
-                                            <span>{ks.buyer_city}</span>
-                                        </div>
-                                    )}
-                                    <p className="text-[11px] text-muted-foreground">
-                                        {ks.status === 'agreed' || ks.status === 'Aktif'
-                                            ? `Aktif sejak ${formatDate(ks.agreed_at || ks.created_at)}`
-                                            : `Diajukan ${formatDate(ks.created_at)}`}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
         </div>
     );
 }

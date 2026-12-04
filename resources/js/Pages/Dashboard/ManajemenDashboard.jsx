@@ -4,7 +4,6 @@ import {
     ArrowUpRight,
     Ban,
     Boxes,
-    Building2,
     CheckCircle2,
     ClipboardCheck,
     FileWarning,
@@ -52,7 +51,6 @@ function formatQty(val, unit = 'kg') {
 }
 
 export default function ManajemenDashboard({ userName, dashboard }) {
-    const company = dashboard?.company ?? null;
     const summary = dashboard?.summary ?? {};
 
     const disputesStats = summary.disputes ?? {
@@ -115,72 +113,24 @@ export default function ManajemenDashboard({ userName, dashboard }) {
 
     return (
         <div className="flex flex-col gap-6 pb-8">
-            {/* Header & Identitas Perusahaan Buyer (Tenant) */}
+            {/* Header Manajemen */}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                            variant="outline"
-                            className="border-primary/30 bg-primary/5 text-primary font-semibold text-xs px-2.5 py-0.5"
-                        >
-                            <Scale className="size-3.5 mr-1" />
-                            Tata Kelola &amp; Mediasi Tenant (Manajemen)
-                        </Badge>
-                        {company?.company_name && (
-                            <Badge
-                                variant="outline"
-                                className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-medium px-2.5 py-0.5"
-                            >
-                                <Building2 className="size-3 mr-1" />
-                                {company.company_name}
-                            </Badge>
-                        )}
-                        {company?.tax_number && (
-                            <Badge variant="secondary" className="text-xs font-mono">
-                                NPWP: {company.tax_number}
-                            </Badge>
-                        )}
-                    </div>
+                <div className="min-w-0 flex-1 space-y-1.5">
                     <h1 className="text-2xl font-bold tracking-tight">
-                        Selamat Datang, {userName || 'Manajemen'}!
+                        Selamat Datang Kembali, {userName || 'Manajemen'}!
                     </h1>
-                    <p className="text-sm text-muted-foreground max-w-2xl">
-                        Pantau kendala pengadaan &amp; mediasi Log Sengketa, kelola kerja sama
-                        serta pemblokiran rekanan Vendor, dan awasi hasil inspeksi fisik QC
-                        Gudang.
+                    <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl">
+                        Semoga hari Anda menyenangkan dalam menjaga kelancaran operasional dan
+                        kemitraan perusahaan. Gunakan ringkasan ini untuk meninjau mediasi kendala
+                        pada Log Sengketa, mengelola relasi kerja sama rekanan pemasok, serta
+                        memantau batas toleransi susut komoditas di gudang.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="h-8 px-3 text-xs gap-1.5 whitespace-nowrap"
-                    >
-                        <Link href="/inspeksi-qc/laporan-kerusakan">
-                            <ClipboardCheck className="size-3.5 shrink-0" />
-                            <span>Laporan Kerusakan QC</span>
-                        </Link>
-                    </Button>
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="h-8 px-3 text-xs gap-1.5 whitespace-nowrap"
-                    >
-                        <Link href="/master/vendor">
-                            <Handshake className="size-3.5 shrink-0" />
-                            <span>Rekanan Vendor</span>
-                        </Link>
-                    </Button>
-                    <Button
-                        asChild
-                        size="sm"
-                        className="h-8 px-3 text-xs gap-1.5 whitespace-nowrap"
-                    >
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Button asChild size="sm" className="h-9 gap-1.5 whitespace-nowrap">
                         <Link href="/log-sengketa">
-                            <Scale className="size-3.5 shrink-0" />
+                            <Scale className="size-4 shrink-0" />
                             <span>Buka Log Sengketa</span>
                         </Link>
                     </Button>

@@ -9,14 +9,11 @@ import {
     Building2,
     CheckCircle2,
     Clock,
-    CreditCard,
     Database,
     FileCheck2,
-    Globe,
     Handshake,
     Layers,
     Scale,
-    Settings,
     ShieldAlert,
     ShieldCheck,
     ShoppingBag,
@@ -223,64 +220,17 @@ export default function SuperadminDashboard({ userName, dashboard }) {
 
     return (
         <div className="flex flex-col gap-6 pb-8">
-            {/* Header & Status Integrasi */}
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                            variant="outline"
-                            className="border-primary/30 bg-primary/5 text-primary font-semibold text-xs px-2.5 py-0.5"
-                        >
-                            <ShieldCheck className="size-3.5 mr-1" />
-                            Pusat Kendali Superadmin
-                        </Badge>
-                        <Badge
-                            variant="outline"
-                            className={cn(
-                                'text-xs font-medium px-2.5 py-0.5',
-                                integrations.bi_active
-                                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                                    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                            )}
-                        >
-                            <Globe className="size-3 mr-1" />
-                            API Harga Pangan BI:{' '}
-                            {integrations.bi_active
-                                ? `Aktif (${integrations.bi_sync_schedule})`
-                                : 'Nonaktif'}
-                        </Badge>
-                        <Badge
-                            variant="outline"
-                            className="border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400 text-xs font-medium px-2.5 py-0.5 uppercase"
-                        >
-                            <CreditCard className="size-3 mr-1" />
-                            {integrations.pg_provider} ({integrations.pg_mode})
-                        </Badge>
-                    </div>
-                    <h1 className="text-2xl font-bold tracking-tight">
-                        Selamat Datang, {userName || 'Superadmin'}!
-                    </h1>
-                    <p className="text-sm text-muted-foreground max-w-3xl">
-                        Pantau antrean verifikasi registrasi Tenant &amp; legalitas Vendor,
-                        kelola katalog master komoditas global, serta awasi kesehatan ekosistem
-                        B2B {integrations.app_name}.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button asChild variant="outline" size="sm" className="h-9 gap-1.5">
-                        <Link href="/pengaturan/integrasi">
-                            <Settings className="size-4" />
-                            <span>Pengaturan &amp; Integrasi</span>
-                        </Link>
-                    </Button>
-                    <Button asChild size="sm" className="h-9 gap-1.5">
-                        <Link href="/master/komoditas">
-                            <Boxes className="size-4" />
-                            <span>Master Komoditas</span>
-                        </Link>
-                    </Button>
-                </div>
+            {/* Header Pusat Kendali Superadmin */}
+            <div className="min-w-0 space-y-1.5">
+                <h1 className="text-2xl font-bold tracking-tight">
+                    Selamat Datang Kembali, {userName || 'Superadmin'}!
+                </h1>
+                <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl">
+                    Selamat bertugas mengawal tata kelola dan keandalan ekosistem B2B{' '}
+                    {integrations.app_name}. Melalui pusat kendali ini, Anda dapat meninjau antrean
+                    verifikasi pendaftaran perusahaan dan dokumen legalitas pemasok, memperbarui
+                    katalog komoditas acuan, serta mengawasi aktivitas lintas organisasi.
+                </p>
             </div>
 
             {/* Banner Peringatan Antrean Verifikasi bila ada yang Pending */}

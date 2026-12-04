@@ -6,12 +6,12 @@ import {
     ClipboardCheck,
     FileText,
     Handshake,
+    Plus,
     Receipt,
     Scale,
     ShoppingCart,
     TrendingUp,
     Truck,
-    Wallet,
 } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -138,7 +138,6 @@ const QUICK_MODULES = [
 ];
 
 export default function BuyerDashboard({ userName, dashboard }) {
-    const company = dashboard?.company ?? null;
     const summary = dashboard?.summary ?? {};
 
     const ordersStats = summary.orders ?? {
@@ -172,43 +171,22 @@ export default function BuyerDashboard({ userName, dashboard }) {
         <div className="flex flex-col gap-6 pb-8">
             {/* Header */}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                            variant="outline"
-                            className="border-primary/30 bg-primary/5 text-primary font-semibold text-xs px-2.5 py-0.5"
-                        >
-                            <Wallet className="size-3.5 mr-1" />
-                            Purchasing / Finance
-                        </Badge>
-                        {company && (
-                            <Badge
-                                variant="outline"
-                                className="text-xs font-medium px-2.5 py-0.5 border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400"
-                            >
-                                {company.company_name}
-                            </Badge>
-                        )}
-                    </div>
+                <div className="min-w-0 flex-1 space-y-1.5">
                     <h1 className="text-2xl font-bold tracking-tight">
-                        Selamat Datang, {userName || 'Purchasing'}!
+                        Selamat Datang Kembali, {userName || 'Purchasing'}!
                     </h1>
-                    <p className="text-sm text-muted-foreground max-w-3xl">
-                        Pantau status Purchase Order, verifikasi tagihan (3-Way Matching), pantau
-                        tren harga pagu komoditas, dan kelola sengketa pengadaan.
+                    <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl">
+                        Selamat bertugas mengelola pengadaan dan keuangan perusahaan hari ini. Anda
+                        dapat menyusun Purchase Order baru berpedoman pada Harga Pagu terkini,
+                        mengawal negosiasi harga bersama vendor, hingga memverifikasi dan melunasi
+                        tagihan yang telah lolos pemeriksaan gudang.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button asChild variant="outline" size="sm" className="h-9 gap-1.5">
-                        <Link href="/analitik-harga">
-                            <TrendingUp className="size-4" />
-                            <span>Pantau Harga Pagu</span>
-                        </Link>
-                    </Button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Button asChild size="sm" className="h-9 gap-1.5">
                         <Link href="/purchase-order/create">
-                            <ShoppingCart className="size-4" />
+                            <Plus className="size-4" />
                             <span>Buat Purchase Order</span>
                         </Link>
                     </Button>

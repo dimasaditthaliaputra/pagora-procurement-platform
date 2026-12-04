@@ -73,7 +73,6 @@ const QUICK_MODULES = [
 ];
 
 export default function QcDashboard({ userName, dashboard }) {
-    const company = dashboard?.company ?? null;
     const summary = dashboard?.summary ?? {};
 
     const inspectionsStats = summary.inspections ?? {
@@ -98,40 +97,19 @@ export default function QcDashboard({ userName, dashboard }) {
         <div className="flex flex-col gap-6 pb-8">
             {/* Header */}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                            variant="outline"
-                            className="border-primary/30 bg-primary/5 text-primary font-semibold text-xs px-2.5 py-0.5"
-                        >
-                            <ClipboardCheck className="size-3.5 mr-1" />
-                            QC Gudang
-                        </Badge>
-                        {company && (
-                            <Badge
-                                variant="outline"
-                                className="text-xs font-medium px-2.5 py-0.5 border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-400"
-                            >
-                                {company.company_name}
-                            </Badge>
-                        )}
-                    </div>
+                <div className="min-w-0 flex-1 space-y-1.5">
                     <h1 className="text-2xl font-bold tracking-tight">
-                        Selamat Datang, {userName || 'QC Gudang'}!
+                        Selamat Datang Kembali, {userName || 'QC Gudang'}!
                     </h1>
-                    <p className="text-sm text-muted-foreground max-w-3xl">
-                        Pantau pengiriman barang yang masuk, lakukan inspeksi kualitas per item,
-                        dan catat penerimaan gudang sesuai Purchase Order.
+                    <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl">
+                        Selamat bertugas memastikan mutu setiap komoditas yang tiba di gudang hari
+                        ini. Pantau jadwal armada pengiriman yang sedang menuju lokasi, catat hasil
+                        pemeriksaan fisik beserta dokumentasi foto, dan pastikan kuantitas barang
+                        sesuai kesepakatan pesanan.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button asChild variant="outline" size="sm" className="h-9 gap-1.5">
-                        <Link href="/inspeksi-qc/laporan-kerusakan">
-                            <PackageX className="size-4" />
-                            <span>Laporan Kerusakan</span>
-                        </Link>
-                    </Button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Button asChild size="sm" className="h-9 gap-1.5">
                         <Link href="/inspeksi-qc/create">
                             <ClipboardCheck className="size-4" />

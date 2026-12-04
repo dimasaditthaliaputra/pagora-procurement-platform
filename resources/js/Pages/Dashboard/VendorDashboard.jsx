@@ -5,11 +5,11 @@ import {
     FileText,
     Handshake,
     MapPin,
+    Plus,
     Receipt,
     ShoppingBag,
     TrendingUp,
     Truck,
-    Wallet,
 } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -159,41 +159,29 @@ export default function VendorDashboard({ userName, dashboard }) {
         <div className="flex flex-col gap-6 pb-8">
             {/* Header */}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                            variant="outline"
-                            className="border-primary/30 bg-primary/5 text-primary font-semibold text-xs px-2.5 py-0.5"
-                        >
-                            <Wallet className="size-3.5 mr-1" />
-                            Vendor / Pemasok
-                        </Badge>
-                        {ordersStats.pending_response > 0 && (
-                            <Badge className="text-xs font-medium px-2.5 py-0.5 bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30">
-                                {ordersStats.pending_response} PO Menunggu Respons
-                            </Badge>
-                        )}
-                    </div>
+                <div className="min-w-0 flex-1 space-y-1.5">
                     <h1 className="text-2xl font-bold tracking-tight">
-                        Selamat Datang, {userName || 'Vendor'}!
+                        Selamat Datang Kembali, {userName || 'Vendor'}!
                     </h1>
-                    <p className="text-sm text-muted-foreground max-w-3xl">
-                        Pantau pesanan dari mitra buyer, kelola pengiriman, terbitkan tagihan,
-                        dan kelola kemitraan B2B Anda di platform PAGORA.
+                    <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl">
+                        Senang berkolaborasi kembali bersama Anda di ekosistem pengadaan B2B ini.
+                        Pantau pesanan baru dan ruang negosiasi dari mitra perusahaan pembeli,
+                        laporkan keberangkatan pengiriman barang, serta kelola penerbitan tagihan
+                        untuk pesanan yang telah diterima.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Button asChild variant="outline" size="sm" className="h-9 gap-1.5">
-                        <Link href="/kerja-sama/calon-mitra">
-                            <Handshake className="size-4" />
-                            <span>Ajukan Kerja Sama</span>
+                        <Link href="/pengiriman/create">
+                            <Truck className="size-4" />
+                            <span>Laporkan Pengiriman</span>
                         </Link>
                     </Button>
                     <Button asChild size="sm" className="h-9 gap-1.5">
-                        <Link href="/purchase-order">
-                            <ShoppingBag className="size-4" />
-                            <span>Lihat Pesanan</span>
+                        <Link href="/invoice/create">
+                            <Plus className="size-4" />
+                            <span>Buat Invoice</span>
                         </Link>
                     </Button>
                 </div>

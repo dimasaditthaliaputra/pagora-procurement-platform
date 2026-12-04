@@ -4,15 +4,12 @@ import {
     AlertTriangle,
     ArrowUpRight,
     Boxes,
-    Building2,
     ChartLine,
-    CheckCircle2,
     ClipboardCheck,
     Clock,
     FileCheck2,
     FileText,
     Handshake,
-    Plus,
     Receipt,
     Scale,
     ShieldAlert,
@@ -171,79 +168,17 @@ export default function OwnerDashboard({ userName, dashboard }) {
 
     return (
         <div className="space-y-6 pb-8">
-            {/* Header Eksekutif Owner & Pintasan Utama */}
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                            variant="outline"
-                            className="border-primary/30 bg-primary/5 text-primary font-semibold text-xs px-2.5 py-0.5"
-                        >
-                            <Building2 className="mr-1.5 size-3.5" />
-                            Eksekutif &amp; Pemilik Perusahaan (Owner)
-                        </Badge>
-                        {company?.company_name && (
-                            <Badge
-                                variant="secondary"
-                                className="text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
-                            >
-                                <CheckCircle2 className="mr-1 size-3" />
-                                {company.company_name}
-                            </Badge>
-                        )}
-                        {company?.tax_number && (
-                            <Badge
-                                variant="outline"
-                                className="text-[11px] font-mono text-muted-foreground"
-                            >
-                                NPWP: {company.tax_number}
-                            </Badge>
-                        )}
-                    </div>
-                    <h1 className="text-2xl font-bold tracking-tight">
-                        Selamat Datang, {userName || 'Owner'}!
-                    </h1>
-                    <p className="text-sm text-muted-foreground max-w-2xl">
-                        Kendalikan profil perusahaan &amp; tim internal, awasi siklus Purchase
-                        Order dan verifikasi tagihan 3-Way Matching, serta pantau inspeksi QC
-                        dan mediasi sengketa.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="h-8 px-3 text-xs gap-1.5 whitespace-nowrap"
-                    >
-                        <Link href="/manajemen/perusahaan">
-                            <Building2 className="size-3.5 shrink-0" />
-                            <span>Profil Perusahaan</span>
-                        </Link>
-                    </Button>
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="h-8 px-3 text-xs gap-1.5 whitespace-nowrap"
-                    >
-                        <Link href="/manajemen/pengguna">
-                            <Users className="size-3.5 shrink-0" />
-                            <span>Kelola Pengguna</span>
-                        </Link>
-                    </Button>
-                    <Button
-                        asChild
-                        size="sm"
-                        className="h-8 px-3 text-xs gap-1.5 whitespace-nowrap"
-                    >
-                        <Link href="/purchase-order/create">
-                            <Plus className="size-3.5 shrink-0" />
-                            <span>Buat Purchase Order</span>
-                        </Link>
-                    </Button>
-                </div>
+            {/* Header Eksekutif Owner */}
+            <div className="min-w-0 space-y-1.5">
+                <h1 className="text-2xl font-bold tracking-tight">
+                    Selamat Datang Kembali, {userName || 'Owner'}!
+                </h1>
+                <p className="text-sm leading-relaxed text-muted-foreground max-w-3xl">
+                    Semoga aktivitas bisnis Anda berjalan lancar hari ini. Melalui halaman ini,
+                    Anda dapat memantau kesehatan pengadaan perusahaan secara menyeluruh—mulai dari
+                    progres Purchase Order, kecocokan verifikasi tagihan 3-Way Matching, hingga
+                    pengawasan mutu penerimaan gudang dan penyelesaian sengketa.
+                </p>
             </div>
 
             {/* Banner Perhatian Eksekutif (Tagihan Menunggu, Selisih 3-Way Matching, Sengketa, atau Antrean QC) */}

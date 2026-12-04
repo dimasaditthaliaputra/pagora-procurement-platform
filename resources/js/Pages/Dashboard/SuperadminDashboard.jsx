@@ -270,47 +270,40 @@ export default function SuperadminDashboard({ userName, dashboard }) {
             {/* 4 Kartu KPI Utama Superadmin */}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {/* KPI 1: Perusahaan Buyer (Tenant) */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Perusahaan Buyer (Tenant)
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                             <Building2 className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {tenantsStats.total}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    {tenantsStats.active} perusahaan aktif beroperasi
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {tenantsStats.total}
                             </div>
-                            {tenantsStats.pending > 0 && (
-                                <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[11px]">
-                                    {tenantsStats.pending} Pending
-                                </Badge>
-                            )}
+                            <p className="text-xs text-muted-foreground truncate">
+                                {tenantsStats.active} perusahaan aktif beroperasi
+                            </p>
                         </div>
 
                         <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Disetujui</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Disetujui</span>
                                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                                     {tenantsStats.approved}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Menunggu</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Menunggu</span>
                                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                                     {tenantsStats.pending}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Ditolak</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Ditolak</span>
                                 <span className="font-semibold text-rose-600 dark:text-rose-400">
                                     {tenantsStats.rejected}
                                 </span>
@@ -319,7 +312,7 @@ export default function SuperadminDashboard({ userName, dashboard }) {
 
                         <Link
                             href="/master/tenant/verifikasi-dokumen"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             <span>Buka Verifikasi Tenant</span>
                             <ArrowUpRight className="size-3.5" />
@@ -328,51 +321,41 @@ export default function SuperadminDashboard({ userName, dashboard }) {
                 </Card>
 
                 {/* KPI 2: Rekanan Pemasok (Vendor) */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Rekanan Pemasok (Vendor)
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
                             <FileCheck2 className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {vendorsStats.total}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    {vendorsStats.active} vendor aktif •{' '}
-                                    {vendorsStats.pending_documents} berkas pending
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {vendorsStats.total}
                             </div>
-                            {vendorsStats.blocked > 0 && (
-                                <Badge
-                                    variant="destructive"
-                                    className="text-[11px]"
-                                >
-                                    {vendorsStats.blocked} Diblokir
-                                </Badge>
-                            )}
+                            <p className="text-xs text-muted-foreground truncate">
+                                {vendorsStats.active} aktif • {vendorsStats.pending_documents}{' '}
+                                berkas menunggu
+                            </p>
                         </div>
 
                         <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Disetujui</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Disetujui</span>
                                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                                     {vendorsStats.approved}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Menunggu</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Menunggu</span>
                                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                                     {vendorsStats.pending}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Diblokir</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Diblokir</span>
                                 <span className="font-semibold text-rose-600 dark:text-rose-400">
                                     {vendorsStats.blocked}
                                 </span>
@@ -381,54 +364,49 @@ export default function SuperadminDashboard({ userName, dashboard }) {
 
                         <Link
                             href="/master/vendor/verifikasi-dokumen"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
-                            <span>Buka Verifikasi Legalitas Vendor</span>
+                            <span>Buka Verifikasi Vendor</span>
                             <ArrowUpRight className="size-3.5" />
                         </Link>
                     </CardContent>
                 </Card>
 
                 {/* KPI 3: Master Komoditas & Kategori Global */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Katalog Komoditas Global
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
                             <Boxes className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {commoditiesStats.total}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    Dalam {commoditiesStats.categories_total} kategori komoditas global
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {commoditiesStats.total}
                             </div>
-                            <Badge variant="secondary" className="text-[11px]">
-                                {commoditiesStats.with_api_code} Kode BI
-                            </Badge>
+                            <p className="text-xs text-muted-foreground truncate">
+                                {commoditiesStats.with_api_code} terhubung kode API BI
+                            </p>
                         </div>
 
                         <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Aktif</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Aktif</span>
                                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                                     {commoditiesStats.active}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Nonaktif</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Nonaktif</span>
                                 <span className="font-semibold text-muted-foreground">
                                     {commoditiesStats.inactive}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Kategori</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Kategori</span>
                                 <span className="font-semibold text-foreground">
                                     {commoditiesStats.categories_active}/
                                     {commoditiesStats.categories_total}
@@ -438,7 +416,7 @@ export default function SuperadminDashboard({ userName, dashboard }) {
 
                         <Link
                             href="/master/komoditas"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             <span>Kelola Master Komoditas</span>
                             <ArrowUpRight className="size-3.5" />
@@ -447,46 +425,40 @@ export default function SuperadminDashboard({ userName, dashboard }) {
                 </Card>
 
                 {/* KPI 4: Pengguna & Aktivitas Ekosistem B2B */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Pengguna &amp; Ekosistem B2B
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
                             <Users className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {usersStats.total}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    {usersStats.active} akun aktif • {usersStats.inactive}{' '}
-                                    nonaktif
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {usersStats.total}
                             </div>
-                            <Badge variant="outline" className="text-[11px]">
-                                6 Role Sistem
-                            </Badge>
+                            <p className="text-xs text-muted-foreground truncate">
+                                {usersStats.active} aktif • {usersStats.inactive} nonaktif
+                            </p>
                         </div>
 
                         <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Kemitraan</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Mitra</span>
                                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                                     {ecosystemStats.partnerships_agreed}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Total PO</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Total PO</span>
                                 <span className="font-semibold text-foreground">
                                     {ecosystemStats.purchase_orders_total}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Sengketa</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Sengketa</span>
                                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                                     {ecosystemStats.disputes_open}
                                 </span>
@@ -495,7 +467,7 @@ export default function SuperadminDashboard({ userName, dashboard }) {
 
                         <Link
                             href="/manajemen/pengguna"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             <span>Kelola Pengguna &amp; Akses</span>
                             <ArrowUpRight className="size-3.5" />

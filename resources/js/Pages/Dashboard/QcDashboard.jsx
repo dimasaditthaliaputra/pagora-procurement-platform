@@ -136,41 +136,36 @@ export default function QcDashboard({ userName, dashboard }) {
             {/* 4 KPI Utama */}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {/* KPI 1: PO Dalam Pengiriman */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Dalam Pengiriman
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
                             <Truck className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {inspectionsStats.in_transit_orders}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    PO menunggu/sedang pengiriman
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {inspectionsStats.in_transit_orders}
                             </div>
-                            {inspectionsStats.pending_receipts > 0 && (
-                                <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[11px]">
-                                    {inspectionsStats.pending_receipts} Belum Diinspeksi
-                                </Badge>
-                            )}
+                            <p className="text-xs text-muted-foreground truncate">
+                                PO sedang dalam perjalanan logistik
+                            </p>
                         </div>
 
-                        <div className="pt-2 border-t text-[11px] text-muted-foreground">
-                            {inspectionsStats.in_transit_orders === 0
-                                ? 'Tidak ada pengiriman aktif saat ini'
-                                : `${inspectionsStats.completed_receipts} pengiriman telah diinspeksi`}
+                        <div className="pt-2 border-t">
+                            <div className="rounded-md bg-muted/50 px-2.5 py-2 text-[11px] text-muted-foreground truncate">
+                                {inspectionsStats.in_transit_orders === 0
+                                    ? 'Tidak ada pengiriman aktif saat ini'
+                                    : 'Siap diperiksa saat tiba di gudang'}
+                            </div>
                         </div>
 
                         <Link
                             href="/inspeksi-qc/pesanan-in-transit"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             <span>Lihat Antrean In Transit</span>
                             <ArrowUpRight className="size-3.5" />
@@ -179,36 +174,34 @@ export default function QcDashboard({ userName, dashboard }) {
                 </Card>
 
                 {/* KPI 2: Total Penerimaan */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Total Penerimaan
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
                             <ClipboardCheck className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {inspectionsStats.total_receipts}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    {inspectionsStats.completed_receipts} selesai diinspeksi
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {inspectionsStats.total_receipts}
                             </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                                Dokumen berita acara penerimaan
+                            </p>
                         </div>
 
                         <div className="grid grid-cols-2 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Selesai</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Selesai</span>
                                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                                     {inspectionsStats.completed_receipts}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Pending</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Menunggu</span>
                                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                                     {inspectionsStats.pending_receipts}
                                 </span>
@@ -217,7 +210,7 @@ export default function QcDashboard({ userName, dashboard }) {
 
                         <Link
                             href="/inspeksi-qc"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             <span>Riwayat Penerimaan</span>
                             <ArrowUpRight className="size-3.5" />
@@ -226,41 +219,33 @@ export default function QcDashboard({ userName, dashboard }) {
                 </Card>
 
                 {/* KPI 3: Item Diterima */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Item Diterima
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                             <PackageCheck className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {inspectionsStats.accepted_items}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    dari {inspectionsStats.total_items_inspected} item diinspeksi
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {inspectionsStats.accepted_items}
                             </div>
-                            <Badge
-                                className={cn(
-                                    'text-[11px]',
-                                    inspectionsStats.acceptance_rate >= 90
-                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                                        : inspectionsStats.acceptance_rate >= 70
-                                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                                          : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
-                                )}
-                            >
-                                {inspectionsStats.acceptance_rate}% Lulus
-                            </Badge>
+                            <p className="text-xs text-muted-foreground truncate">
+                                dari {inspectionsStats.total_items_inspected} item diperiksa
+                            </p>
                         </div>
 
-                        <div className="pt-2 border-t">
-                            <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                        <div className="pt-2 border-t space-y-1.5 text-[11px]">
+                            <div className="flex items-center justify-between">
+                                <span className="text-muted-foreground truncate">Kelulusan QC</span>
+                                <span className="font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
+                                    {inspectionsStats.acceptance_rate}%
+                                </span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
                                 <div
                                     className="h-full rounded-full bg-emerald-500 transition-all"
                                     style={{
@@ -268,14 +253,11 @@ export default function QcDashboard({ userName, dashboard }) {
                                     }}
                                 />
                             </div>
-                            <p className="text-[11px] text-muted-foreground mt-1">
-                                Tingkat kelulusan inspeksi keseluruhan
-                            </p>
                         </div>
 
                         <Link
                             href="/inspeksi-qc"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             <span>Detail Inspeksi</span>
                             <ArrowUpRight className="size-3.5" />
@@ -284,46 +266,46 @@ export default function QcDashboard({ userName, dashboard }) {
                 </Card>
 
                 {/* KPI 4: Item Ditolak */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Item Ditolak
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
                             <PackageX className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {inspectionsStats.rejected_items}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    item gagal lulus inspeksi QC
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {inspectionsStats.rejected_items}
                             </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                                Item gagal lulus inspeksi QC
+                            </p>
                         </div>
 
                         <div className="pt-2 border-t">
-                            {inspectionsStats.rejected_items === 0 ? (
-                                <div className="flex items-center gap-2 text-[11px] text-emerald-600 dark:text-emerald-400">
-                                    <CheckCircle2 className="size-3.5" />
-                                    <span>Semua item lolos inspeksi</span>
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-2 text-[11px] text-rose-600 dark:text-rose-400">
-                                    <XCircle className="size-3.5" />
-                                    <span>Item ditolak dikirimkan ke sengketa</span>
-                                </div>
-                            )}
+                            <div className="rounded-md bg-muted/50 px-2.5 py-2 text-[11px]">
+                                {inspectionsStats.rejected_items === 0 ? (
+                                    <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-medium">
+                                        <CheckCircle2 className="size-3.5 shrink-0" />
+                                        <span className="truncate">Seluruh item lolos inspeksi</span>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-medium">
+                                        <XCircle className="size-3.5 shrink-0" />
+                                        <span className="truncate">Diteruskan ke laporan kerusakan</span>
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
                         <Link
                             href="/inspeksi-qc/laporan-kerusakan"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
-                            <span>Lihat Laporan Tolak</span>
+                            <span>Lihat Laporan Kerusakan</span>
                             <ArrowUpRight className="size-3.5" />
                         </Link>
                     </CardContent>

@@ -203,47 +203,40 @@ export default function VendorDashboard({ userName, dashboard }) {
             {/* 4 KPI Utama */}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {/* KPI 1: Purchase Order */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Purchase Order
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
                             <ShoppingBag className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {ordersStats.total}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    {ordersStats.in_execution} sedang berjalan
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {ordersStats.total}
                             </div>
-                            {ordersStats.pending_response > 0 && (
-                                <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[11px]">
-                                    {ordersStats.pending_response} Menunggu
-                                </Badge>
-                            )}
+                            <p className="text-xs text-muted-foreground truncate">
+                                Total dokumen pesanan dari buyer
+                            </p>
                         </div>
 
                         <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Aktif</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Menunggu</span>
+                                <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                    {ordersStats.pending_response}
+                                </span>
+                            </div>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Berjalan</span>
                                 <span className="font-semibold text-sky-600 dark:text-sky-400">
                                     {ordersStats.in_execution}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Lunas</span>
-                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                                    {ordersStats.completed_paid}
-                                </span>
-                            </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Sengketa</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Sengketa</span>
                                 <span className="font-semibold text-rose-600 dark:text-rose-400">
                                     {ordersStats.disputed}
                                 </span>
@@ -252,7 +245,7 @@ export default function VendorDashboard({ userName, dashboard }) {
 
                         <Link
                             href="/purchase-order"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             <span>Kelola Pesanan</span>
                             <ArrowUpRight className="size-3.5" />
@@ -261,42 +254,40 @@ export default function VendorDashboard({ userName, dashboard }) {
                 </Card>
 
                 {/* KPI 2: Tagihan & Pendapatan */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            Tagihan & Pendapatan
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+                            Tagihan &amp; Pendapatan
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                             <Receipt className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {formatCompactCurrency(invoicesStats.total_revenue)}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    Total tagihan disetujui (matched)
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {formatCompactCurrency(invoicesStats.total_revenue)}
                             </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                                Nilai tagihan disetujui (matched)
+                            </p>
                         </div>
 
                         <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Total</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Total</span>
                                 <span className="font-semibold text-foreground">
                                     {invoicesStats.total}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Pending</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Menunggu</span>
                                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                                     {invoicesStats.pending}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Disetujui</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Sesuai</span>
                                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                                     {invoicesStats.matched}
                                 </span>
@@ -305,7 +296,7 @@ export default function VendorDashboard({ userName, dashboard }) {
 
                         <Link
                             href="/invoice"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             <span>Kelola Invoice</span>
                             <ArrowUpRight className="size-3.5" />
@@ -314,41 +305,34 @@ export default function VendorDashboard({ userName, dashboard }) {
                 </Card>
 
                 {/* KPI 3: Kemitraan Aktif */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            Kemitraan Aktif
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+                            Kemitraan Buyer
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
                             <Handshake className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {partnershipsStats.active}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    perusahaan buyer sebagai mitra
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {(partnershipsStats.active ?? 0) + (partnershipsStats.pending ?? 0)}
                             </div>
-                            {partnershipsStats.pending > 0 && (
-                                <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[11px]">
-                                    {partnershipsStats.pending} Pending
-                                </Badge>
-                            )}
+                            <p className="text-xs text-muted-foreground truncate">
+                                Total relasi perusahaan buyer
+                            </p>
                         </div>
 
                         <div className="grid grid-cols-2 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Aktif</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Aktif</span>
                                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                                     {partnershipsStats.active}
                                 </span>
                             </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1">
-                                <span className="text-muted-foreground block">Menunggu</span>
+                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
+                                <span className="text-muted-foreground block truncate">Menunggu</span>
                                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                                     {partnershipsStats.pending}
                                 </span>
@@ -357,7 +341,7 @@ export default function VendorDashboard({ userName, dashboard }) {
 
                         <Link
                             href="/kerja-sama/calon-mitra"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             <span>Kelola Kerja Sama</span>
                             <ArrowUpRight className="size-3.5" />
@@ -366,34 +350,33 @@ export default function VendorDashboard({ userName, dashboard }) {
                 </Card>
 
                 {/* KPI 4: Tren Kinerja */}
-                <Card className="border-border/80 shadow-xs">
+                <Card className="border-border/80 shadow-xs flex flex-col">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            Ringkasan Kinerja
+                        <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+                            Penyelesaian Pesanan
                         </CardTitle>
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
                             <TrendingUp className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="flex items-baseline justify-between">
-                            <div>
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {ordersStats.completed_paid}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    pesanan selesai & lunas
-                                </p>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-2xl font-bold tracking-tight">
+                                {ordersStats.completed_paid}
                             </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                                Pesanan selesai &amp; lunas dibayar
+                            </p>
                         </div>
 
                         <div className="pt-2 border-t space-y-1.5 text-[11px]">
                             <div className="flex justify-between">
-                                <span className="text-muted-foreground">Tingkat Penyelesaian</span>
-                                <span className="font-semibold text-foreground">
+                                <span className="text-muted-foreground truncate">Tingkat Selesai</span>
+                                <span className="font-semibold text-foreground shrink-0">
                                     {ordersStats.total > 0
                                         ? Math.round((ordersStats.completed_paid / ordersStats.total) * 100)
-                                        : 0}%
+                                        : 0}
+                                    %
                                 </span>
                             </div>
                             <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
@@ -408,7 +391,7 @@ export default function VendorDashboard({ userName, dashboard }) {
 
                         <Link
                             href="/purchase-order"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             <span>Lihat Riwayat Pesanan</span>
                             <ArrowUpRight className="size-3.5" />

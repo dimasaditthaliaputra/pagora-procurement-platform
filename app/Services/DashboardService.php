@@ -250,6 +250,8 @@ class DashboardService
                 'recent_orders' => $this->dashboardRepository->getVendorRecentOrders($vendorId, 5),
                 'partnerships' => $this->dashboardRepository->getVendorPartnerships($vendorId, 5),
                 'recent_invoices' => $this->dashboardRepository->getVendorRecentInvoices($vendorId, 5),
+                'recent_shipments' => $this->dashboardRepository->getVendorRecentShipments($vendorId, 5),
+                'active_cases' => $this->dashboardRepository->getVendorActiveCases($vendorId, 5),
             ]
         );
     }

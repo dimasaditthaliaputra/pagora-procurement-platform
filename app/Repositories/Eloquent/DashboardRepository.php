@@ -174,9 +174,9 @@ class DashboardRepository implements DashboardRepositoryInterface
         $vendorAgg = $this->safeFirst(fn () => Vendor::query()
             ->selectRaw("
                 COUNT(*) as total,
-                {$this->countFilter("verification_status = 'pending'")} as pending,
-                {$this->countFilter("verification_status = 'approved'")} as approved,
-                {$this->countFilter("verification_status = 'rejected'")} as rejected,
+                {$this->countFilter("verification_status = 'pending' AND is_active = true AND blocked_at IS NULL")} as pending,
+                {$this->countFilter("verification_status = 'approved' AND is_active = true AND blocked_at IS NULL")} as approved,
+                {$this->countFilter("verification_status = 'rejected' AND is_active = true AND blocked_at IS NULL")} as rejected,
                 {$this->countFilter('is_active = false OR blocked_at IS NOT NULL')} as blocked,
                 {$this->countFilter("verification_status = 'approved' AND is_active = true AND blocked_at IS NULL")} as active
             ")

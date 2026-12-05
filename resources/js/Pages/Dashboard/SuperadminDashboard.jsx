@@ -1,25 +1,14 @@
 import { Link } from '@inertiajs/react';
 import {
-    Activity,
     AlertTriangle,
-    ArrowRight,
     ArrowUpRight,
-    Ban,
     Boxes,
     Building2,
-    CheckCircle2,
-    Clock,
     FileCheck2,
-    Handshake,
-    Scale,
-    ShieldAlert,
-    ShieldCheck,
-    ShoppingBag,
     TrendingUp,
     Users,
 } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
-import { Button } from '@/Components/ui/button';
 import {
     Card,
     CardContent,
@@ -27,7 +16,6 @@ import {
     CardHeader,
     CardTitle,
 } from '@/Components/ui/card';
-import { cn } from '@/lib/utils';
 
 function formatRelativeDate(isoString) {
     if (!isoString) {
@@ -77,60 +65,6 @@ function ActivityToneIcon({ status }) {
     }
 }
 
-const ROLE_COLORS = {
-    superadmin: 'bg-violet-500',
-    owner: 'bg-emerald-500',
-    manajemen: 'bg-sky-500',
-    purchasing: 'bg-amber-500',
-    qc_gudang: 'bg-orange-500',
-    vendor: 'bg-teal-500',
-};
-
-const QUICK_MODULES = [
-    {
-        title: 'Verifikasi Tenant',
-        description: 'Tinjau legalitas pendaftaran perusahaan buyer',
-        href: '/master/tenant/verifikasi-dokumen',
-        icon: Building2,
-        tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10',
-    },
-    {
-        title: 'Verifikasi Vendor',
-        description: 'Validasi NPWP, NIB, KTP, SPPKP & Akta pemasok',
-        href: '/master/vendor/verifikasi-dokumen',
-        icon: FileCheck2,
-        tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/10',
-    },
-    {
-        title: 'Direktori & Blokir Vendor',
-        description: 'Kelola status aktif & pemblokiran global pemasok',
-        href: '/master/vendor',
-        icon: ShieldAlert,
-        tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/10',
-    },
-    {
-        title: 'Master Komoditas',
-        description: 'Atur katalog komoditas, kategori & kode API BI',
-        href: '/master/komoditas',
-        icon: Boxes,
-        tone: 'text-violet-600 dark:text-violet-400 bg-violet-500/10',
-    },
-    {
-        title: 'Manajemen Pengguna',
-        description: 'Kelola seluruh akun pengguna lintas organisasi',
-        href: '/manajemen/pengguna',
-        icon: Users,
-        tone: 'text-blue-600 dark:text-blue-400 bg-blue-500/10',
-    },
-    {
-        title: 'Role & Hak Akses',
-        description: 'Konfigurasi matriks izin & otorisasi peran',
-        href: '/manajemen/role-akses',
-        icon: ShieldCheck,
-        tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/10',
-    },
-];
-
 export default function SuperadminDashboard({ userName, dashboard }) {
     const summary = dashboard?.summary ?? {};
     const tenantsStats = summary.tenants ?? {
@@ -176,12 +110,6 @@ export default function SuperadminDashboard({ userName, dashboard }) {
     const pendingVendors = Array.isArray(dashboard?.pending_vendors)
         ? dashboard.pending_vendors
         : [];
-    const blockedVendors = Array.isArray(dashboard?.blocked_vendors)
-        ? dashboard.blocked_vendors
-        : [];
-    const roleDistribution = Array.isArray(dashboard?.role_distribution)
-        ? dashboard.role_distribution
-        : [];
     const categoryDistribution = Array.isArray(dashboard?.category_distribution)
         ? dashboard.category_distribution
         : [];
@@ -219,8 +147,6 @@ export default function SuperadminDashboard({ userName, dashboard }) {
             m.purchase_orders_count ?? 0,
         ])
     );
-
-    const totalUsersForBar = Math.max(1, usersStats.total || 1);
 
     return (
         <div className="flex flex-col gap-6 pb-8">
@@ -268,8 +194,8 @@ export default function SuperadminDashboard({ userName, dashboard }) {
             {/* 4 Kartu KPI Utama Superadmin */}
             <div className="grid gap-4 md:grid-cols-2">
                 {/* KPI 1: Perusahaan Buyer (Tenant) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Perusahaan Buyer (Tenant)
                         </CardTitle>
@@ -277,79 +203,98 @@ export default function SuperadminDashboard({ userName, dashboard }) {
                             <Building2 className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
-                        <div className="min-w-0">
-                            <div className="text-2xl font-bold tracking-tight">
-                                {tenantsStats.total}
-                            </div>
-                            <p className="text-xs text-muted-foreground truncate">
-                                {tenantsStats.active} perusahaan aktif beroperasi
-                            </p>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Disetujui</span>
-                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                                    {tenantsStats.approved}
-                                </span>
-                            </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Menunggu</span>
-                                <span className="font-semibold text-amber-600 dark:text-amber-400">
-                                    {tenantsStats.pending}
-                                </span>
-                            </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Ditolak</span>
-                                <span className="font-semibold text-rose-600 dark:text-rose-400">
-                                    {tenantsStats.rejected}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="pt-2 border-t space-y-1.5">
-                            <p className="text-[11px] font-medium text-muted-foreground">Antrean Verifikasi Tenant</p>
-                            {pendingTenants.length === 0 ? (
-                                <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Tidak ada antrean verifikasi tenant.</div>
-                            ) : (
-                                <div className="space-y-1.5">
-                                    {pendingTenants.slice(0, 3).map((tenant) => (
-                                        <Link
-                                            key={tenant.uuid}
-                                            href={'/master/tenant/verifikasi-dokumen?search=' + encodeURIComponent(tenant.company_name)}
-                                            className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className="font-semibold text-foreground truncate">{tenant.company_name}</span>
-                                                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 shrink-0">
-                                                        {tenant.documents_count} Berkas
-                                                    </Badge>
-                                                </div>
-                                                <span className="text-[11px] text-muted-foreground truncate block">
-                                                    Owner: {tenant.owner_name || '-'} • {formatRelativeDate(tenant.created_at)}
-                                                </span>
-                                            </div>
-                                            <span className="text-[11px] font-semibold text-primary shrink-0">Tinjau →</span>
-                                        </Link>
-                                    ))}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {tenantsStats.total}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Perusahaan
+                                    </span>
                                 </div>
-                            )}
+                                <p className="text-xs text-muted-foreground truncate">
+                                    {tenantsStats.active} perusahaan aktif beroperasi
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Disetujui</span>
+                                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                        {tenantsStats.approved}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Menunggu</span>
+                                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                        {tenantsStats.pending}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Ditolak</span>
+                                    <span className="font-semibold text-rose-600 dark:text-rose-400">
+                                        {tenantsStats.rejected}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="pt-2 border-t space-y-1.5">
+                                <p className="text-[11px] font-medium text-muted-foreground">Antrean Verifikasi Tenant</p>
+                                {pendingTenants.length === 0 ? (
+                                    <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Tidak ada antrean verifikasi tenant.</div>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        {pendingTenants.slice(0, 3).map((tenant) => {
+                                            const tenantMeta = tenant.owner_name
+                                                ? `Owner: ${tenant.owner_name}`
+                                                : tenant.owner_email ||
+                                                  (tenant.tax_number
+                                                      ? `NPWP: ${tenant.tax_number}`
+                                                      : 'Pendaftaran Baru');
+
+                                            return (
+                                                <Link
+                                                    key={tenant.uuid}
+                                                    href={'/master/tenant/verifikasi-dokumen?search=' + encodeURIComponent(tenant.company_name)}
+                                                    className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                                >
+                                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <span className="font-semibold text-foreground truncate">{tenant.company_name}</span>
+                                                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 shrink-0">
+                                                                {tenant.documents_count} Berkas
+                                                            </Badge>
+                                                        </div>
+                                                        <span className="text-[11px] text-muted-foreground truncate block">
+                                                            {tenantMeta} • {formatRelativeDate(tenant.created_at)}
+                                                        </span>
+                                                    </div>
+                                                    <span className="text-[11px] font-semibold text-primary shrink-0 whitespace-nowrap">Tinjau →</span>
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                        <Link
-                            href="/master/tenant/verifikasi-dokumen"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Buka Verifikasi Tenant</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/master/tenant/verifikasi-dokumen"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* KPI 2: Rekanan Pemasok (Vendor) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Rekanan Pemasok (Vendor)
                         </CardTitle>
@@ -357,82 +302,92 @@ export default function SuperadminDashboard({ userName, dashboard }) {
                             <FileCheck2 className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
-                        <div className="min-w-0">
-                            <div className="text-2xl font-bold tracking-tight">
-                                {vendorsStats.total}
-                            </div>
-                            <p className="text-xs text-muted-foreground truncate">
-                                {vendorsStats.active} aktif • {vendorsStats.pending_documents}{' '}
-                                berkas menunggu
-                            </p>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Disetujui</span>
-                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                                    {vendorsStats.approved}
-                                </span>
-                            </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Menunggu</span>
-                                <span className="font-semibold text-amber-600 dark:text-amber-400">
-                                    {vendorsStats.pending}
-                                </span>
-                            </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Diblokir</span>
-                                <span className="font-semibold text-rose-600 dark:text-rose-400">
-                                    {vendorsStats.blocked}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="pt-2 border-t space-y-1.5">
-                            <p className="text-[11px] font-medium text-muted-foreground">Antrean Legalitas Vendor</p>
-                            {pendingVendors.length === 0 ? (
-                                <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Tidak ada antrean legalitas vendor.</div>
-                            ) : (
-                                <div className="space-y-1.5">
-                                    {pendingVendors.slice(0, 3).map((vendor) => (
-                                        <Link
-                                            key={vendor.uuid}
-                                            href={'/master/vendor/verifikasi-dokumen?search=' + encodeURIComponent(vendor.company_name)}
-                                            className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className="font-semibold text-foreground truncate">{vendor.company_name}</span>
-                                                    {vendor.business_entity && (
-                                                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0 uppercase shrink-0">
-                                                            {vendor.business_entity}
-                                                        </Badge>
-                                                    )}
-                                                </div>
-                                                <span className="text-[11px] text-muted-foreground truncate block">
-                                                    {vendor.pending_documents_count}/{vendor.total_documents_count} berkas pending • {formatRelativeDate(vendor.created_at)}
-                                                </span>
-                                            </div>
-                                            <span className="text-[11px] font-semibold text-primary shrink-0">Tinjau →</span>
-                                        </Link>
-                                    ))}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {vendorsStats.total}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Vendor
+                                    </span>
                                 </div>
-                            )}
+                                <p className="text-xs text-muted-foreground truncate">
+                                    {vendorsStats.active} aktif • {vendorsStats.pending_documents}{' '}
+                                    berkas menunggu
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Disetujui</span>
+                                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                        {vendorsStats.approved}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Menunggu</span>
+                                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                        {vendorsStats.pending}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Diblokir</span>
+                                    <span className="font-semibold text-rose-600 dark:text-rose-400">
+                                        {vendorsStats.blocked}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="pt-2 border-t space-y-1.5">
+                                <p className="text-[11px] font-medium text-muted-foreground">Antrean Legalitas Vendor</p>
+                                {pendingVendors.length === 0 ? (
+                                    <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Tidak ada antrean legalitas vendor.</div>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        {pendingVendors.slice(0, 3).map((vendor) => (
+                                            <Link
+                                                key={vendor.uuid}
+                                                href={'/master/vendor/verifikasi-dokumen?search=' + encodeURIComponent(vendor.company_name)}
+                                                className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                            >
+                                                <div className="min-w-0 flex-1 space-y-0.5">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="font-semibold text-foreground truncate">{vendor.company_name}</span>
+                                                        {vendor.business_entity && (
+                                                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 uppercase shrink-0">
+                                                                {vendor.business_entity}
+                                                            </Badge>
+                                                        )}
+                                                    </div>
+                                                    <span className="text-[11px] text-muted-foreground truncate block">
+                                                        {vendor.pending_documents_count}/{vendor.total_documents_count} berkas pending • {formatRelativeDate(vendor.created_at)}
+                                                    </span>
+                                                </div>
+                                                <span className="text-[11px] font-semibold text-primary shrink-0 whitespace-nowrap">Tinjau →</span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                        <Link
-                            href="/master/vendor/verifikasi-dokumen"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Buka Verifikasi Vendor</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/master/vendor/verifikasi-dokumen"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* KPI 3: Master Komoditas & Kategori Global */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Katalog Komoditas Global
                         </CardTitle>
@@ -440,71 +395,83 @@ export default function SuperadminDashboard({ userName, dashboard }) {
                             <Boxes className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
-                        <div className="min-w-0">
-                            <div className="text-2xl font-bold tracking-tight">
-                                {commoditiesStats.total}
-                            </div>
-                            <p className="text-xs text-muted-foreground truncate">
-                                {commoditiesStats.with_api_code} terhubung kode API BI
-                            </p>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Aktif</span>
-                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                                    {commoditiesStats.active}
-                                </span>
-                            </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Nonaktif</span>
-                                <span className="font-semibold text-muted-foreground">
-                                    {commoditiesStats.inactive}
-                                </span>
-                            </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Kategori</span>
-                                <span className="font-semibold text-foreground">
-                                    {commoditiesStats.categories_active}/
-                                    {commoditiesStats.categories_total}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="pt-2 border-t space-y-1.5">
-                            <p className="text-[11px] font-medium text-muted-foreground">Kategori Komoditas</p>
-                            {categoryDistribution.length === 0 ? (
-                                <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Belum ada kategori komoditas global.</div>
-                            ) : (
-                                <div className="space-y-1.5">
-                                    {categoryDistribution.slice(0, 3).map((cat) => (
-                                        <div
-                                            key={cat.uuid}
-                                            className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs"
-                                        >
-                                            <span className="font-semibold text-foreground truncate">{cat.name}</span>
-                                            <span className="text-[11px] text-muted-foreground shrink-0">
-                                                {cat.commodities_count} komoditas • {cat.vendors_count} vendor
-                                            </span>
-                                        </div>
-                                    ))}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {commoditiesStats.total}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Komoditas
+                                    </span>
                                 </div>
-                            )}
+                                <p className="text-xs text-muted-foreground truncate">
+                                    {integrations.bi_active
+                                        ? 'Terintegrasi acuan harga BI'
+                                        : 'Katalog komoditas acuan platform'}
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Aktif</span>
+                                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                        {commoditiesStats.active}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Nonaktif</span>
+                                    <span className="font-semibold text-muted-foreground">
+                                        {commoditiesStats.inactive}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Kategori</span>
+                                    <span className="font-semibold text-foreground">
+                                        {commoditiesStats.categories_active}/
+                                        {commoditiesStats.categories_total}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="pt-2 border-t space-y-1.5">
+                                <p className="text-[11px] font-medium text-muted-foreground">Kategori Komoditas</p>
+                                {categoryDistribution.length === 0 ? (
+                                    <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Belum ada kategori komoditas global.</div>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        {categoryDistribution.slice(0, 3).map((cat) => (
+                                            <div
+                                                key={cat.uuid}
+                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs"
+                                            >
+                                                <span className="font-semibold text-foreground truncate">{cat.name}</span>
+                                                <span className="text-[11px] text-muted-foreground shrink-0">
+                                                    {cat.commodities_count} komoditas • {cat.vendors_count} vendor
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                        <Link
-                            href="/master/komoditas"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Kelola Master Komoditas</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/master/komoditas"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* KPI 4: Pengguna & Aktivitas Ekosistem B2B */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Pengguna &amp; Ekosistem B2B
                         </CardTitle>
@@ -512,106 +479,83 @@ export default function SuperadminDashboard({ userName, dashboard }) {
                             <Users className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3">
-                        <div className="min-w-0">
-                            <div className="text-2xl font-bold tracking-tight">
-                                {usersStats.total}
-                            </div>
-                            <p className="text-xs text-muted-foreground truncate">
-                                {usersStats.active} aktif • {usersStats.inactive} nonaktif
-                            </p>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Mitra</span>
-                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                                    {ecosystemStats.partnerships_agreed}
-                                </span>
-                            </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Total PO</span>
-                                <span className="font-semibold text-foreground">
-                                    {ecosystemStats.purchase_orders_total}
-                                </span>
-                            </div>
-                            <div className="rounded-md bg-muted/50 px-2 py-1.5">
-                                <span className="text-muted-foreground block truncate">Sengketa</span>
-                                <span className="font-semibold text-amber-600 dark:text-amber-400">
-                                    {ecosystemStats.disputes_open}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="pt-2 border-t space-y-1.5">
-                            <p className="text-[11px] font-medium text-muted-foreground">Aktivitas Tata Kelola Terbaru</p>
-                            {recentActivities.length === 0 ? (
-                                <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Belum ada riwayat aktivitas tata kelola.</div>
-                            ) : (
-                                <div className="space-y-1.5">
-                                    {recentActivities.slice(0, 3).map((act) => (
-                                        <Link
-                                            key={act.uuid}
-                                            href={act.action_url || '/dashboard'}
-                                            className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <span className="font-semibold text-foreground truncate block">{act.title}</span>
-                                                <span className="text-[11px] text-muted-foreground truncate block">
-                                                    {act.category} • {formatRelativeDate(act.occurred_at)}
-                                                </span>
-                                            </div>
-                                        </Link>
-                                    ))}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {usersStats.total}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Pengguna
+                                    </span>
                                 </div>
-                            )}
+                                <p className="text-xs text-muted-foreground truncate">
+                                    {usersStats.active} aktif • {usersStats.inactive} nonaktif
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Mitra</span>
+                                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                        {ecosystemStats.partnerships_agreed}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Total PO</span>
+                                    <span className="font-semibold text-foreground">
+                                        {ecosystemStats.purchase_orders_total}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">Sengketa</span>
+                                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                        {ecosystemStats.disputes_open}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="pt-2 border-t space-y-1.5">
+                                <p className="text-[11px] font-medium text-muted-foreground">Aktivitas Tata Kelola Terbaru</p>
+                                {recentActivities.length === 0 ? (
+                                    <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">Belum ada riwayat aktivitas tata kelola.</div>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        {recentActivities.slice(0, 3).map((act) => (
+                                            <Link
+                                                key={act.uuid}
+                                                href={act.action_url || '/dashboard'}
+                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                            >
+                                                <div className="min-w-0 flex-1 space-y-0.5">
+                                                    <span className="font-semibold text-foreground truncate block">{act.title}</span>
+                                                    <span className="text-[11px] text-muted-foreground truncate block">
+                                                        {act.category} • {formatRelativeDate(act.occurred_at)}
+                                                    </span>
+                                                </div>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                        <Link
-                            href="/manajemen/pengguna"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Kelola Pengguna &amp; Akses</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/manajemen/pengguna"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
             </div>
 
-            {/* Pintasan Modul Tata Kelola Superadmin */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                {QUICK_MODULES.map((mod) => (
-                    <Link
-                        key={mod.href}
-                        href={mod.href}
-                        className="group flex flex-col justify-between gap-2 rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs transition-all hover:border-primary/40 hover:shadow-sm"
-                    >
-                        <div className="flex items-center justify-between">
-                            <div
-                                className={cn(
-                                    'flex size-8 items-center justify-center rounded-lg',
-                                    mod.tone
-                                )}
-                            >
-                                <mod.icon className="size-4" />
-                            </div>
-                            <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-                        </div>
-                        <div>
-                            <p className="text-xs font-semibold text-foreground">
-                                {mod.title}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5">
-                                {mod.description}
-                            </p>
-                        </div>
-                    </Link>
-                ))}
-            </div>
-
-            {/* Tren Pertumbuhan Platform (6 Bulan) & Distribusi Pengguna per Role */}
-            <div className="grid gap-4 lg:grid-cols-7">
-                {/* Grafik Pertumbuhan Platform 6 Bulan Terakhir */}
-                <Card className="lg:col-span-4 border-border/80 shadow-xs">
+            {/* Grafik Pertumbuhan Platform 6 Bulan Terakhir */}
+            <Card className="border-border/80 shadow-xs">
                     <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2">
                         <div>
                             <CardTitle className="text-base flex items-center gap-2">
@@ -639,7 +583,7 @@ export default function SuperadminDashboard({ userName, dashboard }) {
                         </div>
                     </CardHeader>
                     <CardContent className="pt-4">
-                        <div className="grid grid-cols-6 gap-2 sm:gap-4 items-end h-[210px] pt-6 pb-2 px-2 rounded-xl border bg-muted/15">
+                        <div className="grid grid-cols-6 gap-2 sm:gap-4 items-end h-[220px] pt-6 pb-3 px-3 rounded-xl border bg-muted/15">
                             {monthlyGrowth.map((item) => {
                                 const tenantPct = Math.round(
                                     ((item.tenants_count ?? 0) / maxMonthlyValue) * 100
@@ -657,53 +601,59 @@ export default function SuperadminDashboard({ userName, dashboard }) {
                                         key={item.month_key}
                                         className="flex flex-col items-center h-full justify-end gap-2"
                                     >
-                                        <div className="flex items-end justify-center gap-1 sm:gap-1.5 w-full h-[140px]">
+                                        <div className="flex items-end justify-center gap-1.5 sm:gap-2 w-full h-[155px]">
                                             {/* Tenant Bar */}
-                                            <div className="flex flex-col items-center justify-end h-full w-3 sm:w-4">
-                                                <span className="text-[10px] font-medium text-muted-foreground mb-1">
+                                            <div className="flex flex-col items-center justify-end h-full w-3.5 sm:w-4">
+                                                <span className="text-[10px] font-medium leading-none tabular-nums text-muted-foreground mb-1.5 shrink-0">
                                                     {item.tenants_count || 0}
                                                 </span>
-                                                <div
-                                                    style={{
-                                                        height: `${Math.max(
-                                                            6,
-                                                            tenantPct
-                                                        )}%`,
-                                                    }}
-                                                    title={`Tenant Baru: ${item.tenants_count}`}
-                                                    className="w-full rounded-t-sm bg-emerald-500 transition-all"
-                                                />
+                                                <div className="w-full flex-1 flex items-end">
+                                                    <div
+                                                        style={{
+                                                            height: `${Math.max(
+                                                                6,
+                                                                tenantPct
+                                                            )}%`,
+                                                        }}
+                                                        title={`Tenant Baru: ${item.tenants_count}`}
+                                                        className="w-full rounded-t-sm bg-emerald-500 transition-all"
+                                                    />
+                                                </div>
                                             </div>
 
                                             {/* Vendor Bar */}
-                                            <div className="flex flex-col items-center justify-end h-full w-3 sm:w-4">
-                                                <span className="text-[10px] font-medium text-muted-foreground mb-1">
+                                            <div className="flex flex-col items-center justify-end h-full w-3.5 sm:w-4">
+                                                <span className="text-[10px] font-medium leading-none tabular-nums text-muted-foreground mb-1.5 shrink-0">
                                                     {item.vendors_count || 0}
                                                 </span>
-                                                <div
-                                                    style={{
-                                                        height: `${Math.max(
-                                                            6,
-                                                            vendorPct
-                                                        )}%`,
-                                                    }}
-                                                    title={`Vendor Baru: ${item.vendors_count}`}
-                                                    className="w-full rounded-t-sm bg-sky-500 transition-all"
-                                                />
+                                                <div className="w-full flex-1 flex items-end">
+                                                    <div
+                                                        style={{
+                                                            height: `${Math.max(
+                                                                6,
+                                                                vendorPct
+                                                            )}%`,
+                                                        }}
+                                                        title={`Vendor Baru: ${item.vendors_count}`}
+                                                        className="w-full rounded-t-sm bg-sky-500 transition-all"
+                                                    />
+                                                </div>
                                             </div>
 
                                             {/* PO Bar */}
-                                            <div className="flex flex-col items-center justify-end h-full w-3 sm:w-4">
-                                                <span className="text-[10px] font-medium text-muted-foreground mb-1">
+                                            <div className="flex flex-col items-center justify-end h-full w-3.5 sm:w-4">
+                                                <span className="text-[10px] font-medium leading-none tabular-nums text-muted-foreground mb-1.5 shrink-0">
                                                     {item.purchase_orders_count || 0}
                                                 </span>
-                                                <div
-                                                    style={{
-                                                        height: `${Math.max(6, poPct)}%`,
-                                                    }}
-                                                    title={`Purchase Order: ${item.purchase_orders_count}`}
-                                                    className="w-full rounded-t-sm bg-violet-500 transition-all"
-                                                />
+                                                <div className="w-full flex-1 flex items-end">
+                                                    <div
+                                                        style={{
+                                                            height: `${Math.max(6, poPct)}%`,
+                                                        }}
+                                                        title={`Purchase Order: ${item.purchase_orders_count}`}
+                                                        className="w-full rounded-t-sm bg-violet-500 transition-all"
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
 
@@ -715,178 +665,8 @@ export default function SuperadminDashboard({ userName, dashboard }) {
                             })}
                         </div>
 
-                        <div className="mt-4 grid grid-cols-3 gap-3 text-xs">
-                            <div className="flex items-center gap-2.5 rounded-lg border bg-card p-2.5">
-                                <Handshake className="size-4 text-emerald-600 shrink-0" />
-                                <div>
-                                    <p className="text-muted-foreground text-[11px]">
-                                        Kemitraan B2B Disepakati
-                                    </p>
-                                    <p className="font-bold text-sm">
-                                        {ecosystemStats.partnerships_agreed}{' '}
-                                        <span className="text-[11px] font-normal text-muted-foreground">
-                                            ({ecosystemStats.partnerships_pending} pending)
-                                        </span>
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-2.5 rounded-lg border bg-card p-2.5">
-                                <ShoppingBag className="size-4 text-violet-600 shrink-0" />
-                                <div>
-                                    <p className="text-muted-foreground text-[11px]">
-                                        Total Purchase Order
-                                    </p>
-                                    <p className="font-bold text-sm">
-                                        {ecosystemStats.purchase_orders_total} Dokumen
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-2.5 rounded-lg border bg-card p-2.5">
-                                <Scale className="size-4 text-amber-600 shrink-0" />
-                                <div>
-                                    <p className="text-muted-foreground text-[11px]">
-                                        Sengketa Terbuka / Mediasi
-                                    </p>
-                                    <p className="font-bold text-sm">
-                                        {ecosystemStats.disputes_open} Kasus
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
                     </CardContent>
                 </Card>
-
-                {/* Distribusi Pengguna per Role */}
-                <Card className="lg:col-span-3 border-border/80 shadow-xs">
-                    <CardHeader className="flex flex-row items-start justify-between gap-2 pb-3">
-                        <div>
-                            <CardTitle className="text-base">
-                                Distribusi Pengguna per Role
-                            </CardTitle>
-                            <CardDescription className="text-xs">
-                                Sebaran akun pengguna terdaftar pada 6 peran sistem.
-                            </CardDescription>
-                        </div>
-                        <Button asChild variant="outline" size="sm" className="h-8 text-xs">
-                            <Link href="/manajemen/role-akses">Hak Akses</Link>
-                        </Button>
-                    </CardHeader>
-                    <CardContent className="space-y-3.5">
-                        {roleDistribution.map((item) => {
-                            const percentage = Math.round(
-                                ((item.total ?? 0) / totalUsersForBar) * 100
-                            );
-                            const barColor =
-                                ROLE_COLORS[item.role] || 'bg-primary';
-
-                            return (
-                                <div key={item.role} className="space-y-1.5">
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="font-medium text-foreground">
-                                            {item.label}
-                                        </span>
-                                        <span className="text-muted-foreground">
-                                            <strong className="text-foreground">
-                                                {item.total}
-                                            </strong>{' '}
-                                            akun ({item.active} aktif)
-                                        </span>
-                                    </div>
-                                    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                                        <div
-                                            className={cn(
-                                                'h-full rounded-full transition-all',
-                                                barColor
-                                            )}
-                                            style={{
-                                                width: `${
-                                                    item.total > 0
-                                                        ? Math.max(4, percentage)
-                                                        : 0
-                                                }%`,
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-                            );
-                        })}
-
-                        <div className="pt-2 border-t flex items-center justify-between text-xs text-muted-foreground">
-                            <span>Total Akun Terdaftar</span>
-                            <Link
-                                href="/manajemen/pengguna"
-                                className="font-semibold text-primary hover:underline inline-flex items-center gap-1"
-                            >
-                                <span>Kelola {usersStats.total} Pengguna</span>
-                                <ArrowUpRight className="size-3.5" />
-                            </Link>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            {/* Baris Bawah: Kategori Komoditas Global, Pengawasan Blokir Global Vendor, & Log Aktivitas */}
-            <div className="grid gap-4">
-                {/* Pengawasan Blokir Global Vendor (UC-19, FR-37) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-start justify-between gap-2 pb-3">
-                        <div>
-                            <CardTitle className="text-base flex items-center gap-2">
-                                <Ban className="size-4 text-rose-600" />
-                                <span>Vendor Diblokir Global</span>
-                            </CardTitle>
-                            <CardDescription className="text-xs">
-                                Pemasok yang aksesnya ditangguhkan di seluruh platform.
-                            </CardDescription>
-                        </div>
-                        <Button asChild variant="outline" size="sm" className="h-8 text-xs">
-                            <Link href="/master/vendor">Direktori</Link>
-                        </Button>
-                    </CardHeader>
-                    <CardContent className="flex-1">
-                        {blockedVendors.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-8 px-4 text-center">
-                                <ShieldCheck className="size-8 text-emerald-500/70 mb-2" />
-                                <p className="text-sm font-medium text-foreground">
-                                    Tidak Ada Vendor Diblokir Global
-                                </p>
-                                <p className="text-xs text-muted-foreground mt-0.5">
-                                    Seluruh rekanan pemasok terverifikasi berada dalam status
-                                    patuh.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="space-y-2.5">
-                                {blockedVendors.map((vendor) => (
-                                    <div
-                                        key={vendor.uuid}
-                                        className="rounded-lg border border-rose-500/25 bg-rose-500/5 p-3 space-y-1 text-xs"
-                                    >
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="font-semibold text-foreground truncate">
-                                                {vendor.company_name}
-                                            </span>
-                                            <Badge
-                                                variant="destructive"
-                                                className="text-[10px] py-0 h-4 shrink-0"
-                                            >
-                                                Diblokir
-                                            </Badge>
-                                        </div>
-                                        <p className="text-[11px] text-muted-foreground line-clamp-2">
-                                            Alasan: {vendor.block_reason}
-                                        </p>
-                                        <p className="text-[10px] text-muted-foreground">
-                                            Oleh {vendor.blocked_by_name} •{' '}
-                                            {formatRelativeDate(vendor.blocked_at)}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
         </div>
     );
 }

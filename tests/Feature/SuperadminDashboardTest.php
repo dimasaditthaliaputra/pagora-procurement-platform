@@ -149,7 +149,7 @@ class SuperadminDashboardTest extends TestCase
                 ->where('superadmin_dashboard.summary.tenants.active', 1)
                 ->where('superadmin_dashboard.summary.vendors.total', 2)
                 ->where('superadmin_dashboard.summary.vendors.pending', 1)
-                ->where('superadmin_dashboard.summary.vendors.approved', 1)
+                ->where('superadmin_dashboard.summary.vendors.approved', 0)
                 ->where('superadmin_dashboard.summary.vendors.rejected', 0)
                 ->where('superadmin_dashboard.summary.vendors.blocked', 1)
                 ->where('superadmin_dashboard.summary.vendors.active', 0)

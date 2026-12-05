@@ -137,6 +137,12 @@ class RoleAccessTest extends TestCase
     #[DataProvider('navigationMatrix')]
     public function test_shared_navigation_permissions_follow_role(RoleName $role, array $expected): void
     {
+        $expectedCompany = match (true) {
+            in_array($role, RoleName::tenantRoles(), true) => ['name' => $this->tenant->company_name],
+            $role === RoleName::Vendor => ['name' => $this->vendor->company_name],
+            default => null,
+        };
+
         $this->actingAs($this->userWithRole($role))
             ->get('/dashboard')
             ->assertOk()
@@ -144,6 +150,7 @@ class RoleAccessTest extends TestCase
                 ->where('auth.can', $expected)
                 ->where('auth.role.name', $role->value)
                 ->where('auth.role.label', $role->label())
+                ->where('auth.company', $expectedCompany)
             );
     }
 

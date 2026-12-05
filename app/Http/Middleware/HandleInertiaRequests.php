@@ -55,6 +55,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
                 'role' => fn () => $this->rolePayload($request->user()),
+                'company' => fn () => $this->companyPayload($request->user()),
                 'can' => fn () => $this->navigationPermissions($request->user()),
             ],
             'user' => $request->user(),
@@ -78,6 +79,34 @@ class HandleInertiaRequests extends Middleware
         $role = $user?->roleName();
 
         return $role === null ? null : ['name' => $role->value, 'label' => $role->label()];
+    }
+
+    /**
+     * @return array{name: string}|null
+     */
+    private function companyPayload(?User $user): ?array
+    {
+        if ($user === null) {
+            return null;
+        }
+
+        if ($user->tenant_id !== null) {
+            $companyName = $user->relationLoaded('perusahaanBuyer')
+                ? $user->perusahaanBuyer?->company_name
+                : PerusahaanBuyer::query()->whereKey($user->tenant_id)->value('company_name');
+
+            return is_string($companyName) && $companyName !== '' ? ['name' => $companyName] : null;
+        }
+
+        if ($user->vendor_id !== null) {
+            $companyName = $user->relationLoaded('vendor')
+                ? $user->vendor?->company_name
+                : Vendor::query()->whereKey($user->vendor_id)->value('company_name');
+
+            return is_string($companyName) && $companyName !== '' ? ['name' => $companyName] : null;
+        }
+
+        return null;
     }
 
     /**

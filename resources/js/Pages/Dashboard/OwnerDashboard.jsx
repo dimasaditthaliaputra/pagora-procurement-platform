@@ -3,17 +3,12 @@ import { Link } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowUpRight,
-    Boxes,
-    ChartLine,
-    ClipboardCheck,
     FileText,
     Handshake,
     Receipt,
-    ShieldCheck,
     Users,
 } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
-import { Button } from '@/Components/ui/button';
 import {
     Card,
     CardContent,
@@ -115,7 +110,6 @@ function getRoleBadgeClass(role) {
 }
 
 export default function OwnerDashboard({ userName, dashboard }) {
-    const company = dashboard?.company ?? null;
     const summary = dashboard?.summary ?? {};
     const procurementStats = summary?.procurement ?? {};
     const invoiceStats = summary?.invoices ?? {};
@@ -629,7 +623,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                 </Card>
             </div>
 
-            {/* Tren Eksekusi 6 Bulan & Identitas Perusahaan */}
+            {/* Tren Eksekusi 6 Bulan */}
             <Card className="border-border/80 shadow-xs">
                 <CardHeader className="pb-3">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -746,124 +740,8 @@ export default function OwnerDashboard({ userName, dashboard }) {
                             );
                         })}
                     </div>
-
-                    {company && (
-                        <div className="rounded-xl border border-border/70 bg-muted/30 p-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="space-y-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-semibold">
-                                        Identitas Perusahaan: {company.company_name}
-                                    </span>
-                                    <Badge
-                                        variant="outline"
-                                        className="text-[10px] px-1.5 py-0 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                    >
-                                        Terverifikasi
-                                    </Badge>
-                                </div>
-                                <p className="text-xs text-muted-foreground truncate">
-                                    NPWP: {company.tax_number || '-'} • Telp:{' '}
-                                    {company.phone || '-'} • Alamat: {company.address || '-'}
-                                </p>
-                            </div>
-                            <Button
-                                asChild
-                                variant="outline"
-                                size="sm"
-                                className="h-8 px-3 text-xs shrink-0 whitespace-nowrap"
-                            >
-                                <Link href="/manajemen/perusahaan">Ubah Profil Perusahaan</Link>
-                            </Button>
-                        </div>
-                    )}
                 </CardContent>
             </Card>
-
-            {/* Pintasan Lintas Modul Owner (REQ-TEN-03) */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Link
-                    href="/analitik-harga"
-                    className="group flex items-center justify-between rounded-xl border border-border/70 bg-card p-3.5 hover:border-primary/40 hover:bg-muted/30 transition-all"
-                >
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <ChartLine className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate">
-                                Analitik &amp; Harga Pagu
-                            </p>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                                Tren harga BI &amp; regresi linier
-                            </p>
-                        </div>
-                    </div>
-                    <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                </Link>
-
-                <Link
-                    href="/inspeksi-qc"
-                    className="group flex items-center justify-between rounded-xl border border-border/70 bg-card p-3.5 hover:border-primary/40 hover:bg-muted/30 transition-all"
-                >
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                            <ClipboardCheck className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate">
-                                Inspeksi Fisik QC Gudang
-                            </p>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                                {formatNumber(governanceStats.qc_total_receipts)} berita acara •{' '}
-                                {formatNumber(inTransitQcCount)} in transit
-                            </p>
-                        </div>
-                    </div>
-                    <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                </Link>
-
-                <Link
-                    href="/master/komoditas"
-                    className="group flex items-center justify-between rounded-xl border border-border/70 bg-card p-3.5 hover:border-primary/40 hover:bg-muted/30 transition-all"
-                >
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
-                            <Boxes className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate">
-                                Komoditas &amp; Toleransi Susut
-                            </p>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                                {formatNumber(governanceStats.tenant_active_commodities)} dari{' '}
-                                {formatNumber(governanceStats.global_active_commodities)}{' '}
-                                komoditas aktif
-                            </p>
-                        </div>
-                    </div>
-                    <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                </Link>
-
-                <Link
-                    href="/manajemen/role-akses"
-                    className="group flex items-center justify-between rounded-xl border border-border/70 bg-card p-3.5 hover:border-primary/40 hover:bg-muted/30 transition-all"
-                >
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                            <ShieldCheck className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate">
-                                Matriks Role &amp; Hak Akses
-                            </p>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                                Pengaturan izin fitur internal
-                            </p>
-                        </div>
-                    </div>
-                    <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                </Link>
-            </div>
         </div>
     );
 }

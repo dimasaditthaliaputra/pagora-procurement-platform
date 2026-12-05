@@ -29,3 +29,5 @@ DESIGN.md
 .agents/
 skills-lock.json
 .claude/
+# E2E (Playwright) runtime artifacts
+/tests/e2e/.runtime

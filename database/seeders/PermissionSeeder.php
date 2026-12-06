@@ -22,16 +22,16 @@ class PermissionSeeder extends Seeder
      * @var array<string, array{0: string, 1: list<string>, 2: list<string>}>
      */
     private const CATALOG = [
-        'purchase_order.view_any' => ['Lihat purchase order', [...self::TENANT, 'vendor'], ['owner', 'purchasing', 'vendor']],
+        'purchase_order.view_any' => ['Lihat purchase order', [...self::TENANT, 'vendor'], ['owner', 'manajemen', 'purchasing', 'vendor']],
         'purchase_order.create' => ['Buat & ubah purchase order', self::TENANT, ['owner', 'purchasing']],
 
-        'harga_pagu.view_any' => ['Pantau tren harga & Harga Pagu', self::TENANT, ['owner', 'purchasing']],
+        'harga_pagu.view_any' => ['Pantau tren harga & Harga Pagu', self::TENANT, ['owner', 'manajemen', 'purchasing']],
 
-        'pengiriman.view_any' => ['Lihat pengiriman logistik', [...self::TENANT, 'vendor'], ['owner', 'purchasing', 'qc_gudang', 'vendor']],
+        'pengiriman.view_any' => ['Lihat pengiriman logistik', [...self::TENANT, 'vendor'], ['owner', 'manajemen', 'purchasing', 'qc_gudang', 'vendor']],
         'pengiriman.create' => ['Laporkan pengiriman logistik fisik', ['vendor'], ['vendor']],
 
         'penerimaan_barang.view_any' => ['Lihat hasil inspeksi QC penerimaan barang', [...self::TENANT, 'vendor'], ['owner', 'manajemen', 'purchasing', 'qc_gudang', 'vendor']],
-        'penerimaan_barang.create' => ['Lakukan inspeksi QC penerimaan barang', ['owner', 'qc_gudang'], ['owner', 'qc_gudang']],
+        'penerimaan_barang.create' => ['Lakukan inspeksi QC penerimaan barang', ['owner', 'qc_gudang'], ['qc_gudang']],
 
         'sengketa.view_any' => ['Lihat & unduh log sengketa pengadaan', self::TENANT, ['owner', 'manajemen', 'purchasing']],
         'sengketa.review' => ['Tinjau & mediasi kendala sengketa pengadaan', ['owner', 'manajemen'], ['owner', 'manajemen']],
@@ -54,10 +54,10 @@ class PermissionSeeder extends Seeder
         'tenant.view_any' => ['Lihat data tenant & registrasi', self::PLATFORM, ['superadmin']],
         'tenant.verify' => ['Verifikasi akun & legalitas tenant', self::PLATFORM, ['superadmin']],
 
-        'pengguna.view_any' => ['Lihat akun pengguna', ['superadmin', 'owner', 'vendor'], ['superadmin', 'owner', 'vendor']],
-        'pengguna.create' => ['Tambah akun pengguna', ['superadmin', 'owner', 'vendor'], ['superadmin', 'owner', 'vendor']],
-        'pengguna.update' => ['Ubah akun pengguna', ['superadmin', 'owner', 'vendor'], ['superadmin', 'owner', 'vendor']],
-        'pengguna.delete' => ['Hapus akun pengguna', ['superadmin', 'owner', 'vendor'], ['superadmin', 'owner', 'vendor']],
+        'pengguna.view_any' => ['Lihat akun pengguna', ['superadmin', 'owner'], ['superadmin', 'owner']],
+        'pengguna.create' => ['Tambah akun pengguna', ['superadmin', 'owner'], ['superadmin', 'owner']],
+        'pengguna.update' => ['Ubah akun pengguna', ['superadmin', 'owner'], ['superadmin', 'owner']],
+        'pengguna.delete' => ['Hapus akun pengguna', ['superadmin', 'owner'], ['superadmin', 'owner']],
 
         'pengaturan.view_any' => ['Lihat pengaturan aplikasi', self::PLATFORM, ['superadmin']],
         'pengaturan.update' => ['Ubah pengaturan aplikasi', self::PLATFORM, ['superadmin']],

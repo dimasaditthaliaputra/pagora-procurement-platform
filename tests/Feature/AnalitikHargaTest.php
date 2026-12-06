@@ -171,7 +171,6 @@ class AnalitikHargaTest extends TestCase
     public static function forbiddenRoles(): array
     {
         return [
-            'manajemen' => [RoleName::Manajemen],
             'qc_gudang' => [RoleName::QcGudang],
         ];
     }
@@ -183,6 +182,13 @@ class AnalitikHargaTest extends TestCase
 
         $this->actingAs($user)->get('/analitik-harga')->assertForbidden();
         $this->actingAs($user)->post("/analitik-harga/{$this->cabai->uuid}/perbarui")->assertForbidden();
+    }
+
+    public function test_manajemen_role_can_open_analitik_harga_dashboard(): void
+    {
+        $manajemen = $this->tenantUser(RoleName::Manajemen);
+
+        $this->actingAs($manajemen)->get('/analitik-harga')->assertOk();
     }
 
     public function test_vendor_and_superadmin_never_reach_ceiling_prices(): void

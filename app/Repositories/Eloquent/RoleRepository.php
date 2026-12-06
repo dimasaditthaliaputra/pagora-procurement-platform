@@ -43,7 +43,10 @@ class RoleRepository implements RoleRepositoryInterface
      */
     public function updateAccess(Role $role, ?string $description, array $permissionIds): Role
     {
-        $role->update(['description' => $description]);
+        if ($description !== null) {
+            $role->update(['description' => $description]);
+        }
+
         $role->permissions()->sync($permissionIds);
 
         return $role->load('permissions:id,name')->loadCount('users');

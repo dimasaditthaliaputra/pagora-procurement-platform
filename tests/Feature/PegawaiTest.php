@@ -627,10 +627,8 @@ class PegawaiTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_vendor_company_only_sees_and_manages_own_vendor_users(): void
+    public function test_vendor_cannot_access_manajemen_pengguna(): void
     {
-        Notification::fake();
-
         $vendor1 = Vendor::create([
             'slug' => 'vendor-satu',
             'company_name' => 'CV Vendor Satu',
@@ -665,32 +663,13 @@ class PegawaiTest extends TestCase
             'email' => 'admin@vendor2.test',
         ]);
 
-        $this->actingAs($userV1)
-            ->get('/manajemen/pengguna')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->has('pegawai.data', 1)
-                ->where('pegawai.data.0.uuid', $userV1->uuid)
-            );
-
-        $this->actingAs($userV1)
-            ->post('/manajemen/pengguna', [
-                'name' => 'Rekan Vendor Satu',
-                'email' => 'staff@vendor1.test',
-                'role' => 'vendor',
-                'vendor_uuid' => $vendor2->uuid,
-            ])
-            ->assertRedirect('/manajemen/pengguna');
-
-        $this->assertDatabaseHas('users', [
+        $this->actingAs($userV1)->get('/manajemen/pengguna')->assertForbidden();
+        $this->actingAs($userV1)->post('/manajemen/pengguna', [
+            'name' => 'Rekan Vendor Satu',
             'email' => 'staff@vendor1.test',
-            'vendor_id' => $vendor1->id,
-            'tenant_id' => null,
-        ]);
-
-        $this->actingAs($userV1)
-            ->deleteJson("/manajemen/pengguna/{$userV2->uuid}")
-            ->assertForbidden();
+            'role' => 'vendor',
+        ])->assertForbidden();
+        $this->actingAs($userV1)->deleteJson("/manajemen/pengguna/{$userV2->uuid}")->assertForbidden();
     }
 
     public function test_superadmin_can_filter_and_manage_users_across_all_companies(): void

@@ -18,6 +18,7 @@ use App\Models\Notification;
 use App\Models\PenerimaanBarang;
 use App\Models\PenerimaanBarangItem;
 use App\Models\Pengiriman;
+use App\Models\Permission;
 use App\Models\PerusahaanBuyer;
 use App\Models\PoItem;
 use App\Models\PurchaseOrder;
@@ -472,8 +473,12 @@ class LaporanKerusakanQcTest extends TestCase
             ->get("/inspeksi-qc/log-sengketa/{$latestEvidenceLog->uuid}/bukti")
             ->assertNotFound();
 
-        // Owner of Tenant A can also append a follow-up note without photo
-        $this->actingAs($this->ownerA)
+        // Owner of Tenant A can also append a follow-up note when penerimaan_barang.create is enabled
+        $ownerRole = Role::where('name', RoleName::Owner->value)->firstOrFail();
+        $qcCreatePermissionId = Permission::where('name', 'penerimaan_barang.create')->value('id');
+        $ownerRole->permissions()->syncWithoutDetaching([$qcCreatePermissionId]);
+
+        $this->actingAs($this->ownerA->fresh())
             ->post("/inspeksi-qc/laporan-kerusakan/{$rejectedItem->uuid}/bukti", [
                 'message' => 'Mohon segera dikirimkan barang pengganti sesuai jadwal gudang.',
             ])

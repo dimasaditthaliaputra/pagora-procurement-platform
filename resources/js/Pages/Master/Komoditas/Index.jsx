@@ -180,8 +180,6 @@ export default function KomoditasIndex({
     });
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
-        { label: 'Master Data', href: '#' },
         { label: 'Komoditas', href: '/master/komoditas' },
     ];
 
@@ -189,22 +187,22 @@ export default function KomoditasIndex({
         <DashboardLayout breadcrumbs={breadcrumbs}>
             <Head title="Master Komoditas - PAGORA" />
 
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-6 min-w-0">
                 {/* Header Section */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
+                    <div className="min-w-0">
                         <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-                            <Boxes className="size-6 text-primary" />
-                            Master Komoditas Bahan Baku
+                            <Boxes className="size-6 text-primary shrink-0" />
+                            <span>Master Komoditas</span>
                         </h1>
                         <p className="text-sm text-muted-foreground mt-1">
-                            Kelola data bahan baku manufaktur, acuan kode API pangan, dan satuan pengadaan.
+                            Kelola data komoditas bahan baku, kategori, dan satuan pengadaan.
                         </p>
                     </div>
                     {can.create && (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <ImporBankIndonesiaDialog />
-                            <Button asChild className="gap-2 cursor-pointer shadow-sm">
+                            <Button asChild className="gap-2 cursor-pointer shadow-sm whitespace-nowrap">
                                 <Link href="/master/komoditas/create">
                                     <Plus className="size-4" />
                                     Tambah Komoditas
@@ -215,19 +213,19 @@ export default function KomoditasIndex({
                 </div>
 
                 {/* Filter Toolbar */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
-                    <div className="flex flex-1 flex-col sm:flex-row items-center gap-3">
-                        <div className="relative w-full sm:w-72">
+                <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                    <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+                        <div className="relative w-full min-w-0 sm:col-span-2 lg:col-span-6">
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                             <Input
-                                placeholder="Cari nama, SKU, atau ref API..."
+                                placeholder="Cari nama atau SKU komoditas..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="pl-9 h-9"
+                                className="pl-9 h-9 w-full"
                             />
                         </div>
 
-                        <div className="w-full sm:w-56">
+                        <div className="w-full min-w-0 lg:col-span-3">
                             <Combobox
                                 options={kategoriComboboxOptions}
                                 value={kategori}
@@ -235,13 +233,13 @@ export default function KomoditasIndex({
                                 placeholder="Semua Kategori"
                                 searchPlaceholder="Cari kategori..."
                                 emptyMessage="Kategori tidak ditemukan."
-                                className="h-9"
+                                className="h-9 w-full"
                             />
                         </div>
 
-                        <div className="w-full sm:w-40">
+                        <div className="w-full min-w-0 lg:col-span-3">
                             <Select value={statusAktif} onValueChange={handleStatusChange}>
-                                <SelectTrigger className="h-9">
+                                <SelectTrigger className="h-9 w-full">
                                     <SelectValue placeholder="Semua Status" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -254,12 +252,12 @@ export default function KomoditasIndex({
                     </div>
 
                     {(search.trim() !== '' || kategori !== 'all' || statusAktif !== 'all') && (
-                        <div>
+                        <div className="flex justify-end">
                             <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={handleResetFilters}
-                                className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                                className="h-8 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
                             >
                                 <FilterX className="size-4" />
                                 Reset Filter

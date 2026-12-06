@@ -28,7 +28,7 @@ class ProfilResource extends JsonResource
             'email' => $this->email,
             'avatar_url' => $this->avatar_url,
             'role' => match ($roleName) {
-                'purchasing' => 'Purchasing / Finance',
+                'purchasing' => 'Purchasing',
                 'qc_gudang' => 'QC Gudang',
                 'superadmin' => 'Superadmin',
                 'manajemen' => 'Manajemen',

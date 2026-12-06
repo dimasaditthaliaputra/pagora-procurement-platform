@@ -175,7 +175,6 @@ export default function PengirimanIndex({
     ];
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Pengiriman', href: '/pengiriman' },
     ];
 

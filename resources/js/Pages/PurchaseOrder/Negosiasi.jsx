@@ -295,7 +295,6 @@ export default function PurchaseOrderNegosiasi({ negotiation: initialNegotiation
     const closeDialog = () => setDialog({ type: null, item: null });
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Purchase Order', href: '/purchase-order' },
         { label: negotiation.nomor_po, href: `/purchase-order/${purchaseOrderUuid}` },
         { label: 'Negosiasi' },

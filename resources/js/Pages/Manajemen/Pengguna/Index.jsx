@@ -5,6 +5,7 @@ import {
     getCoreRowModel,
 } from '@tanstack/react-table';
 import { Plus, Search, FilterX, Users2, Building2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { DataTable } from '@/Components/data-table/data-table';
 import { DataTablePagination } from '@/Components/data-table/data-table-pagination';
@@ -205,6 +206,16 @@ export default function PenggunaIndex({
         setDeleteDialogOpen(true);
     };
 
+    const handleToggleStatus = (pegawaiItem) => {
+        router.patch(
+            `/manajemen/pengguna/${pegawaiItem.uuid}/toggle-status`,
+            {},
+            {
+                preserveScroll: true,
+            }
+        );
+    };
+
     const canEditPegawai = (item) => Boolean(item?.can?.update);
 
     const canDeletePegawai = (item) => Boolean(item?.can?.delete);
@@ -242,14 +253,16 @@ export default function PenggunaIndex({
         () =>
             getColumns({
                 isSuperadmin: is_superadmin,
+                currentUserUuid,
                 canEditPegawai,
                 canDeletePegawai,
                 onSortChange: handleSortChange,
                 onViewDetail: handleOpenDetail,
                 onEdit: handleOpenEdit,
+                onToggleStatus: handleToggleStatus,
                 onDelete: handleOpenDelete,
             }),
-        [is_superadmin]
+        [is_superadmin, currentUserUuid]
     );
 
     const table = useReactTable({
@@ -273,8 +286,6 @@ export default function PenggunaIndex({
         statusAktif !== 'all';
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
-        { label: 'Manajemen', href: '#' },
         { label: 'Pengguna', href: '/manajemen/pengguna' },
     ];
 
@@ -282,14 +293,14 @@ export default function PenggunaIndex({
         <DashboardLayout breadcrumbs={breadcrumbs}>
             <Head title="Manajemen Pengguna - PAGORA" />
 
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-6 min-w-0 overflow-x-hidden">
                 {/* Header Section */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
+                    <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2.5">
                             <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5">
-                                <Users2 className="size-6 text-primary" />
-                                {is_superadmin ? 'Manajemen Pengguna Sistem' : 'Kelola Pengguna Perusahaan'}
+                                <Users2 className="size-6 text-primary shrink-0" />
+                                <span>{is_superadmin ? 'Manajemen Pengguna' : 'Kelola Pengguna Perusahaan'}</span>
                             </h1>
                             {!is_superadmin && current_perusahaan?.nama && (
                                 <Badge variant="outline" className="gap-1.5 px-2.5 py-0.5 text-xs font-semibold bg-primary/5 border-primary/20 text-primary">
@@ -313,29 +324,40 @@ export default function PenggunaIndex({
                                 className="gap-2 cursor-pointer shadow-sm"
                             >
                                 <Plus className="size-4" />
-                                Tambah Pengguna Baru
+                                Tambah Pengguna
                             </Button>
                         </div>
                     )}
                 </div>
 
                 {/* Filter Toolbar */}
-                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
-                    <div className="flex flex-1 flex-col sm:flex-row flex-wrap items-center gap-3">
+                <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                    <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
                         {/* Input Pencarian */}
-                        <div className="relative w-full sm:w-72">
+                        <div
+                            className={cn(
+                                'relative w-full',
+                                is_superadmin
+                                    ? effectiveFilterRoleSource.length > 1
+                                        ? 'lg:col-span-4'
+                                        : 'lg:col-span-7'
+                                    : effectiveFilterRoleSource.length > 1
+                                      ? 'lg:col-span-6'
+                                      : 'lg:col-span-9',
+                            )}
+                        >
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                             <Input
                                 placeholder="Cari nama pengguna atau email..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="pl-9 h-9"
+                                className="pl-9 h-9 w-full"
                             />
                         </div>
 
                         {/* Filter Perusahaan (Hanya Superadmin) */}
                         {is_superadmin && (
-                            <div className="w-full sm:w-64">
+                            <div className="w-full lg:col-span-3">
                                 <Combobox
                                     options={perusahaanComboboxOptions}
                                     value={perusahaan}
@@ -343,14 +365,14 @@ export default function PenggunaIndex({
                                     placeholder="Semua Perusahaan"
                                     searchPlaceholder="Cari perusahaan..."
                                     emptyMessage="Perusahaan tidak ditemukan."
-                                    className="h-9"
+                                    className="h-9 w-full"
                                 />
                             </div>
                         )}
 
                         {/* Filter Role */}
                         {effectiveFilterRoleSource.length > 1 && (
-                            <div className="w-full sm:w-52">
+                            <div className="w-full lg:col-span-3">
                                 <Combobox
                                     options={roleComboboxOptions}
                                     value={role}
@@ -358,15 +380,15 @@ export default function PenggunaIndex({
                                     placeholder="Semua Role"
                                     searchPlaceholder="Cari role..."
                                     emptyMessage="Role tidak ditemukan."
-                                    className="h-9"
+                                    className="h-9 w-full"
                                 />
                             </div>
                         )}
 
                         {/* Filter Status */}
-                        <div className="w-full sm:w-40">
+                        <div className={cn('w-full', is_superadmin ? 'lg:col-span-2' : 'lg:col-span-3')}>
                             <Select value={statusAktif} onValueChange={handleStatusChange}>
-                                <SelectTrigger className="h-9">
+                                <SelectTrigger className="h-9 w-full">
                                     <SelectValue placeholder="Semua Status" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -380,12 +402,12 @@ export default function PenggunaIndex({
 
                     {/* Tombol Reset */}
                     {hasActiveFilter && (
-                        <div>
+                        <div className="flex justify-end">
                             <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={handleResetFilters}
-                                className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                                className="h-8 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
                             >
                                 <FilterX className="size-4" />
                                 Reset Filter
@@ -429,7 +451,7 @@ export default function PenggunaIndex({
                 open={detailModalOpen}
                 onOpenChange={setDetailModalOpen}
                 pegawai={selectedPegawai}
-                canEdit={canEditPegawai(selectedPegawai)}
+                canEdit={!is_superadmin && canEditPegawai(selectedPegawai)}
                 onEdit={handleOpenEdit}
             />
 

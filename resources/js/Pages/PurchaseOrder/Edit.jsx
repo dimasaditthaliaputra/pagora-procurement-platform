@@ -13,7 +13,6 @@ export default function PurchaseOrderEdit({ purchase_order, vendor_options = [],
     if (!isEditable(po)) return <PoNotFound message={`${po.nomor_po} sudah tidak berstatus draf sehingga tidak bisa diubah.`} />;
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Purchase Order', href: '/purchase-order' },
         { label: po.nomor_po, href: `/purchase-order/${po.uuid}` },
         { label: 'Ubah Draf', href: '#' },

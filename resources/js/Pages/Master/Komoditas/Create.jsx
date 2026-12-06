@@ -10,8 +10,6 @@ export default function KomoditasCreate({
     bi_commodities = { available: false, options: [] },
 }) {
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
-        { label: 'Master Data', href: '#' },
         { label: 'Komoditas', href: '/master/komoditas' },
         { label: 'Tambah Baru', href: '/master/komoditas/create' },
     ];

@@ -49,7 +49,7 @@ class ProfilTest extends TestCase
             ->where('profil.data.uuid', $this->user->uuid)
             ->where('profil.data.name', 'Staff Buyer')
             ->where('profil.data.email', 'buyer@pagora.test')
-            ->where('profil.data.role', 'Purchasing / Finance')
+            ->where('profil.data.role', 'Purchasing')
             ->where('profil.data.punya_password', true)
             ->missing('profil.data.id')
             ->missing('profil.data.password'));

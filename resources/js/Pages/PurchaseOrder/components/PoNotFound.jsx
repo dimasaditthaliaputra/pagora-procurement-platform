@@ -5,7 +5,7 @@ import { Button } from '@/Components/ui/button';
 
 export function PoNotFound({ message = 'Purchase order tidak ditemukan.' }) {
     return (
-        <DashboardLayout breadcrumbs={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'Purchase Order', href: '/purchase-order' }]}>
+        <DashboardLayout breadcrumbs={[{ label: 'Purchase Order', href: '/purchase-order' }]}>
             <Head title="Purchase Order - PAGORA" />
             <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
                 <FileX className="size-10 text-muted-foreground" />

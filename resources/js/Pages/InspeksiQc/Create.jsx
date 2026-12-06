@@ -12,7 +12,6 @@ export default function InspeksiQcCreate({
     trigger_options = [],
 }) {
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Inspeksi QC', href: '/inspeksi-qc' },
         {
             label: damage_mode

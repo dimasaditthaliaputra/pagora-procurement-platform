@@ -280,7 +280,6 @@ export default function ProfilIndex({ profil }) {
     const item = profil?.data ?? profil;
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Profil Saya', href: '#' },
     ];
 

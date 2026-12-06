@@ -55,7 +55,6 @@ export default function InspeksiQcDamageReportShow({ damage_report: rawReport })
     const [previewPhoto, setPreviewPhoto] = useState(null);
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Inspeksi QC', href: '/inspeksi-qc' },
         { label: 'Laporan Kerusakan Barang', href: '/inspeksi-qc/laporan-kerusakan' },
         { label: `${report?.commodity_name ?? 'Item'} (${po?.po_number ?? '-'})`, href: '#' },

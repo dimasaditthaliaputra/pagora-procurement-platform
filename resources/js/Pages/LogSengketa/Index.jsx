@@ -206,8 +206,6 @@ export default function LogSengketaIndex({
         : 'Belum ada sengketa pengadaan yang tercatat.';
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
-        { label: 'Inspeksi QC', href: '/inspeksi-qc' },
         { label: 'Log Sengketa', href: '#' },
     ];
 

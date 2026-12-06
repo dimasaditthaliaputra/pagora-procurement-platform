@@ -163,7 +163,6 @@ export default function PurchaseOrderIndex({
     ];
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Purchase Order', href: '/purchase-order' },
     ];
 

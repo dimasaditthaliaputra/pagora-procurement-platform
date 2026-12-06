@@ -165,7 +165,6 @@ export default function InspeksiQcInTransitOrders({
     const skeletonCount = Math.min(Math.max(Number(meta.per_page) || 10, 3), 10);
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Inspeksi QC', href: '/inspeksi-qc' },
         { label: 'Pesanan Dalam Pengiriman (In Transit)', href: '#' },
     ];

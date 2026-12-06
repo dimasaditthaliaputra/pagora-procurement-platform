@@ -81,7 +81,6 @@ export default function PengirimanShow({ shipment: rawShipment }) {
     const items = po?.items ?? [];
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Pengiriman', href: '/pengiriman' },
         { label: po?.po_number ?? 'Detail Pengiriman', href: '#' },
     ];

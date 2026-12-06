@@ -164,7 +164,6 @@ export default function InspeksiQcIndex({
         (resultFilter && resultFilter !== 'all');
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Inspeksi QC', href: '/inspeksi-qc' },
     ];
 

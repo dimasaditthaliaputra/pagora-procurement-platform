@@ -8,6 +8,7 @@ use App\Enums\RoleName;
 use App\Enums\StatusItemPenerimaan;
 use App\Enums\StatusKerjaSama;
 use App\Enums\StatusMatching;
+use App\Enums\StatusPengiriman;
 use App\Enums\StatusPurchaseOrder;
 use App\Enums\StatusSengketa;
 use App\Enums\StatusUndanganVendor;
@@ -1383,14 +1384,24 @@ class DashboardRepository implements DashboardRepositoryInterface
         }
 
         $poMonthExpr = $this->monthKeyExpression('purchase_order.created_at');
+        $agreedStatusesSql = implode("', '", [
+            StatusPurchaseOrder::Disepakati->value,
+            StatusPurchaseOrder::DalamPengiriman->value,
+            StatusPurchaseOrder::PartiallyReceived->value,
+            StatusPurchaseOrder::DiterimaGudang->value,
+            StatusPurchaseOrder::Ditagih->value,
+            StatusPurchaseOrder::ReadyToPay->value,
+            StatusPurchaseOrder::Lunas->value,
+        ]);
         $itemValueExpr = 'CASE WHEN po_item.subtotal IS NOT NULL AND po_item.subtotal > 0 THEN po_item.subtotal ELSE (COALESCE(po_item.jumlah_pesanan, 0) * COALESCE(po_item.harga_satuan_po, po_item.estimated_unit_price, 0)) END';
+        $agreedItemValueExpr = "CASE WHEN purchase_order.status IN ('{$agreedStatusesSql}') THEN ({$itemValueExpr}) ELSE 0 END";
 
         $poTrends = $this->safeMonthlyMetrics(
             fn () => PurchaseOrder::query()
                 ->leftJoin('po_item', 'po_item.purchase_order_id', '=', 'purchase_order.id')
                 ->where('purchase_order.perusahaan_buyer_id', $tenantId)
                 ->where('purchase_order.created_at', '>=', $startDate)
-                ->selectRaw("{$poMonthExpr} as month_key, COUNT(DISTINCT purchase_order.id) as orders_count, COALESCE(SUM({$itemValueExpr}), 0) as po_value")
+                ->selectRaw("{$poMonthExpr} as month_key, COUNT(DISTINCT purchase_order.id) as orders_count, COALESCE(SUM({$agreedItemValueExpr}), 0) as po_value")
                 ->groupByRaw($poMonthExpr)
                 ->get()
         );
@@ -1475,21 +1486,32 @@ class DashboardRepository implements DashboardRepositoryInterface
             ->first()
         );
 
-        // Active disputes
-        $activeDisputes = $this->safeCount(static fn (): int => Sengketa::query()
+        // Disputes breakdown
+        $disputeAgg = $this->safeFirst(fn () => Sengketa::query()
             ->whereHas('purchaseOrder', static fn ($q) => $q->where('perusahaan_buyer_id', $tenantId))
-            ->whereIn('status', [
-                StatusSengketa::Open->value,
-                StatusSengketa::AwaitingResponse->value,
-                StatusSengketa::InMediation->value,
-            ])
-            ->count());
+            ->selectRaw("
+            {$this->countFilter("status IN ('".StatusSengketa::Open->value."', '".StatusSengketa::AwaitingResponse->value."')")} as awaiting_response,
+            {$this->countFilter("status = '".StatusSengketa::InMediation->value."'")} as in_mediation,
+            {$this->countFilter("status = '".StatusSengketa::Resolved->value."'")} as resolved
+        ")
+            ->first()
+        );
 
-        // Active vendor partnerships
-        $activePartnerships = $this->safeCount(static fn (): int => KerjaSama::query()
+        $awaitingResponseDisputes = (int) ($disputeAgg->awaiting_response ?? 0);
+        $inMediationDisputes = (int) ($disputeAgg->in_mediation ?? 0);
+        $resolvedDisputes = (int) ($disputeAgg->resolved ?? 0);
+        $activeDisputes = $awaitingResponseDisputes + $inMediationDisputes;
+
+        // Vendor partnerships breakdown
+        $partnershipAgg = $this->safeFirst(fn () => KerjaSama::query()
             ->where('tenant_id', $tenantId)
-            ->where('status', StatusKerjaSama::Agreed->value)
-            ->count());
+            ->selectRaw("
+            {$this->countFilter("status = '".StatusKerjaSama::Agreed->value."'")} as active,
+            {$this->countFilter("status = '".StatusKerjaSama::Pending->value."'")} as pending,
+            {$this->countFilter("status = '".StatusKerjaSama::Blocked->value."'")} as blocked
+        ")
+            ->first()
+        );
 
         return [
             'orders' => [
@@ -1508,9 +1530,14 @@ class DashboardRepository implements DashboardRepositoryInterface
             ],
             'disputes' => [
                 'active' => $activeDisputes,
+                'awaiting_response' => $awaitingResponseDisputes,
+                'in_mediation' => $inMediationDisputes,
+                'resolved' => $resolvedDisputes,
             ],
             'partnerships' => [
-                'active' => $activePartnerships,
+                'active' => (int) ($partnershipAgg->active ?? 0),
+                'pending' => (int) ($partnershipAgg->pending ?? 0),
+                'blocked' => (int) ($partnershipAgg->blocked ?? 0),
             ],
         ];
     }
@@ -1630,6 +1657,53 @@ class DashboardRepository implements DashboardRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function getBuyerActivePartnerships(int $tenantId, int $limit = 5): array
+    {
+        try {
+            return KerjaSama::query()
+                ->where('tenant_id', $tenantId)
+                ->where('status', StatusKerjaSama::Agreed->value)
+                ->with([
+                    'vendor:id,uuid,company_name,business_entity,kategori_komoditas',
+                    'vendor.commodityCategories:id,uuid,name',
+                ])
+                ->orderByDesc('updated_at')
+                ->limit($limit)
+                ->get()
+                ->map(static function (KerjaSama $ks): array {
+                    $vendor = $ks->vendor;
+                    $categoryNames = $vendor?->commodityCategories
+                        ?->pluck('name')
+                        ->filter()
+                        ->values()
+                        ->all() ?? [];
+
+                    if (empty($categoryNames) && ! empty($vendor?->kategori_komoditas)) {
+                        $categoryNames = array_values(array_filter(
+                            array_map('trim', explode(',', (string) $vendor->kategori_komoditas))
+                        ));
+                    }
+
+                    return [
+                        'uuid' => $ks->uuid,
+                        'vendor_uuid' => $vendor?->uuid,
+                        'vendor_name' => $vendor?->company_name ?? 'Vendor',
+                        'business_entity' => $vendor?->business_entity,
+                        'categories' => $categoryNames,
+                        'status_label' => 'Aktif',
+                        'agreed_at' => ($ks->updated_at ?? $ks->created_at)?->toISOString(),
+                    ];
+                })
+                ->values()
+                ->all();
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function getQcSummaryMetrics(int $tenantId): array
     {
         $totalReceipts = $this->safeCount(static fn (): int => PenerimaanBarang::query()
@@ -1638,7 +1712,10 @@ class DashboardRepository implements DashboardRepositoryInterface
 
         $inTransitOrders = $this->safeCount(static fn (): int => PurchaseOrder::query()
             ->where('perusahaan_buyer_id', $tenantId)
-            ->where('status', StatusPurchaseOrder::DalamPengiriman->value)
+            ->whereIn('status', [
+                StatusPurchaseOrder::DalamPengiriman->value,
+                StatusPurchaseOrder::PartiallyReceived->value,
+            ])
             ->count());
 
         $qcItemsAgg = $this->safeFirst(fn () => PenerimaanBarangItem::query()
@@ -1798,6 +1875,7 @@ class DashboardRepository implements DashboardRepositoryInterface
             COUNT(*) as total,
             {$this->countFilter("status_matching = '".StatusMatching::Pending->value."'")} as pending,
             {$this->countFilter("status_matching = '".StatusMatching::Matched->value."'")} as matched,
+            {$this->countFilter("status_matching = '".StatusMatching::Mismatched->value."'")} as mismatched,
             COALESCE(
                 SUM(
                     CASE
@@ -1822,23 +1900,66 @@ class DashboardRepository implements DashboardRepositoryInterface
             ->first()
         );
 
+        // Agregasi pengiriman logistik vendor
+        $toShipCount = $this->safeCount(static fn (): int => PurchaseOrder::query()
+            ->where('vendor_id', $vendorId)
+            ->whereIn('status', [
+                StatusPurchaseOrder::Disepakati->value,
+                StatusPurchaseOrder::PartiallyReceived->value,
+            ])
+            ->count()
+        );
+
+        $shipmentAgg = $this->safeFirst(fn () => Pengiriman::query()
+            ->whereHas('purchaseOrder', static fn ($q) => $q->where('vendor_id', $vendorId))
+            ->selectRaw("
+            COUNT(*) as total,
+            {$this->countFilter("status = '".StatusPengiriman::InTransit->value."'")} as in_transit,
+            {$this->countFilter("status = '".StatusPengiriman::Arrived->value."'")} as arrived
+        ")
+            ->first()
+        );
+
+        // Agregasi sengketa & resolusi vendor
+        $resolvedDisputesCount = $this->safeCount(static fn (): int => Sengketa::query()
+            ->where('status', StatusSengketa::Resolved->value)
+            ->whereHas('purchaseOrder', static fn ($q) => $q->where('vendor_id', $vendorId))
+            ->count()
+        );
+
+        $poDisputed = (int) ($purchaseOrderAgg->disputed ?? 0);
+        $invoiceMismatched = (int) ($invoiceAgg->mismatched ?? 0);
+
         return [
             'orders' => [
                 'total' => (int) ($purchaseOrderAgg->total ?? 0),
                 'pending_response' => (int) ($purchaseOrderAgg->pending_response ?? 0),
                 'in_execution' => (int) ($purchaseOrderAgg->in_execution ?? 0),
                 'completed_paid' => (int) ($purchaseOrderAgg->completed_paid ?? 0),
-                'disputed' => (int) ($purchaseOrderAgg->disputed ?? 0),
+                'disputed' => $poDisputed,
             ],
             'invoices' => [
                 'total' => (int) ($invoiceAgg->total ?? 0),
                 'pending' => (int) ($invoiceAgg->pending ?? 0),
                 'matched' => (int) ($invoiceAgg->matched ?? 0),
+                'mismatched' => $invoiceMismatched,
                 'total_revenue' => round((float) ($invoiceAgg->total_revenue ?? 0), 2),
             ],
             'partnerships' => [
                 'active' => (int) ($partnershipAgg->active ?? 0),
                 'pending' => (int) ($partnershipAgg->pending ?? 0),
+            ],
+            'shipments' => [
+                'total' => (int) ($shipmentAgg->total ?? 0),
+                'to_ship' => $toShipCount,
+                'in_transit' => (int) ($shipmentAgg->in_transit ?? 0),
+                'arrived' => (int) ($shipmentAgg->arrived ?? 0),
+            ],
+            'disputes' => [
+                'active_total' => $poDisputed + $invoiceMismatched,
+                'po_disputed' => $poDisputed,
+                'invoice_mismatched' => $invoiceMismatched,
+                'resolved' => $resolvedDisputesCount,
             ],
         ];
     }
@@ -1970,5 +2091,128 @@ class DashboardRepository implements DashboardRepositoryInterface
         } catch (Throwable) {
             return [];
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getVendorRecentShipments(int $vendorId, int $limit = 5): array
+    {
+        try {
+            return Pengiriman::query()
+                ->whereHas('purchaseOrder', static fn ($q) => $q->where('vendor_id', $vendorId))
+                ->with([
+                    'purchaseOrder:id,uuid,nomor_po,perusahaan_buyer_id',
+                    'purchaseOrder.perusahaanBuyer:id,uuid,company_name',
+                ])
+                ->orderByDesc('created_at')
+                ->limit($limit)
+                ->get()
+                ->map(static function (Pengiriman $shipment): array {
+                    $statusEnum = $shipment->status instanceof StatusPengiriman
+                        ? $shipment->status
+                        : StatusPengiriman::tryFrom((string) $shipment->status);
+
+                    $po = $shipment->purchaseOrder;
+
+                    return [
+                        'uuid' => $shipment->uuid,
+                        'po_number' => $po?->nomor_po ?? '-',
+                        'po_uuid' => $po?->uuid,
+                        'buyer_name' => $po?->perusahaanBuyer?->company_name ?? 'Buyer',
+                        'route' => $shipment->route,
+                        'status' => $statusEnum?->value ?? (string) $shipment->status,
+                        'status_label' => $statusEnum?->label() ?? (string) $shipment->status,
+                        'estimated_arrival_date' => $shipment->estimated_arrival_date?->toDateString(),
+                        'created_at' => $shipment->created_at?->toISOString(),
+                    ];
+                })
+                ->values()
+                ->all();
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getVendorActiveCases(int $vendorId, int $limit = 5): array
+    {
+        $cases = collect();
+
+        try {
+            $disputedPos = PurchaseOrder::query()
+                ->where('vendor_id', $vendorId)
+                ->where('status', StatusPurchaseOrder::Sengketa->value)
+                ->with([
+                    'perusahaanBuyer:id,uuid,company_name',
+                    'poItems:id,purchase_order_id,jumlah_pesanan,harga_satuan_po,harga_tawar_vendor,subtotal',
+                ])
+                ->orderByDesc('updated_at')
+                ->limit($limit)
+                ->get();
+
+            foreach ($disputedPos as $po) {
+                $totalAmount = 0.0;
+                foreach ($po->poItems as $item) {
+                    $sub = (float) ($item->subtotal ?? 0);
+                    if ($sub > 0) {
+                        $totalAmount += $sub;
+                    } else {
+                        $qty = (float) ($item->jumlah_pesanan ?? 0);
+                        $unitPrice = (float) ($item->harga_satuan_po ?? $item->harga_tawar_vendor ?? 0);
+                        $totalAmount += $qty * $unitPrice;
+                    }
+                }
+
+                $cases->push([
+                    'uuid' => 'po-'.$po->uuid,
+                    'type' => 'po_dispute',
+                    'code' => $po->nomor_po,
+                    'status_label' => StatusPurchaseOrder::Sengketa->label(),
+                    'buyer_name' => $po->perusahaanBuyer?->company_name ?? 'Buyer',
+                    'amount' => round($totalAmount, 2),
+                    'href' => '/purchase-order/'.$po->uuid,
+                    'created_at' => ($po->updated_at ?? $po->created_at)?->toISOString(),
+                ]);
+            }
+        } catch (Throwable) {
+            // Skip if unavailable
+        }
+
+        try {
+            $mismatchedInvoices = Invoice::query()
+                ->where('vendor_id', $vendorId)
+                ->where('status_matching', StatusMatching::Mismatched->value)
+                ->with([
+                    'purchaseOrder:id,uuid,nomor_po,perusahaan_buyer_id',
+                    'purchaseOrder.perusahaanBuyer:id,uuid,company_name',
+                ])
+                ->orderByDesc('updated_at')
+                ->limit($limit)
+                ->get();
+
+            foreach ($mismatchedInvoices as $invoice) {
+                $cases->push([
+                    'uuid' => 'inv-'.$invoice->uuid,
+                    'type' => 'invoice_mismatch',
+                    'code' => $invoice->nomor_invoice_vendor,
+                    'status_label' => StatusMatching::Mismatched->label(),
+                    'buyer_name' => $invoice->purchaseOrder?->perusahaanBuyer?->company_name ?? 'Buyer',
+                    'amount' => round((float) ($invoice->jumlah_tagihan ?? 0), 2),
+                    'href' => '/invoice/'.$invoice->uuid,
+                    'created_at' => ($invoice->updated_at ?? $invoice->created_at)?->toISOString(),
+                ]);
+            }
+        } catch (Throwable) {
+            // Skip if unavailable
+        }
+
+        return $cases
+            ->sortByDesc(static fn (array $item): string => (string) ($item['created_at'] ?? ''))
+            ->take($limit)
+            ->values()
+            ->all();
     }
 }

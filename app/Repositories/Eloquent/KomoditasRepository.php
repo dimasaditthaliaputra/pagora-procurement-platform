@@ -38,11 +38,9 @@ class KomoditasRepository implements KomoditasRepositoryInterface
      */
     public function paginate(array $filters, int $perPage = 10): LengthAwarePaginator
     {
-        $sort = in_array($filters['sort'] ?? null, self::SORTABLE, true)
-            ? (string) $filters['sort']
-            : 'created_at';
-
-        $direction = strtolower((string) ($filters['direction'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
+        $hasExplicitSort = in_array($filters['sort'] ?? null, self::SORTABLE, true);
+        $sort = $hasExplicitSort ? (string) $filters['sort'] : null;
+        $direction = strtolower((string) ($filters['direction'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
         $driver = DB::getDriverName();
         $like = $driver === 'pgsql' ? 'ilike' : 'like';
 
@@ -65,7 +63,16 @@ class KomoditasRepository implements KomoditasRepositoryInterface
                     $query->where('is_active', $status);
                 }
             })
-            ->orderBy($sort, $direction)
+            ->when($sort !== null, function ($query) use ($sort, $direction): void {
+                $query->orderBy($sort, $direction);
+                if ($sort !== 'name') {
+                    $query->orderBy('name', 'asc');
+                }
+            }, function ($query): void {
+                $query->orderByRaw("CASE WHEN sku IS NULL OR sku = '' THEN 1 ELSE 0 END ASC")
+                    ->orderBy('sku', 'asc')
+                    ->orderBy('name', 'asc');
+            })
             ->paginate(min(max($perPage, 1), 100))
             ->withQueryString();
     }

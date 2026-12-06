@@ -313,7 +313,7 @@ export default function PenggunaIndex({
                                 className="gap-2 cursor-pointer shadow-sm"
                             >
                                 <Plus className="size-4" />
-                                Tambah Pengguna Baru
+                                Tambah Pengguna
                             </Button>
                         </div>
                     )}

@@ -212,6 +212,7 @@ class DashboardService
                 'recent_purchase_orders' => $this->dashboardRepository->getBuyerRecentPurchaseOrders($tenantId, 5),
                 'pending_invoices' => $this->dashboardRepository->getBuyerPendingInvoices($tenantId, 5),
                 'active_disputes' => $this->dashboardRepository->getBuyerActiveDisputes($tenantId, 5),
+                'active_partnerships' => $this->dashboardRepository->getBuyerActivePartnerships($tenantId, 5),
             ]
         );
     }

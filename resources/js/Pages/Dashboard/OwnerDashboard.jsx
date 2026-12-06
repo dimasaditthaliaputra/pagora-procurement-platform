@@ -2,18 +2,14 @@ import React from 'react';
 import { Link } from '@inertiajs/react';
 import {
     AlertTriangle,
+    ArrowRight,
     ArrowUpRight,
-    Boxes,
-    ChartLine,
-    ClipboardCheck,
     FileText,
     Handshake,
     Receipt,
-    ShieldCheck,
     Users,
 } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
-import { Button } from '@/Components/ui/button';
 import {
     Card,
     CardContent,
@@ -180,11 +176,11 @@ export default function OwnerDashboard({ userName, dashboard }) {
                 <h1 className="text-2xl font-bold tracking-tight">
                     Selamat Datang Kembali, {userName || 'Owner'}!
                 </h1>
-                <p className="text-sm leading-relaxed text-muted-foreground text-justify">
+                <p className="text-sm leading-relaxed text-muted-foreground">
                     Semoga aktivitas bisnis Anda berjalan lancar hari ini. Melalui halaman ini,
-                    Anda dapat memantau kesehatan pengadaan perusahaan secara menyeluruh—mulai dari
-                    progres Purchase Order, kecocokan verifikasi tagihan 3-Way Matching, hingga
-                    pengawasan mutu penerimaan gudang dan penyelesaian sengketa.
+                    Anda dapat memantau kesehatan pengadaan perusahaan secara menyeluruh, mulai dari
+                    memantau progres Purchase Order, meninjau kecocokan verifikasi tagihan 3-Way
+                    Matching, hingga mengawasi mutu penerimaan gudang dan penyelesaian sengketa.
                 </p>
             </div>
 
@@ -205,8 +201,8 @@ export default function OwnerDashboard({ userName, dashboard }) {
             {/* 4 Kartu Ringkasan Utama Owner (2 Kolom x 2 Baris: KPI + Maks 3 Data Terbaru) */}
             <div className="grid gap-4 md:grid-cols-2">
                 {/* Kartu 1: Siklus Pengadaan & Purchase Order Terbaru (UC-12) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Purchase Order &amp; Nilai
                         </CardTitle>
@@ -214,20 +210,25 @@ export default function OwnerDashboard({ userName, dashboard }) {
                             <FileText className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {formatNumber(procurementStats.total_orders)}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {formatNumber(procurementStats.total_orders)}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Dokumen PO
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
-                                    Dokumen PO •{' '}
+                                    Total nilai disepakati{' '}
                                     {formatCompactCurrency(procurementStats.total_agreed_value)}
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 pt-2 border-t text-[11px]">
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Negosiasi
                                     </span>
@@ -235,7 +236,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                         {formatNumber(procurementStats.draft_and_negotiation)}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Berjalan
                                     </span>
@@ -243,7 +244,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                         {formatNumber(procurementStats.in_execution)}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Lunas
                                     </span>
@@ -267,9 +268,9 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                             <Link
                                                 key={po.uuid}
                                                 href={`/purchase-order/${po.uuid}`}
-                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                                className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                             >
-                                                <div className="min-w-0 flex-1">
+                                                <div className="min-w-0 flex-1 space-y-0.5">
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="font-semibold text-foreground truncate">
                                                             {po.po_number}
@@ -288,9 +289,12 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                                         {formatDate(po.tanggal_po || po.created_at)}
                                                     </span>
                                                 </div>
-                                                <span className="font-semibold text-foreground shrink-0">
-                                                    {formatCompactCurrency(po.total_amount)}
-                                                </span>
+                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                    <span className="font-semibold text-foreground">
+                                                        {formatCompactCurrency(po.total_amount)}
+                                                    </span>
+                                                    <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                                </div>
                                             </Link>
                                         ))}
                                     </div>
@@ -298,19 +302,21 @@ export default function OwnerDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
-                        <Link
-                            href="/purchase-order"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Kelola Purchase Order</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/purchase-order"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* Kartu 2: Tagihan & 3-Way Matching Terbaru (UC-17) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Tagihan &amp; 3-Way Matching
                         </CardTitle>
@@ -318,20 +324,25 @@ export default function OwnerDashboard({ userName, dashboard }) {
                             <Receipt className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {formatNumber(invoiceStats.total)}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {formatNumber(invoiceStats.total)}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Tagihan
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
-                                    Invoice vendor •{' '}
+                                    Total nilai tagihan{' '}
                                     {formatCompactCurrency(invoiceStats.total_invoiced_amount)}
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 pt-2 border-t text-[11px]">
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Menunggu
                                     </span>
@@ -339,7 +350,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                         {formatNumber(invoiceStats.pending)}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Sesuai
                                     </span>
@@ -347,7 +358,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                         {formatNumber(invoiceStats.matched)}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Selisih
                                     </span>
@@ -371,9 +382,9 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                             <Link
                                                 key={inv.uuid}
                                                 href={`/verifikasi-tagihan/${inv.uuid}`}
-                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                                className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                             >
-                                                <div className="min-w-0 flex-1">
+                                                <div className="min-w-0 flex-1 space-y-0.5">
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="font-semibold text-foreground truncate">
                                                             {inv.invoice_number}
@@ -391,9 +402,12 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                                         {inv.vendor_name} • PO: {inv.po_number}
                                                     </span>
                                                 </div>
-                                                <span className="font-semibold text-foreground shrink-0">
-                                                    {formatCompactCurrency(inv.amount)}
-                                                </span>
+                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                    <span className="font-semibold text-foreground">
+                                                        {formatCompactCurrency(inv.amount)}
+                                                    </span>
+                                                    <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                                </div>
                                             </Link>
                                         ))}
                                     </div>
@@ -401,19 +415,21 @@ export default function OwnerDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
-                        <Link
-                            href="/verifikasi-tagihan"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Verifikasi Kelayakan Tagihan</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/verifikasi-tagihan"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* Kartu 3: Tim & Anggota Internal Perusahaan (UC-08) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Anggota Internal Tenant
                         </CardTitle>
@@ -421,14 +437,15 @@ export default function OwnerDashboard({ userName, dashboard }) {
                             <Users className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {formatNumber(employeeStats.active)}
-                                    <span className="text-sm font-normal text-muted-foreground">
-                                        {' '}
-                                        / {formatNumber(employeeStats.total)}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {formatNumber(employeeStats.active)}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        / {formatNumber(employeeStats.total)} Akun
                                     </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
@@ -436,8 +453,16 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 pt-2 border-t text-[11px]">
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                            <div className="grid grid-cols-4 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">
+                                        Owner
+                                    </span>
+                                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                        {formatNumber(employeeStats.owner_count)}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Manajemen
                                     </span>
@@ -445,7 +470,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                         {formatNumber(employeeStats.manajemen_count)}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Purchasing
                                     </span>
@@ -453,7 +478,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                         {formatNumber(employeeStats.purchasing_count)}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">QC</span>
                                     <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                                         {formatNumber(employeeStats.qc_gudang_count)}
@@ -472,11 +497,12 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                 ) : (
                                     <div className="space-y-1.5">
                                         {internalTeam.slice(0, 3).map((member) => (
-                                            <div
+                                            <Link
                                                 key={member.uuid}
-                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs"
+                                                href="/manajemen/pengguna"
+                                                className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                             >
-                                                <div className="min-w-0 flex-1">
+                                                <div className="min-w-0 flex-1 space-y-0.5">
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="font-semibold text-foreground truncate">
                                                             {member.name}
@@ -498,34 +524,39 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                                         {member.email}
                                                     </span>
                                                 </div>
-                                                <Badge
-                                                    variant="outline"
-                                                    className={`text-[10px] px-2 py-0 shrink-0 ${getRoleBadgeClass(
-                                                        member.role,
-                                                    )}`}
-                                                >
-                                                    {member.role_label}
-                                                </Badge>
-                                            </div>
+                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                    <Badge
+                                                        variant="outline"
+                                                        className={`text-[10px] px-2 py-0 ${getRoleBadgeClass(
+                                                            member.role,
+                                                        )}`}
+                                                    >
+                                                        {member.role_label}
+                                                    </Badge>
+                                                    <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                                </div>
+                                            </Link>
                                         ))}
                                     </div>
                                 )}
                             </div>
                         </div>
 
-                        <Link
-                            href="/manajemen/pengguna"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Kelola Anggota Perusahaan</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/manajemen/pengguna"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* Kartu 4: Mitra Vendor, QC Gudang & Sengketa Aktif (UC-10, UC-15, UC-18) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Mitra, QC &amp; Sengketa
                         </CardTitle>
@@ -533,19 +564,24 @@ export default function OwnerDashboard({ userName, dashboard }) {
                             <Handshake className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {formatNumber(governanceStats.partnerships_agreed)}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {formatNumber(governanceStats.partnerships_agreed)}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Mitra
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
                                     Mitra vendor aktif bekerja sama
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 pt-2 border-t text-[11px]">
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         QC Lolos
                                     </span>
@@ -553,7 +589,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                         {formatNumber(governanceStats.qc_accepted_items)}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         QC Ditolak
                                     </span>
@@ -561,7 +597,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                         {formatNumber(governanceStats.qc_rejected_items)}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/60 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/60 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Sengketa
                                     </span>
@@ -587,9 +623,9 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                             <Link
                                                 key={d.uuid}
                                                 href={`/log-sengketa/${d.uuid}`}
-                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                                className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                             >
-                                                <div className="min-w-0 flex-1">
+                                                <div className="min-w-0 flex-1 space-y-0.5">
                                                     <span className="font-semibold text-foreground truncate block">
                                                         {d.po_number} • {d.vendor_name}
                                                     </span>
@@ -597,8 +633,9 @@ export default function OwnerDashboard({ userName, dashboard }) {
                                                         {d.trigger_type_label}
                                                     </span>
                                                 </div>
-                                                <span className="text-[11px] font-semibold text-primary shrink-0">
-                                                    Tinjau →
+                                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary shrink-0 whitespace-nowrap">
+                                                    <span>Tinjau</span>
+                                                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                                                 </span>
                                             </Link>
                                         ))}
@@ -607,23 +644,14 @@ export default function OwnerDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="pt-2 border-t mt-auto">
                             <Link
                                 href="/master/vendor"
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
                             >
-                                <span>Kelola Kemitraan &amp; Vendor</span>
+                                <span>Lihat Selengkapnya</span>
                                 <ArrowUpRight className="size-3.5" />
                             </Link>
-                            {activeDisputesCount > 0 && (
-                                <Link
-                                    href="/log-sengketa"
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary hover:underline"
-                                >
-                                    <span>Log Sengketa</span>
-                                    <ArrowUpRight className="size-3.5" />
-                                </Link>
-                            )}
                         </div>
                     </CardContent>
                 </Card>
@@ -747,123 +775,8 @@ export default function OwnerDashboard({ userName, dashboard }) {
                         })}
                     </div>
 
-                    {company && (
-                        <div className="rounded-xl border border-border/70 bg-muted/30 p-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="space-y-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-semibold">
-                                        Identitas Perusahaan: {company.company_name}
-                                    </span>
-                                    <Badge
-                                        variant="outline"
-                                        className="text-[10px] px-1.5 py-0 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                    >
-                                        Terverifikasi
-                                    </Badge>
-                                </div>
-                                <p className="text-xs text-muted-foreground truncate">
-                                    NPWP: {company.tax_number || '-'} • Telp:{' '}
-                                    {company.phone || '-'} • Alamat: {company.address || '-'}
-                                </p>
-                            </div>
-                            <Button
-                                asChild
-                                variant="outline"
-                                size="sm"
-                                className="h-8 px-3 text-xs shrink-0 whitespace-nowrap"
-                            >
-                                <Link href="/manajemen/perusahaan">Ubah Profil Perusahaan</Link>
-                            </Button>
-                        </div>
-                    )}
                 </CardContent>
             </Card>
-
-            {/* Pintasan Lintas Modul Owner (REQ-TEN-03) */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Link
-                    href="/analitik-harga"
-                    className="group flex items-center justify-between rounded-xl border border-border/70 bg-card p-3.5 hover:border-primary/40 hover:bg-muted/30 transition-all"
-                >
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <ChartLine className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate">
-                                Analitik &amp; Harga Pagu
-                            </p>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                                Tren harga BI &amp; regresi linier
-                            </p>
-                        </div>
-                    </div>
-                    <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                </Link>
-
-                <Link
-                    href="/inspeksi-qc"
-                    className="group flex items-center justify-between rounded-xl border border-border/70 bg-card p-3.5 hover:border-primary/40 hover:bg-muted/30 transition-all"
-                >
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                            <ClipboardCheck className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate">
-                                Inspeksi Fisik QC Gudang
-                            </p>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                                {formatNumber(governanceStats.qc_total_receipts)} berita acara •{' '}
-                                {formatNumber(inTransitQcCount)} in transit
-                            </p>
-                        </div>
-                    </div>
-                    <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                </Link>
-
-                <Link
-                    href="/master/komoditas"
-                    className="group flex items-center justify-between rounded-xl border border-border/70 bg-card p-3.5 hover:border-primary/40 hover:bg-muted/30 transition-all"
-                >
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
-                            <Boxes className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate">
-                                Komoditas &amp; Toleransi Susut
-                            </p>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                                {formatNumber(governanceStats.tenant_active_commodities)} dari{' '}
-                                {formatNumber(governanceStats.global_active_commodities)}{' '}
-                                komoditas aktif
-                            </p>
-                        </div>
-                    </div>
-                    <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                </Link>
-
-                <Link
-                    href="/manajemen/role-akses"
-                    className="group flex items-center justify-between rounded-xl border border-border/70 bg-card p-3.5 hover:border-primary/40 hover:bg-muted/30 transition-all"
-                >
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                            <ShieldCheck className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate">
-                                Matriks Role &amp; Hak Akses
-                            </p>
-                            <p className="text-[11px] text-muted-foreground truncate">
-                                Pengaturan izin fitur internal
-                            </p>
-                        </div>
-                    </div>
-                    <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                </Link>
-            </div>
         </div>
     );
 }

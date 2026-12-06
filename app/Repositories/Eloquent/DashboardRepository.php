@@ -1384,14 +1384,24 @@ class DashboardRepository implements DashboardRepositoryInterface
         }
 
         $poMonthExpr = $this->monthKeyExpression('purchase_order.created_at');
+        $agreedStatusesSql = implode("', '", [
+            StatusPurchaseOrder::Disepakati->value,
+            StatusPurchaseOrder::DalamPengiriman->value,
+            StatusPurchaseOrder::PartiallyReceived->value,
+            StatusPurchaseOrder::DiterimaGudang->value,
+            StatusPurchaseOrder::Ditagih->value,
+            StatusPurchaseOrder::ReadyToPay->value,
+            StatusPurchaseOrder::Lunas->value,
+        ]);
         $itemValueExpr = 'CASE WHEN po_item.subtotal IS NOT NULL AND po_item.subtotal > 0 THEN po_item.subtotal ELSE (COALESCE(po_item.jumlah_pesanan, 0) * COALESCE(po_item.harga_satuan_po, po_item.estimated_unit_price, 0)) END';
+        $agreedItemValueExpr = "CASE WHEN purchase_order.status IN ('{$agreedStatusesSql}') THEN ({$itemValueExpr}) ELSE 0 END";
 
         $poTrends = $this->safeMonthlyMetrics(
             fn () => PurchaseOrder::query()
                 ->leftJoin('po_item', 'po_item.purchase_order_id', '=', 'purchase_order.id')
                 ->where('purchase_order.perusahaan_buyer_id', $tenantId)
                 ->where('purchase_order.created_at', '>=', $startDate)
-                ->selectRaw("{$poMonthExpr} as month_key, COUNT(DISTINCT purchase_order.id) as orders_count, COALESCE(SUM({$itemValueExpr}), 0) as po_value")
+                ->selectRaw("{$poMonthExpr} as month_key, COUNT(DISTINCT purchase_order.id) as orders_count, COALESCE(SUM({$agreedItemValueExpr}), 0) as po_value")
                 ->groupByRaw($poMonthExpr)
                 ->get()
         );
@@ -1476,21 +1486,32 @@ class DashboardRepository implements DashboardRepositoryInterface
             ->first()
         );
 
-        // Active disputes
-        $activeDisputes = $this->safeCount(static fn (): int => Sengketa::query()
+        // Disputes breakdown
+        $disputeAgg = $this->safeFirst(fn () => Sengketa::query()
             ->whereHas('purchaseOrder', static fn ($q) => $q->where('perusahaan_buyer_id', $tenantId))
-            ->whereIn('status', [
-                StatusSengketa::Open->value,
-                StatusSengketa::AwaitingResponse->value,
-                StatusSengketa::InMediation->value,
-            ])
-            ->count());
+            ->selectRaw("
+            {$this->countFilter("status IN ('".StatusSengketa::Open->value."', '".StatusSengketa::AwaitingResponse->value."')")} as awaiting_response,
+            {$this->countFilter("status = '".StatusSengketa::InMediation->value."'")} as in_mediation,
+            {$this->countFilter("status = '".StatusSengketa::Resolved->value."'")} as resolved
+        ")
+            ->first()
+        );
 
-        // Active vendor partnerships
-        $activePartnerships = $this->safeCount(static fn (): int => KerjaSama::query()
+        $awaitingResponseDisputes = (int) ($disputeAgg->awaiting_response ?? 0);
+        $inMediationDisputes = (int) ($disputeAgg->in_mediation ?? 0);
+        $resolvedDisputes = (int) ($disputeAgg->resolved ?? 0);
+        $activeDisputes = $awaitingResponseDisputes + $inMediationDisputes;
+
+        // Vendor partnerships breakdown
+        $partnershipAgg = $this->safeFirst(fn () => KerjaSama::query()
             ->where('tenant_id', $tenantId)
-            ->where('status', StatusKerjaSama::Agreed->value)
-            ->count());
+            ->selectRaw("
+            {$this->countFilter("status = '".StatusKerjaSama::Agreed->value."'")} as active,
+            {$this->countFilter("status = '".StatusKerjaSama::Pending->value."'")} as pending,
+            {$this->countFilter("status = '".StatusKerjaSama::Blocked->value."'")} as blocked
+        ")
+            ->first()
+        );
 
         return [
             'orders' => [
@@ -1509,9 +1530,14 @@ class DashboardRepository implements DashboardRepositoryInterface
             ],
             'disputes' => [
                 'active' => $activeDisputes,
+                'awaiting_response' => $awaitingResponseDisputes,
+                'in_mediation' => $inMediationDisputes,
+                'resolved' => $resolvedDisputes,
             ],
             'partnerships' => [
-                'active' => $activePartnerships,
+                'active' => (int) ($partnershipAgg->active ?? 0),
+                'pending' => (int) ($partnershipAgg->pending ?? 0),
+                'blocked' => (int) ($partnershipAgg->blocked ?? 0),
             ],
         ];
     }
@@ -1631,6 +1657,53 @@ class DashboardRepository implements DashboardRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function getBuyerActivePartnerships(int $tenantId, int $limit = 5): array
+    {
+        try {
+            return KerjaSama::query()
+                ->where('tenant_id', $tenantId)
+                ->where('status', StatusKerjaSama::Agreed->value)
+                ->with([
+                    'vendor:id,uuid,company_name,business_entity,kategori_komoditas',
+                    'vendor.commodityCategories:id,uuid,name',
+                ])
+                ->orderByDesc('updated_at')
+                ->limit($limit)
+                ->get()
+                ->map(static function (KerjaSama $ks): array {
+                    $vendor = $ks->vendor;
+                    $categoryNames = $vendor?->commodityCategories
+                        ?->pluck('name')
+                        ->filter()
+                        ->values()
+                        ->all() ?? [];
+
+                    if (empty($categoryNames) && ! empty($vendor?->kategori_komoditas)) {
+                        $categoryNames = array_values(array_filter(
+                            array_map('trim', explode(',', (string) $vendor->kategori_komoditas))
+                        ));
+                    }
+
+                    return [
+                        'uuid' => $ks->uuid,
+                        'vendor_uuid' => $vendor?->uuid,
+                        'vendor_name' => $vendor?->company_name ?? 'Vendor',
+                        'business_entity' => $vendor?->business_entity,
+                        'categories' => $categoryNames,
+                        'status_label' => 'Aktif',
+                        'agreed_at' => ($ks->updated_at ?? $ks->created_at)?->toISOString(),
+                    ];
+                })
+                ->values()
+                ->all();
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function getQcSummaryMetrics(int $tenantId): array
     {
         $totalReceipts = $this->safeCount(static fn (): int => PenerimaanBarang::query()
@@ -1639,7 +1712,10 @@ class DashboardRepository implements DashboardRepositoryInterface
 
         $inTransitOrders = $this->safeCount(static fn (): int => PurchaseOrder::query()
             ->where('perusahaan_buyer_id', $tenantId)
-            ->where('status', StatusPurchaseOrder::DalamPengiriman->value)
+            ->whereIn('status', [
+                StatusPurchaseOrder::DalamPengiriman->value,
+                StatusPurchaseOrder::PartiallyReceived->value,
+            ])
             ->count());
 
         $qcItemsAgg = $this->safeFirst(fn () => PenerimaanBarangItem::query()

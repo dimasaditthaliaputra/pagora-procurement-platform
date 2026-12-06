@@ -193,8 +193,8 @@ class VendorService
         $roleName = $actor->role?->name;
         $roleLabel = match ($roleName) {
             'superadmin' => 'Superadmin',
-            'manajemen' => 'Manajemen Internal',
-            'purchasing' => 'Purchasing / Finance',
+            'manajemen' => 'Manajemen',
+            'purchasing' => 'Purchasing',
             default => 'Manajemen PAGORA',
         };
 

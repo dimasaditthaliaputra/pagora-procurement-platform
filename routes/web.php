@@ -243,6 +243,10 @@ Route::middleware('auth')->group(function () {
                 ->whereUuid('uuid')
                 ->name('update');
 
+            Route::patch('/{uuid}/toggle-status', 'toggleStatus')
+                ->whereUuid('uuid')
+                ->name('toggle-status');
+
             Route::delete('/{uuid}', 'destroy')
                 ->whereUuid('uuid')
                 ->name('destroy');
@@ -387,6 +391,10 @@ Route::middleware('auth')->group(function () {
             Route::put('/{uuid}', 'update')
                 ->whereUuid('uuid')
                 ->name('update');
+
+            Route::patch('/{uuid}/toggle-status', 'toggleStatus')
+                ->whereUuid('uuid')
+                ->name('toggle-status');
 
             Route::delete('/{uuid}', 'destroy')
                 ->whereUuid('uuid')

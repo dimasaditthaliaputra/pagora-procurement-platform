@@ -22,7 +22,7 @@ enum RoleName: string
             self::Superadmin => 'Superadmin',
             self::Owner => 'Owner',
             self::Manajemen => 'Manajemen',
-            self::Purchasing => 'Purchasing / Finance',
+            self::Purchasing => 'Purchasing',
             self::QcGudang => 'QC Gudang',
             self::Vendor => 'Vendor',
         };
@@ -46,7 +46,7 @@ enum RoleName: string
     public function assignableRoles(): array
     {
         return match ($this) {
-            self::Superadmin => self::cases(),
+            self::Superadmin => [self::Superadmin],
             self::Owner => [self::Manajemen, self::Purchasing, self::QcGudang],
             self::Vendor => [self::Vendor],
             default => [],

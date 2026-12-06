@@ -62,7 +62,6 @@ export default function AnalitikHargaIndex({
     };
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Dashboard Analitik' },
     ];
 

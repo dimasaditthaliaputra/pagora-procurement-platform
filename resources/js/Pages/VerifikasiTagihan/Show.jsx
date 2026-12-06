@@ -142,7 +142,6 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
     };
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Verifikasi Tagihan', href: '/verifikasi-tagihan' },
         { label: data.nomor_invoice_vendor || 'Detail Verifikasi' },
     ];

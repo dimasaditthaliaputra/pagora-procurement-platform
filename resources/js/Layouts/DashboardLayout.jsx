@@ -19,6 +19,10 @@ import { cn } from '@/lib/utils';
 
 export default function DashboardLayout({ children, breadcrumbs = [] }) {
     const { props, url } = usePage();
+    const SIDEBAR_CATEGORY_LABELS = new Set(['Dashboard', 'Master Data', 'Manajemen', 'Transaksi']);
+    const visibleBreadcrumbs = breadcrumbs.filter(
+        (crumb) => crumb?.label && !SIDEBAR_CATEGORY_LABELS.has(crumb.label),
+    );
     const auth = props?.auth;
     const roleName = auth?.role?.name;
     const canViewAnalitik =
@@ -74,17 +78,17 @@ export default function DashboardLayout({ children, breadcrumbs = [] }) {
                                 ) : (
                                     <Breadcrumb>
                                         <BreadcrumbList>
-                                            {breadcrumbs.length === 0 ? (
+                                            {visibleBreadcrumbs.length === 0 ? (
                                                 <BreadcrumbItem>
                                                     <BreadcrumbPage>Dashboard</BreadcrumbPage>
                                                 </BreadcrumbItem>
                                             ) : (
-                                                breadcrumbs.map((crumb, index) => (
+                                                visibleBreadcrumbs.map((crumb, index) => (
                                                     // Separator and item are both <li>: siblings, never nested.
                                                     <Fragment key={crumb.label}>
                                                         {index > 0 && <BreadcrumbSeparator />}
                                                         <BreadcrumbItem>
-                                                            {index === breadcrumbs.length - 1 ? (
+                                                            {index === visibleBreadcrumbs.length - 1 ? (
                                                                 <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
                                                             ) : (
                                                                 <BreadcrumbLink href={crumb.href}>{crumb.label}</BreadcrumbLink>

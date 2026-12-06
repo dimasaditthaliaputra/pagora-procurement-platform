@@ -182,7 +182,6 @@ export default function InspeksiQcDamageReports({
         (disputeStatusFilter && disputeStatusFilter !== 'all');
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Inspeksi QC', href: '/inspeksi-qc' },
         { label: 'Laporan Kerusakan Barang', href: '#' },
     ];

@@ -161,8 +161,6 @@ export default function VerifikasiTenantIndex({
     });
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
-        { label: 'Master Data' },
         { label: 'Verifikasi Tenant' },
     ];
 

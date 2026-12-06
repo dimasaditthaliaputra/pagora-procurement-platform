@@ -132,7 +132,6 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
         errors[`items.${selectedIndexes.indexOf(index)}.receipt_item_uuid`];
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Log Sengketa', href: '/log-sengketa' },
         { label: dispute.po_number, href: `/log-sengketa/${dispute.uuid}` },
         { label: 'Ajukan Penyelesaian' },

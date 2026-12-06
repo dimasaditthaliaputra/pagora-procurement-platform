@@ -130,7 +130,6 @@ export default function NotificationIndex({
     return (
         <DashboardLayout
             breadcrumbs={[
-                { label: 'Dashboard', href: '/dashboard' },
                 { label: 'Log Notifikasi' },
             ]}
         >

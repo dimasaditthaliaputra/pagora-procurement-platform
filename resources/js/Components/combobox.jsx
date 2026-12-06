@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/Components/ui/button';
 import {
@@ -57,7 +57,7 @@ export function Combobox({
                     )}
                 >
                     <span className="truncate">{selected?.label ?? placeholder}</span>
-                    <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                    <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -85,11 +85,11 @@ export function Combobox({
                                 >
                                     <Check
                                         className={cn(
-                                            'mr-2 size-4',
+                                            'mr-2 size-4 shrink-0',
                                             value === o.value ? 'opacity-100' : 'opacity-0'
                                         )}
                                     />
-                                    {o.label}
+                                    <span className="truncate">{o.label}</span>
                                 </CommandItem>
                             ))}
                         </CommandGroup>

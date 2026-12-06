@@ -131,7 +131,6 @@ export default function InvoiceIndex({
     const hasFilter = Boolean(search.trim()) || status !== 'all';
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Invoice Vendor', href: '/invoice' },
     ];
 

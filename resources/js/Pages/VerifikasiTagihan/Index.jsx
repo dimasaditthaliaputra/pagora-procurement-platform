@@ -171,7 +171,6 @@ export default function VerifikasiTagihanIndex({
     const hasActiveFilters = (filters.search ?? '') !== '' || (filters.status_matching ?? 'all') !== 'all';
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Verifikasi Tagihan' },
     ];
 

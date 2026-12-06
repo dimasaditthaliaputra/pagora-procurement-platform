@@ -298,8 +298,6 @@ export default function MitraIndustriIndex({
     return (
         <DashboardLayout
             breadcrumbs={[
-                { label: 'Dashboard', href: '/dashboard' },
-                { label: 'Manajemen', href: '#' },
                 { label: 'Mitra Industri', href: '/manajemen/mitra-industri' },
             ]}
         >

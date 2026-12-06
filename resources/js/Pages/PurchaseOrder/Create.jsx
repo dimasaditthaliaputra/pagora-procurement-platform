@@ -6,7 +6,6 @@ import { PurchaseOrderForm } from '@/Pages/PurchaseOrder/PurchaseOrderForm';
 
 export default function PurchaseOrderCreate({ vendor_options = [], komoditas_options = [] }) {
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Purchase Order', href: '/purchase-order' },
         { label: 'Buat Baru', href: '#' },
     ];

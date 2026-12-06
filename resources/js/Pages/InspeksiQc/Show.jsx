@@ -52,7 +52,6 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
     const [previewPhoto, setPreviewPhoto] = useState(null);
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Inspeksi QC', href: '/inspeksi-qc' },
         { label: po?.po_number ?? 'Detail Inspeksi', href: '#' },
     ];

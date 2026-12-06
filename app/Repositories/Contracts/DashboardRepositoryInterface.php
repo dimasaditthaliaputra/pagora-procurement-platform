@@ -179,6 +179,13 @@ interface DashboardRepositoryInterface
      */
     public function getBuyerActiveDisputes(int $tenantId, int $limit = 5): array;
 
+    /**
+     * Get active vendor partnerships for the Buyer dashboard.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getBuyerActivePartnerships(int $tenantId, int $limit = 5): array;
+
     // -------------------------------------------------------------------------
     // QC Gudang Dashboard
     // -------------------------------------------------------------------------
@@ -235,4 +242,18 @@ interface DashboardRepositoryInterface
      * @return list<array<string, mixed>>
      */
     public function getVendorRecentInvoices(int $vendorId, int $limit = 5): array;
+
+    /**
+     * Get recent physical shipments reported by the Vendor.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getVendorRecentShipments(int $vendorId, int $limit = 5): array;
+
+    /**
+     * Get active disputed POs and mismatched invoices requiring Vendor attention.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getVendorActiveCases(int $vendorId, int $limit = 5): array;
 }

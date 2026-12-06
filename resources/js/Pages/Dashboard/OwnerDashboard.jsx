@@ -111,7 +111,6 @@ function getRoleBadgeClass(role) {
 }
 
 export default function OwnerDashboard({ userName, dashboard }) {
-    const company = dashboard?.company ?? null;
     const summary = dashboard?.summary ?? {};
     const procurementStats = summary?.procurement ?? {};
     const invoiceStats = summary?.invoices ?? {};
@@ -657,7 +656,7 @@ export default function OwnerDashboard({ userName, dashboard }) {
                 </Card>
             </div>
 
-            {/* Tren Eksekusi 6 Bulan & Identitas Perusahaan */}
+            {/* Tren Eksekusi 6 Bulan */}
             <Card className="border-border/80 shadow-xs">
                 <CardHeader className="pb-3">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -774,7 +773,6 @@ export default function OwnerDashboard({ userName, dashboard }) {
                             );
                         })}
                     </div>
-
                 </CardContent>
             </Card>
         </div>

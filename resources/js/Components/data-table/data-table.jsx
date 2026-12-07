@@ -14,7 +14,7 @@ export function DataTable({ table, loading = false, emptyMessage = 'Belum ada da
 
     return (
         <div className="rounded-md border bg-card">
-            <Table>
+            <Table className="table-auto">
                 <TableHeader>
                     {table.getHeaderGroups().map((headerGroup) => (
                         <TableRow key={headerGroup.id}>

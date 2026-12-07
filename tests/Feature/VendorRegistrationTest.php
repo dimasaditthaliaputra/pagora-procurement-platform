@@ -315,7 +315,7 @@ class VendorRegistrationTest extends TestCase
             'email' => 'andi@agropangan.co.id',
             'role_id' => $vendorRole->getKey(),
             'vendor_id' => $vendor->getKey(),
-            'is_active' => true,
+            'is_active' => false,
         ]);
 
         $user = User::where('email', 'andi@agropangan.co.id')->firstOrFail();

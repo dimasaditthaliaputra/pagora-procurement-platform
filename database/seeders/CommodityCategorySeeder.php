@@ -17,12 +17,15 @@ class CommodityCategorySeeder extends Seeder
     public function run(): void
     {
         $categories = [
-            'Pangan Pokok',
             'Bumbu & Rempah',
             'Daging & Unggas',
-            'Sayuran & Buah',
-            'Minyak & Lemak',
             'Gula & Pemanis',
+            'Ikan & Hasil Laut',
+            'Kacang-kacangan & Biji-bijian',
+            'Minyak & Lemak',
+            'Pangan Pokok',
+            'Sayuran & Buah',
+            'Telur & Produk Susu',
             'Tepung & Olahan',
             'Lainnya',
         ];

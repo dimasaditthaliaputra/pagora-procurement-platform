@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\CommodityCategory;
 use App\Models\Komoditas;
 use App\Models\User;
+use Database\Seeders\CommodityCategorySeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -323,5 +324,32 @@ class KomoditasTest extends TestCase
             ->has('category_options', 1)
             ->where('category_options.0.name', 'Aktif')
         );
+    }
+
+    public function test_seeded_category_options_are_sorted_alphabetically_with_lainnya_last(): void
+    {
+        $this->seed(CommodityCategorySeeder::class);
+
+        $expectedOrder = [
+            'Bumbu & Rempah',
+            'Daging & Unggas',
+            'Gula & Pemanis',
+            'Ikan & Hasil Laut',
+            'Kacang-kacangan & Biji-bijian',
+            'Minyak & Lemak',
+            'Pangan Pokok',
+            'Sayuran & Buah',
+            'Telur & Produk Susu',
+            'Tepung & Olahan',
+            'Lainnya',
+        ];
+
+        $this->actingAs($this->user)
+            ->get('/master/komoditas/create')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('category_options', 11)
+                ->where('category_options', fn ($options) => collect($options)->pluck('name')->all() === $expectedOrder)
+            );
     }
 }

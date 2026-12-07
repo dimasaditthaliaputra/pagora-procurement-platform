@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { Save } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, sortCategoriesWithLainnyaLast } from '@/lib/utils';
 import { notify } from '@/lib/notify';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -107,7 +107,7 @@ export function KomoditasForm({
         label: s.toUpperCase(),
     }));
 
-    const formattedKategoriOptions = category_options.map((category) => ({
+    const formattedKategoriOptions = sortCategoriesWithLainnyaLast(category_options).map((category) => ({
         value: category.uuid,
         label: category.name,
     }));
@@ -382,7 +382,7 @@ export function KomoditasForm({
                             <div className="flex items-center justify-between p-3.5 rounded-lg border bg-muted/30">
                                 <div className="space-y-0.5 pr-3">
                                     <Label htmlFor="is_active" className="text-sm font-medium cursor-pointer">
-                                        Status Aktif Pengadaan
+                                        Status Aktif Komoditas
                                     </Label>
                                     <p className="text-[11px] text-muted-foreground leading-tight">
                                         Komoditas aktif dapat dipilih saat tim purchasing membuat Purchase Order (PO).

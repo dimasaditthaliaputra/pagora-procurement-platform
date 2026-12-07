@@ -6,6 +6,7 @@ use App\Helpers\ResponseHelper;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureSuperadmin;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\PreventBackHistory;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -35,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'superadmin' => EnsureSuperadmin::class,
+            'prevent-back-history' => PreventBackHistory::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -53,6 +55,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // Expired CSRF token / session: send the user back with a message instead of an error modal.
             if ($status === 419) {
+                if ($request->routeIs('logout')) {
+                    return $request->header('X-Inertia')
+                        ? Inertia::location(route('login'))
+                        : redirect()->route('login');
+                }
+
                 return back()->with('error', 'Sesi halaman telah berakhir. Silakan coba lagi.');
             }
 

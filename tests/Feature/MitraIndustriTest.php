@@ -12,6 +12,7 @@ use App\Models\Vendor;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -93,56 +94,95 @@ class MitraIndustriTest extends TestCase
             ->component('Master/MitraIndustri/Index')
             ->where('active_tab', 'tenant')
             ->has('tenants.data', 1)
-            ->has('tenant_stats')
+            ->where('tenants.meta.total', 1)
+            ->where('tenant_stats', fn ($stats) => $stats['total'] === 1
+                && $stats['pending'] === 1
+                && $stats['approved'] === 0
+                && $stats['rejected'] === 0)
         );
     }
 
-    public function test_superadmin_can_access_mitra_industri_vendor_verifikasi_tab(): void
+    public function test_superadmin_can_access_unified_vendor_tab_and_filter_statuses(): void
     {
-        $vendor = $this->createVendor(['verification_status' => VerificationStatus::Pending]);
+        $pendingVendor = $this->createVendor([
+            'company_name' => 'PT Pending Vendor',
+            'contact_email' => 'pending@rekanan.test',
+            'verification_status' => VerificationStatus::Pending,
+            'is_active' => true,
+        ]);
         DokumenLegalitasVendor::create([
-            'vendor_id' => $vendor->id,
+            'vendor_id' => $pendingVendor->id,
             'document_type' => 'nib',
             'document_number' => 'NIB-12345678',
             'file_path' => 'legalitas/nib.pdf',
             'verification_status' => VerificationStatus::Pending,
         ]);
 
-        $response = $this->actingAs($this->superadmin)->get('/manajemen/mitra-industri?tab=vendor&vendor_section=verifikasi');
+        $approvedVendor = $this->createVendor([
+            'company_name' => 'PT Disetujui Vendor',
+            'contact_email' => 'approved@rekanan.test',
+            'verification_status' => VerificationStatus::Approved,
+            'is_active' => true,
+        ]);
+
+        $blockedVendor = $this->createVendor([
+            'company_name' => 'PT Diblokir Vendor',
+            'contact_email' => 'blocked@rekanan.test',
+            'verification_status' => VerificationStatus::Approved,
+            'is_active' => false,
+            'block_reason' => 'Pelanggaran pengiriman',
+        ]);
+
+        $response = $this->actingAs($this->superadmin)->get('/manajemen/mitra-industri?tab=vendor');
 
         $response->assertOk();
         $response->assertInertia(fn ($page) => $page
             ->component('Master/MitraIndustri/Index')
             ->where('active_tab', 'vendor')
-            ->where('active_vendor_section', 'verifikasi')
-            ->has('vendor_docs.data', 1)
+            ->has('vendor_docs.data', 3)
+            ->where('vendor_docs.meta.total', 3)
+            ->where('vendor_tab_stats', fn ($stats) => $stats['total'] === 3
+                && $stats['approved'] === 1
+                && $stats['pending'] === 1
+                && $stats['rejected'] === 0
+                && $stats['blocked'] === 1)
             ->has('vendor_stats', fn ($stats) => $stats
-                ->where('total_vendors', 1)
-                ->where('active_vendors', 1)
-                ->where('blocked_vendors', 0)
+                ->where('total_vendors', 3)
+                ->where('active_vendors', 2)
+                ->where('blocked_vendors', 1)
                 ->where('pending_review_vendors', 1)
             )
         );
-    }
 
-    public function test_superadmin_can_access_mitra_industri_vendor_rekanan_tab(): void
-    {
-        $this->createVendor();
+        // Filter approved excludes blocked vendor
+        $this->actingAs($this->superadmin)
+            ->get('/manajemen/mitra-industri?tab=vendor&status=approved')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('vendor_docs.data', 1)
+                ->where('vendor_docs.data.0.uuid', $approvedVendor->uuid)
+            );
 
-        $response = $this->actingAs($this->superadmin)->get('/manajemen/mitra-industri?tab=vendor&vendor_section=rekanan');
-
-        $response->assertOk();
-        $response->assertInertia(fn ($page) => $page
-            ->component('Master/MitraIndustri/Index')
-            ->where('active_tab', 'vendor')
-            ->where('active_vendor_section', 'rekanan')
-            ->has('vendor_rekanan.data', 1)
-        );
+        // Filter blocked returns only blocked vendor with block_reason
+        $this->actingAs($this->superadmin)
+            ->get('/manajemen/mitra-industri?tab=vendor&status=blocked')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('vendor_docs.data', 1)
+                ->where('vendor_docs.data.0.uuid', $blockedVendor->uuid)
+                ->where('vendor_docs.data.0.is_active', false)
+                ->where('vendor_docs.data.0.block_reason', 'Pelanggaran pengiriman')
+            );
     }
 
     public function test_superadmin_can_verify_tenant_via_mitra_industri(): void
     {
         $tenant = $this->createTenant();
+        $owner = User::factory()->create([
+            'role_id' => 6,
+            'tenant_id' => $tenant->id,
+            'is_active' => false,
+        ]);
 
         $response = $this->actingAs($this->superadmin)->post(
             "/manajemen/mitra-industri/tenant/{$tenant->uuid}/verifikasi",
@@ -154,11 +194,17 @@ class MitraIndustriTest extends TestCase
         $response->assertSessionHas('success');
         $tenant->refresh();
         $this->assertSame(VerificationStatus::Approved, $tenant->verification_status);
+        $this->assertTrue($owner->fresh()->is_active);
     }
 
     public function test_superadmin_can_verify_vendor_doc_via_mitra_industri(): void
     {
         $vendor = $this->createVendor(['verification_status' => VerificationStatus::Pending]);
+        $vendorUser = User::factory()->create([
+            'role_id' => 4,
+            'vendor_id' => $vendor->id,
+            'is_active' => false,
+        ]);
         $doc = DokumenLegalitasVendor::create([
             'vendor_id' => $vendor->id,
             'document_type' => 'nib',
@@ -177,6 +223,75 @@ class MitraIndustriTest extends TestCase
         $response->assertSessionHas('success');
         $doc->refresh();
         $this->assertSame(VerificationStatus::Approved, $doc->verification_status);
+        $this->assertTrue($vendorUser->fresh()->is_active);
+    }
+
+    public function test_superadmin_can_reject_and_download_vendor_doc_via_mitra_industri(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('legalitas/nib-reject.pdf', 'dummy-pdf');
+
+        $vendor = $this->createVendor([
+            'contact_email' => 'reject.vendor@rekanan.test',
+            'verification_status' => VerificationStatus::Pending,
+        ]);
+        $doc = DokumenLegalitasVendor::create([
+            'vendor_id' => $vendor->id,
+            'document_type' => 'nib',
+            'document_number' => 'NIB-00001111',
+            'file_path' => 'legalitas/nib-reject.pdf',
+            'verification_status' => VerificationStatus::Pending,
+        ]);
+
+        $this->actingAs($this->superadmin)
+            ->get("/manajemen/mitra-industri/vendor/{$doc->uuid}/file")
+            ->assertOk();
+
+        $this->actingAs($this->superadmin)->post(
+            "/manajemen/mitra-industri/vendor/{$doc->uuid}/verifikasi",
+            [
+                'aksi' => 'reject',
+                'rejection_reason' => 'Nomor NIB buram dan tidak terbaca.',
+            ]
+        )->assertSessionHas('success');
+
+        $doc->refresh();
+        $this->assertSame(VerificationStatus::Rejected, $doc->verification_status);
+        $this->assertSame('Nomor NIB buram dan tidak terbaca.', $doc->rejection_reason);
+    }
+
+    public function test_superadmin_can_reject_and_download_vendor_doc_via_mitra_industri(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('legalitas/nib-reject.pdf', 'dummy-pdf');
+
+        $vendor = $this->createVendor([
+            'contact_email' => 'reject.vendor@rekanan.test',
+            'verification_status' => VerificationStatus::Pending,
+        ]);
+        $doc = DokumenLegalitasVendor::create([
+            'vendor_id' => $vendor->id,
+            'document_type' => 'nib',
+            'document_number' => 'NIB-00001111',
+            'file_path' => 'legalitas/nib-reject.pdf',
+            'verification_status' => VerificationStatus::Pending,
+        ]);
+
+        $this->actingAs($this->superadmin)
+            ->get("/manajemen/mitra-industri/vendor/{$doc->uuid}/file")
+            ->assertOk();
+
+        $this->actingAs($this->superadmin)->post(
+            "/manajemen/mitra-industri/vendor/{$doc->uuid}/verifikasi",
+            [
+                'aksi' => 'reject',
+                'rejection_reason' => 'Nomor NIB buram dan tidak terbaca.',
+            ]
+        )->assertSessionHas('success');
+
+        $doc->refresh();
+        $this->assertSame(VerificationStatus::Rejected, $doc->verification_status);
+        $this->assertSame('Nomor NIB buram dan tidak terbaca.', $doc->rejection_reason);
     }
 
     public function test_superadmin_can_block_and_unblock_vendor_via_mitra_industri(): void

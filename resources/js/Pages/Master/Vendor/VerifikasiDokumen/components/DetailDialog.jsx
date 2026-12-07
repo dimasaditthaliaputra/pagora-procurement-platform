@@ -16,13 +16,44 @@ import {
     MapPin,
     Phone,
     ShieldAlert,
+    ShieldCheck,
 } from 'lucide-react';
 import { VerificationStatusBadge } from '../columns';
 
-export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject }) {
+const VENDOR_DOCUMENT_LABELS = {
+    npwp: 'NPWP Perusahaan',
+    nib: 'NIB',
+    ktp: 'KTP Penanggung Jawab',
+    ktp_penanggung_jawab: 'KTP Penanggung Jawab',
+    sppkp: 'SPPKP',
+    dokumen_sppkp: 'SPPKP',
+    siup: 'SIUP',
+    akta: 'Akta Pendirian',
+    akta_pendirian: 'Akta Pendirian',
+    sk_kemenkumham: 'SK Kemenkumham',
+};
+
+function formatDocumentLabel(type) {
+    if (!type) return 'Dokumen';
+    const normalized = String(type).toLowerCase().trim();
+    if (VENDOR_DOCUMENT_LABELS[normalized]) {
+        return VENDOR_DOCUMENT_LABELS[normalized];
+    }
+
+    return normalized
+        .split('_')
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+}
+
+export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject, onBlock, onUnblock }) {
     if (!vendor) return null;
 
     const documents = vendor.documents ?? [];
+    const isBlocked = vendor.is_active === false;
+    const isApproved = vendor.verification_status === 'approved';
+    const isPending = vendor.verification_status === 'pending';
 
     // Approval/rejection dialogs need the vendor name next to the document.
     const withVendor = (doc) => ({ ...doc, vendor });
@@ -89,7 +120,7 @@ export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject }
                                 <Building2 className="size-4 text-emerald-600 shrink-0" />
                                 <span>{vendor.company_name}</span>
                             </div>
-                            <VerificationStatusBadge status={vendor.verification_status} />
+                            <VerificationStatusBadge status={vendor.verification_status} isActive={vendor.is_active ?? true} />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-muted-foreground pt-1 border-t">
                             <div className="flex items-center gap-1.5">
@@ -111,10 +142,6 @@ export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject }
                         )}
                         <div className="flex items-center gap-3 text-xs pt-1 border-t">
                             <div>
-                                <span className="text-muted-foreground">NPWP: </span>
-                                <span className="font-medium text-foreground">{vendor.tax_number || '-'}</span>
-                            </div>
-                            <div>
                                 <span className="text-muted-foreground">Status PKP: </span>
                                 <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium ${vendor.is_pkp ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                                     {vendor.is_pkp ? 'PKP (PPN)' : 'Non-PKP (Non PPN)'}
@@ -129,112 +156,176 @@ export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject }
                         )}
                     </div>
 
-                    {/* Dokumen */}
-                    <div className="space-y-2">
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            Berkas Legalitas ({documents.length})
-                        </h4>
-
-                        {documents.map((doc) => {
-                            const isPending = doc.verification_status === 'pending';
-                            const docLabel =
-                                doc.document_type === 'npwp'
-                                    ? 'NPWP Perusahaan'
-                                    : doc.document_type === 'nib'
-                                        ? 'NIB'
-                                        : doc.document_type === 'ktp'
-                                            ? 'KTP Penanggung Jawab'
-                                            : doc.document_type === 'sppkp'
-                                                ? 'SPPKP (Pengusaha Kena Pajak)'
-                                                : doc.document_type === 'akta' || doc.document_type === 'akta_pendirian'
-                                                    ? 'Akta Pendirian & SK Kemenkumham'
-                                                    : doc.document_type === 'siup'
-                                                        ? 'SIUP'
-                                                        : (doc.document_type || 'Dokumen');
-
-                            return (
-                                <div key={doc.uuid} className="rounded-lg border p-3 space-y-2">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div>
-                                            <p className="font-medium text-foreground">{docLabel}</p>
-                                            <p className="font-mono text-xs text-muted-foreground">
-                                                {doc.document_number || '-'}
-                                            </p>
-                                        </div>
-                                        <VerificationStatusBadge status={doc.verification_status} />
-                                    </div>
-
-                                    {doc.verified_at && (
-                                        <p className="text-xs text-muted-foreground">
-                                            Diverifikasi pada{' '}
-                                            <span className="font-medium text-foreground">
-                                                {new Date(doc.verified_at).toLocaleString('id-ID')}
-                                            </span>
-                                            {doc.verifier?.name && <> oleh {doc.verifier.name}</>}
-                                        </p>
+                    {/* Informasi Pemblokiran (saat status vendor Diblokir) */}
+                    {isBlocked && (
+                        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 space-y-1.5 text-xs">
+                            <div className="flex items-center gap-1.5 font-semibold text-destructive">
+                                <ShieldAlert className="size-4 shrink-0" />
+                                <span>Vendor Sedang Diblokir</span>
+                            </div>
+                            {vendor.block_reason && (
+                                <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+                                    Alasan: {vendor.block_reason}
+                                </p>
+                            )}
+                            {(vendor.blocked_at || vendor.blocked_by?.name) && (
+                                <p className="text-[11px] text-muted-foreground">
+                                    {vendor.blocked_at && (
+                                        <>Diblokir pada {new Date(vendor.blocked_at).toLocaleString('id-ID')}</>
                                     )}
+                                    {vendor.blocked_by?.name && <> oleh {vendor.blocked_by.name}</>}
+                                </p>
+                            )}
+                        </div>
+                    )}
 
-                                    {doc.rejection_reason && (
-                                        <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-2.5 text-xs space-y-1">
-                                            <div className="flex items-center gap-1.5 font-semibold text-destructive">
-                                                <ShieldAlert className="size-3.5" />
-                                                <span>Alasan Penolakan:</span>
+                    {/* Berkas Legalitas */}
+                    <div className="rounded-lg border p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                <FileText className="size-3.5" />
+                                Berkas Legalitas
+                            </h4>
+                            <span className="text-xs text-muted-foreground">
+                                {documents.length} Dokumen
+                            </span>
+                        </div>
+
+                        {documents.length > 0 ? (
+                            <div className="space-y-2">
+                                {documents.map((doc) => {
+                                    const isPending = doc.verification_status === 'pending';
+                                    const docLabel = formatDocumentLabel(doc.document_type);
+
+                                    return (
+                                        <div key={doc.uuid} className="rounded-md border bg-muted/30 p-2.5 space-y-2">
+                                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                                    <FileText className="size-4 text-emerald-600 shrink-0" />
+                                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <p className="text-xs font-medium text-foreground truncate">
+                                                                {docLabel}
+                                                            </p>
+                                                            <VerificationStatusBadge status={doc.verification_status} />
+                                                        </div>
+                                                        <p className="font-mono text-[11px] text-muted-foreground truncate">
+                                                            {doc.document_number
+                                                                ? `No: ${doc.document_number}`
+                                                                : 'Nomor dokumen tidak dicantumkan'}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                    {doc.file_url && (
+                                                        <Button variant="outline" size="sm" asChild className="h-7 gap-1.5 px-2.5 text-xs">
+                                                            <a href={doc.file_url} target="_blank" rel="noreferrer">
+                                                                <Download className="size-3.5" />
+                                                                Unduh Berkas
+                                                            </a>
+                                                        </Button>
+                                                    )}
+                                                    {isPending && (
+                                                        <>
+                                                            <Button
+                                                                variant="destructive"
+                                                                size="sm"
+                                                                className="h-7 px-2.5 text-xs cursor-pointer"
+                                                                onClick={() => {
+                                                                    onOpenChange(false);
+                                                                    onReject(withVendor(doc));
+                                                                }}
+                                                            >
+                                                                Tolak
+                                                            </Button>
+                                                            <Button
+                                                                size="sm"
+                                                                className="h-7 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                                                                onClick={() => {
+                                                                    onOpenChange(false);
+                                                                    onApprove(withVendor(doc));
+                                                                }}
+                                                            >
+                                                                Setujui
+                                                            </Button>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </div>
-                                            <p className="text-foreground leading-relaxed whitespace-pre-wrap">
-                                                {doc.rejection_reason}
-                                            </p>
+
+                                            {doc.verified_at && (
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    Diverifikasi pada{' '}
+                                                    <span className="font-medium text-foreground">
+                                                        {new Date(doc.verified_at).toLocaleString('id-ID')}
+                                                    </span>
+                                                    {doc.verifier?.name && <> oleh {doc.verifier.name}</>}
+                                                </p>
+                                            )}
+
+                                            {doc.rejection_reason && (
+                                                <div className="rounded-md border border-destructive/20 bg-destructive/5 p-2 text-xs space-y-1">
+                                                    <div className="flex items-center gap-1.5 font-semibold text-destructive">
+                                                        <ShieldAlert className="size-3.5" />
+                                                        <span>Alasan Penolakan:</span>
+                                                    </div>
+                                                    <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+                                                        {doc.rejection_reason}
+                                                    </p>
+                                                </div>
+                                            )}
                                         </div>
-                                    )}
-
-                                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                                        {doc.file_url && (
-                                            <Button variant="outline" size="sm" asChild className="gap-2 text-xs">
-                                                <a href={doc.file_url} target="_blank" rel="noreferrer">
-                                                    <Download className="size-3.5" />
-                                                    Buka / Unduh Berkas
-                                                </a>
-                                            </Button>
-                                        )}
-                                        {isPending && (
-                                            <div className="flex gap-2">
-                                                <Button
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    onClick={() => {
-                                                        onOpenChange(false);
-                                                        onReject(withVendor(doc));
-                                                    }}
-                                                >
-                                                    Tolak
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                                                    onClick={() => {
-                                                        onOpenChange(false);
-                                                        onApprove(withVendor(doc));
-                                                    }}
-                                                >
-                                                    Setujui
-                                                </Button>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })}
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <p className="text-xs text-muted-foreground italic">
+                                Belum ada berkas legalitas yang diunggah.
+                            </p>
+                        )}
                     </div>
 
-                    <p className="text-xs text-muted-foreground">
-                        Email persetujuan dikirim ke vendor setelah <strong>semua</strong> dokumen disetujui.
-                    </p>
+                    {isPending && (
+                        <p className="text-xs text-muted-foreground">
+                            Email persetujuan dikirim ke vendor setelah <strong>semua</strong> dokumen disetujui.
+                        </p>
+                    )}
                 </div>
 
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
-                        Tutup
-                    </Button>
-                </DialogFooter>
+                {((isApproved && !isBlocked && onBlock) || (isBlocked && onUnblock)) && (
+                    <DialogFooter className="flex items-center justify-end gap-2 pt-2">
+                        {isApproved && !isBlocked && onBlock && (
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                className="gap-1.5 cursor-pointer"
+                                onClick={() => {
+                                    onOpenChange(false);
+                                    onBlock(vendor);
+                                }}
+                            >
+                                <ShieldAlert className="size-3.5" />
+                                Blokir Vendor
+                            </Button>
+                        )}
+                        {isBlocked && onUnblock && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                                onClick={() => {
+                                    onOpenChange(false);
+                                    onUnblock(vendor);
+                                }}
+                            >
+                                <ShieldCheck className="size-3.5" />
+                                Buka Blokir
+                            </Button>
+                        )}
+                    </DialogFooter>
+                )}
             </DialogContent>
         </Dialog>
     );

@@ -44,8 +44,10 @@ use App\Models\Vendor;
 use Illuminate\Support\Facades\Route;
 
 // Public Home & Legal Pages
-Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/syarat-dan-ketentuan', [HomeController::class, 'syaratKetentuan'])->name('syarat-ketentuan');
+Route::middleware('prevent-back-history')->group(function () {
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::get('/syarat-dan-ketentuan', [HomeController::class, 'syaratKetentuan'])->name('syarat-ketentuan');
+});
 
 // Public uploads (avatar, logo) served via the app domain; no session needed for static files.
 Route::get('/files/{path}', PublicFileController::class)
@@ -60,7 +62,7 @@ Route::post('/pembayaran/midtrans/notifikasi', [PembayaranController::class, 'no
     ->middleware('throttle:120,1')
     ->name('pembayaran.midtrans.notification');
 
-Route::middleware('guest')->group(function () {
+Route::middleware(['guest', 'prevent-back-history'])->group(function () {
     Route::get('/login', [AuthController::class, 'login'])->name('login');
     Route::post('/login', [AuthController::class, 'storeAuth'])->name('login.store');
 
@@ -138,7 +140,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated Routes
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'prevent-back-history'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
 

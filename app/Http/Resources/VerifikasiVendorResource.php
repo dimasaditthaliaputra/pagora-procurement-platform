@@ -35,6 +35,13 @@ class VerifikasiVendorResource extends JsonResource
             'address' => $this->address,
             'kategori_komoditas' => $this->kategori_komoditas,
             'verification_status' => $this->verification_status->value,
+            'is_active' => (bool) $this->is_active,
+            'block_reason' => $this->block_reason,
+            'blocked_at' => $this->blocked_at?->toISOString(),
+            'blocked_by' => $this->relationLoaded('blockedByUser') && $this->blockedByUser ? [
+                'name' => $this->blockedByUser->name,
+                'email' => $this->blockedByUser->email,
+            ] : null,
             'has_duplicate_documents' => count($duplicateWarnings) > 0,
             'duplicate_warnings' => $duplicateWarnings,
             'created_at' => $this->created_at?->toISOString(),

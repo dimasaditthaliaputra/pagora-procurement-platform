@@ -279,7 +279,7 @@ class VendorRegistrationService
                     'password' => Hash::make($accountPassword),
                     'role_id' => (int) $vendorRole->getKey(),
                     'vendor_id' => (int) $vendor->getKey(),
-                    'is_active' => true,
+                    'is_active' => false,
                 ];
 
                 if ($isGoogleRegistration) {

@@ -48,7 +48,7 @@ class KomoditasService
         'Beras' => 'Pangan Pokok',
         'Daging Ayam' => 'Daging & Unggas',
         'Daging Sapi' => 'Daging & Unggas',
-        'Telur Ayam' => 'Daging & Unggas',
+        'Telur Ayam' => 'Telur & Produk Susu',
         'Bawang Merah' => 'Bumbu & Rempah',
         'Bawang Putih' => 'Bumbu & Rempah',
         'Cabai Merah' => 'Bumbu & Rempah',

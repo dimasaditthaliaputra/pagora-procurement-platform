@@ -373,10 +373,16 @@ class AuthController extends Controller
     /**
      * Log out the authenticated user.
      */
-    public function logout(Request $request): JsonResponse|RedirectResponse
+    public function logout(Request $request): JsonResponse|RedirectResponse|SymfonyResponse
     {
         try {
             $result = $this->authService->logout($request);
+
+            if ($request->header('X-Inertia')) {
+                Inertia::clearHistory();
+
+                return Inertia::location(route('login'));
+            }
 
             return ResponseHelper::success(
                 $result['message'],

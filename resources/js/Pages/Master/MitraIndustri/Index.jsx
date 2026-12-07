@@ -7,12 +7,9 @@ import {
     Clock,
     FilterX,
     Handshake,
-    MailPlus,
     Search,
     ShieldAlert,
-    ShieldCheck,
     Store,
-    Users,
     XCircle,
 } from 'lucide-react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
@@ -37,29 +34,43 @@ import { ApprovalDialog as TenantApprovalDialog } from '@/Pages/Master/Tenant/Ve
 import { RejectionDialog as TenantRejectionDialog } from '@/Pages/Master/Tenant/VerifikasiDokumen/components/RejectionDialog';
 import { DetailDialog as TenantDetailDialog } from '@/Pages/Master/Tenant/VerifikasiDokumen/components/DetailDialog';
 
-// Import Vendor Verification Dialogs & Columns
+// Import Vendor Verification & Block/Unblock Dialogs & Columns
 import { getColumns as getVendorDocColumns } from '@/Pages/Master/Vendor/VerifikasiDokumen/columns';
 import { ApprovalDialog as VendorDocApprovalDialog } from '@/Pages/Master/Vendor/VerifikasiDokumen/components/ApprovalDialog';
 import { RejectionDialog as VendorDocRejectionDialog } from '@/Pages/Master/Vendor/VerifikasiDokumen/components/RejectionDialog';
 import { DetailDialog as VendorDocDetailDialog } from '@/Pages/Master/Vendor/VerifikasiDokumen/components/DetailDialog';
-
-// Import Vendor Rekanan Dialogs & Columns
-import { getColumns as getVendorRekananColumns } from '@/Pages/Master/Vendor/columns';
 import { BlokirDialog as VendorBlokirDialog } from '@/Pages/Master/Vendor/components/BlokirDialog';
 import { BukaBlokirDialog as VendorBukaBlokirDialog } from '@/Pages/Master/Vendor/components/BukaBlokirDialog';
-import { VendorDetailDialog } from '@/Pages/Master/Vendor/components/VendorDetailDialog';
-import { UndangVendorDialog } from '@/Pages/Master/Vendor/components/UndangVendorDialog';
+
+function extractPaginationMeta(resource, rows) {
+    if (resource?.meta) {
+        return {
+            current_page: resource.meta.current_page ?? 1,
+            last_page: resource.meta.last_page ?? 1,
+            per_page: resource.meta.per_page ?? 10,
+            total: resource.meta.total ?? rows.length,
+            from: resource.meta.from ?? (rows.length > 0 ? 1 : 0),
+            to: resource.meta.to ?? rows.length,
+        };
+    }
+
+    return {
+        current_page: resource?.current_page ?? 1,
+        last_page: resource?.last_page ?? 1,
+        per_page: resource?.per_page ?? 10,
+        total: resource?.total ?? rows.length,
+        from: resource?.from ?? (rows.length > 0 ? 1 : 0),
+        to: resource?.to ?? rows.length,
+    };
+}
 
 export default function MitraIndustriIndex({
     active_tab = 'tenant',
-    active_vendor_section = 'verifikasi',
     tenants,
     tenant_stats = {},
     vendor_stats = {},
+    vendor_tab_stats = null,
     vendor_docs,
-    vendor_rekanan,
-    kategori_options = [],
-    can_manage = true,
     filters = {},
 }) {
     const isFirstRender = useRef(true);
@@ -67,15 +78,13 @@ export default function MitraIndustriIndex({
     // Filter states
     const [search, setSearch] = useState(filters.search ?? '');
     const [statusFilter, setStatusFilter] = useState(filters.status ?? 'all');
-    const [statusAktifFilter, setStatusAktifFilter] = useState(filters.is_active ?? 'all');
     const [loading, setLoading] = useState(false);
 
     // Sync filters when props change
     useEffect(() => {
         setSearch(filters.search ?? '');
         setStatusFilter(filters.status ?? 'all');
-        setStatusAktifFilter(filters.is_active ?? 'all');
-    }, [filters.search, filters.status, filters.is_active]);
+    }, [filters.search, filters.status]);
 
     // Dialog states for Tenant
     const [selectedTenant, setSelectedTenant] = useState(null);
@@ -90,21 +99,17 @@ export default function MitraIndustriIndex({
     const [vendorDocRejectOpen, setVendorDocRejectOpen] = useState(false);
     const [vendorDocDetailOpen, setVendorDocDetailOpen] = useState(false);
 
-    // Dialog states for Vendor Rekanan
-    const [selectedVendorRekanan, setSelectedVendorRekanan] = useState(null);
+    // Dialog states for Vendor Action (Block / Unblock)
+    const [selectedVendorAction, setSelectedVendorAction] = useState(null);
     const [vendorBlokirOpen, setVendorBlokirOpen] = useState(false);
     const [vendorBukaBlokirOpen, setVendorBukaBlokirOpen] = useState(false);
-    const [vendorDetailOpen, setVendorDetailOpen] = useState(false);
-    const [undangVendorOpen, setUndangVendorOpen] = useState(false);
 
     // Apply URL filter change
     const applyFilters = (overrides = {}) => {
         const nextParams = {
             tab: active_tab,
-            vendor_section: active_vendor_section,
             search: search.trim() || undefined,
             status: statusFilter !== 'all' ? statusFilter : undefined,
-            is_active: statusAktifFilter !== 'all' ? statusAktifFilter : undefined,
             per_page: filters.per_page ?? 10,
             page: 1,
             ...overrides,
@@ -143,30 +148,10 @@ export default function MitraIndustriIndex({
     const handleTabChange = (nextTab) => {
         setSearch('');
         setStatusFilter('all');
-        setStatusAktifFilter('all');
         router.get(
             '/manajemen/mitra-industri',
             {
                 tab: nextTab,
-                vendor_section: nextTab === 'vendor' ? active_vendor_section : undefined,
-                page: 1,
-            },
-            {
-                preserveState: false,
-                preserveScroll: true,
-            }
-        );
-    };
-
-    const handleVendorSectionChange = (nextSection) => {
-        setSearch('');
-        setStatusFilter('all');
-        setStatusAktifFilter('all');
-        router.get(
-            '/manajemen/mitra-industri',
-            {
-                tab: 'vendor',
-                vendor_section: nextSection,
                 page: 1,
             },
             {
@@ -179,12 +164,10 @@ export default function MitraIndustriIndex({
     const handleResetFilter = () => {
         setSearch('');
         setStatusFilter('all');
-        setStatusAktifFilter('all');
         router.get(
             '/manajemen/mitra-industri',
             {
                 tab: active_tab,
-                vendor_section: active_tab === 'vendor' ? active_vendor_section : undefined,
             },
             {
                 preserveState: true,
@@ -195,26 +178,13 @@ export default function MitraIndustriIndex({
 
     // Tenant Table Setup
     const tenantData = tenants?.data ?? [];
-    const tenantMeta = tenants?.meta ?? {
-        current_page: 1,
-        last_page: 1,
-        per_page: 10,
-        total: tenantData.length,
-    };
+    const tenantMeta = extractPaginationMeta(tenants, tenantData);
     const tenantColumns = useMemo(
         () =>
             getTenantColumns({
                 onViewDetail: (tenant) => {
                     setSelectedTenant(tenant);
                     setTenantDetailOpen(true);
-                },
-                onApprove: (tenant) => {
-                    setSelectedTenant(tenant);
-                    setTenantApproveOpen(true);
-                },
-                onReject: (tenant) => {
-                    setSelectedTenant(tenant);
-                    setTenantRejectOpen(true);
                 },
             }),
         []
@@ -230,12 +200,7 @@ export default function MitraIndustriIndex({
 
     // Vendor Doc Table Setup
     const vendorDocData = vendor_docs?.data ?? [];
-    const vendorDocMeta = vendor_docs?.meta ?? {
-        current_page: 1,
-        last_page: 1,
-        per_page: 10,
-        total: vendorDocData.length,
-    };
+    const vendorDocMeta = extractPaginationMeta(vendor_docs, vendorDocData);
     const vendorDocColumns = useMemo(
         () =>
             getVendorDocColumns({
@@ -255,45 +220,32 @@ export default function MitraIndustriIndex({
         pageCount: vendorDocMeta.last_page,
     });
 
-    // Vendor Rekanan Table Setup
-    const vendorRekananData = vendor_rekanan?.data ?? [];
-    const vendorRekananMeta = vendor_rekanan?.meta ?? {
-        current_page: 1,
-        last_page: 1,
-        per_page: 10,
-        total: vendorRekananData.length,
+    const vendorStats = vendor_tab_stats ?? {
+        total: vendor_stats.total_vendors ?? 0,
+        approved: vendor_stats.active_vendors ?? 0,
+        pending: vendor_stats.pending_review_vendors ?? 0,
+        blocked: vendor_stats.blocked_vendors ?? 0,
     };
-    const vendorRekananColumns = useMemo(
-        () =>
-            getVendorRekananColumns({
-                onBlock: (vendor) => {
-                    setSelectedVendorRekanan(vendor);
-                    setVendorBlokirOpen(true);
-                },
-                onUnblock: (vendor) => {
-                    setSelectedVendorRekanan(vendor);
-                    setVendorBukaBlokirOpen(true);
-                },
-                onViewDetail: (vendor) => {
-                    setSelectedVendorRekanan(vendor);
-                    setVendorDetailOpen(true);
-                },
-                canManage: can_manage,
-                isTenant: false,
-            }),
-        [can_manage]
-    );
-    const vendorRekananTable = useReactTable({
-        data: vendorRekananData,
-        columns: vendorRekananColumns,
-        getRowId: (row) => row.uuid,
-        getCoreRowModel: getCoreRowModel(),
-        manualPagination: true,
-        pageCount: vendorRekananMeta.last_page,
-    });
 
-    const hasFilter =
-        Boolean(search) || statusFilter !== 'all' || statusAktifFilter !== 'all';
+    const hasFilter = Boolean(search) || statusFilter !== 'all';
+
+    const handleVendorStatFilter = (nextStatus) => {
+        const resolved = nextStatus === 'all' || statusFilter === nextStatus ? 'all' : nextStatus;
+        setStatusFilter(resolved);
+        applyFilters({
+            status: resolved !== 'all' ? resolved : undefined,
+            page: 1,
+        });
+    };
+
+    const handleTenantStatFilter = (nextStatus) => {
+        const resolved = nextStatus === 'all' || statusFilter === nextStatus ? 'all' : nextStatus;
+        setStatusFilter(resolved);
+        applyFilters({
+            status: resolved !== 'all' ? resolved : undefined,
+            page: 1,
+        });
+    };
 
     return (
         <DashboardLayout
@@ -303,9 +255,9 @@ export default function MitraIndustriIndex({
         >
             <Head title="Manajemen Mitra Industri - Superadmin - PAGORA" />
 
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-5 min-w-0 w-full">
                 {/* Header */}
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1.5 min-w-0">
                     <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
                         <Handshake className="size-6 text-primary shrink-0" />
                         Manajemen Mitra Industri
@@ -316,7 +268,7 @@ export default function MitraIndustriIndex({
                     </p>
                 </div>
 
-                {/* Primary Tabs: Manajemen Tenant vs Manajemen Vendor */}
+                {/* Primary Tabs: Tenant vs Vendor */}
                 <div className="flex items-center gap-2 border-b pb-3">
                     <button
                         type="button"
@@ -329,10 +281,10 @@ export default function MitraIndustriIndex({
                         )}
                     >
                         <Building2 className="size-4 shrink-0" />
-                        <span>Manajemen Tenant</span>
-                        {typeof tenant_stats?.pending_tenants === 'number' && tenant_stats.pending_tenants > 0 && (
+                        <span>Tenant</span>
+                        {typeof tenant_stats?.pending === 'number' && tenant_stats.pending > 0 && (
                             <Badge variant="destructive" className="ml-1 px-1.5 py-0 text-[10px] leading-4">
-                                {tenant_stats.pending_tenants}
+                                {tenant_stats.pending}
                             </Badge>
                         )}
                     </button>
@@ -348,7 +300,7 @@ export default function MitraIndustriIndex({
                         )}
                     >
                         <Store className="size-4 shrink-0" />
-                        <span>Manajemen Vendor</span>
+                        <span>Vendor</span>
                         {typeof vendor_stats?.pending_review_vendors === 'number' && vendor_stats.pending_review_vendors > 0 && (
                             <Badge variant="destructive" className="ml-1 px-1.5 py-0 text-[10px] leading-4">
                                 {vendor_stats.pending_review_vendors}
@@ -357,124 +309,196 @@ export default function MitraIndustriIndex({
                     </button>
                 </div>
 
-                {/* TAB 1: MANAJEMEN TENANT */}
+                {/* TAB 1: TENANT */}
                 {active_tab === 'tenant' && (
-                    <div className="flex flex-col gap-6">
-                        {/* 4 Stat Cards */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <Card className="shadow-2xs">
-                                <CardContent className="p-4 flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground">Total Tenant Terdaftar</p>
-                                        <p className="text-2xl font-bold tracking-tight text-foreground mt-1 tabular-nums">
-                                            {tenant_stats.total_tenants ?? 0}
+                    <div className="flex flex-col gap-5 min-w-0 w-full">
+                        {/* 4 Compact Clickable Stat Cards */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <Card
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleTenantStatFilter('all')}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleTenantStatFilter('all');
+                                    }
+                                }}
+                                className={cn(
+                                    'shadow-2xs cursor-pointer transition-colors hover:border-primary/40',
+                                    statusFilter === 'all' && 'border-primary/60 bg-primary/[0.03]'
+                                )}
+                            >
+                                <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-medium text-muted-foreground truncate">
+                                            Total Tenant Terdaftar
+                                        </p>
+                                        <p className="text-xl font-bold tracking-tight text-foreground mt-0.5 tabular-nums">
+                                            {tenant_stats.total ?? 0}
                                         </p>
                                     </div>
-                                    <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                                        <Building2 className="size-5" />
+                                    <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                                        <Building2 className="size-4" />
                                     </div>
                                 </CardContent>
                             </Card>
 
-                            <Card className="shadow-2xs">
-                                <CardContent className="p-4 flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground">Tenant Terverifikasi</p>
-                                        <p className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
-                                            {tenant_stats.verified_tenants ?? 0}
+                            <Card
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleTenantStatFilter('approved')}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleTenantStatFilter('approved');
+                                    }
+                                }}
+                                className={cn(
+                                    'shadow-2xs cursor-pointer transition-colors hover:border-emerald-500/40',
+                                    statusFilter === 'approved' && 'border-emerald-500/60 bg-emerald-500/[0.04]'
+                                )}
+                            >
+                                <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-medium text-muted-foreground truncate">
+                                            Tenant Terverifikasi
+                                        </p>
+                                        <p className="text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
+                                            {tenant_stats.approved ?? 0}
                                         </p>
                                     </div>
-                                    <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-                                        <CheckCircle2 className="size-5" />
+                                    <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                                        <CheckCircle2 className="size-4" />
                                     </div>
                                 </CardContent>
                             </Card>
 
-                            <Card className="shadow-2xs">
-                                <CardContent className="p-4 flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground">Menunggu Verifikasi</p>
-                                        <p className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
-                                            {tenant_stats.pending_tenants ?? 0}
+                            <Card
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleTenantStatFilter('pending')}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleTenantStatFilter('pending');
+                                    }
+                                }}
+                                className={cn(
+                                    'shadow-2xs cursor-pointer transition-colors hover:border-amber-500/40',
+                                    statusFilter === 'pending' && 'border-amber-500/60 bg-amber-500/[0.04]'
+                                )}
+                            >
+                                <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-medium text-muted-foreground truncate">
+                                            Menunggu Verifikasi
+                                        </p>
+                                        <p className="text-xl font-bold tracking-tight text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">
+                                            {tenant_stats.pending ?? 0}
                                         </p>
                                     </div>
-                                    <div className="flex size-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
-                                        <Clock className="size-5" />
+                                    <div className="flex size-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
+                                        <Clock className="size-4" />
                                     </div>
                                 </CardContent>
                             </Card>
 
-                            <Card className="shadow-2xs">
-                                <CardContent className="p-4 flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground">Pendaftaran Ditolak</p>
-                                        <p className="text-2xl font-bold tracking-tight text-destructive mt-1 tabular-nums">
-                                            {tenant_stats.rejected_tenants ?? 0}
+                            <Card
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleTenantStatFilter('rejected')}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleTenantStatFilter('rejected');
+                                    }
+                                }}
+                                className={cn(
+                                    'shadow-2xs cursor-pointer transition-colors hover:border-destructive/40',
+                                    statusFilter === 'rejected' && 'border-destructive/60 bg-destructive/[0.04]'
+                                )}
+                            >
+                                <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-medium text-muted-foreground truncate">
+                                            Pendaftaran Ditolak
+                                        </p>
+                                        <p className="text-xl font-bold tracking-tight text-destructive mt-0.5 tabular-nums">
+                                            {tenant_stats.rejected ?? 0}
                                         </p>
                                     </div>
-                                    <div className="flex size-10 items-center justify-center rounded-lg bg-destructive/10 text-destructive shrink-0">
-                                        <XCircle className="size-5" />
+                                    <div className="flex size-9 items-center justify-center rounded-lg bg-destructive/10 text-destructive shrink-0">
+                                        <XCircle className="size-4" />
                                     </div>
                                 </CardContent>
                             </Card>
                         </div>
 
-                        {/* Filter Bar */}
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                            <div className="flex flex-1 items-center gap-2 max-w-sm">
-                                <div className="relative w-full">
+                        {/* Filter Toolbar */}
+                        <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                            <div className="grid w-full grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                                <div className="relative w-full min-w-0 sm:col-span-8 lg:col-span-9">
                                     <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                                     <Input
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
                                         placeholder="Cari tenant, email, NPWP..."
-                                        className="pl-9 h-9 text-xs"
+                                        className="pl-9 h-9 w-full"
                                     />
+                                </div>
+
+                                <div className="w-full min-w-0 sm:col-span-4 lg:col-span-3">
+                                    <Select
+                                        value={statusFilter}
+                                        onValueChange={(val) => {
+                                            setStatusFilter(val);
+                                            applyFilters({
+                                                status: val !== 'all' ? val : undefined,
+                                                page: 1,
+                                            });
+                                        }}
+                                    >
+                                        <SelectTrigger className="h-9 w-full">
+                                            <SelectValue placeholder="Semua Status" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">Semua Status</SelectItem>
+                                            <SelectItem value="pending">Menunggu Verifikasi</SelectItem>
+                                            <SelectItem value="approved">Terverifikasi</SelectItem>
+                                            <SelectItem value="rejected">Ditolak</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2">
-                                <Select
-                                    value={statusFilter}
-                                    onValueChange={(val) => {
-                                        setStatusFilter(val);
-                                        applyFilters({ status: val, page: 1 });
-                                    }}
-                                >
-                                    <SelectTrigger className="w-[180px] h-9 text-xs">
-                                        <SelectValue placeholder="Status Verifikasi" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Semua Status</SelectItem>
-                                        <SelectItem value="pending">Menunggu Verifikasi</SelectItem>
-                                        <SelectItem value="approved">Terverifikasi</SelectItem>
-                                        <SelectItem value="rejected">Ditolak</SelectItem>
-                                    </SelectContent>
-                                </Select>
-
-                                {hasFilter && (
+                            {hasFilter && (
+                                <div className="flex justify-end">
                                     <Button
                                         variant="ghost"
                                         size="sm"
                                         onClick={handleResetFilter}
-                                        className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                        className="h-8 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
                                     >
-                                        <FilterX className="size-4 mr-1" />
-                                        Reset
+                                        <FilterX className="size-4" />
+                                        Reset Filter
                                     </Button>
-                                )}
-                            </div>
+                                </div>
+                            )}
                         </div>
 
                         {/* Tenant DataTable */}
-                        <div className="rounded-xl border bg-card shadow-2xs overflow-hidden">
+                        <div className="space-y-4 min-w-0">
                             <DataTable
                                 table={tenantTable}
+                                loading={loading}
                                 emptyMessage={hasFilter ? 'Tenant tidak ditemukan dengan filter saat ini.' : 'Belum ada pendaftaran tenant.'}
                             />
-                            <div className="p-3 border-t">
-                                <DataTablePagination table={tenantTable} />
-                            </div>
+                            <DataTablePagination
+                                meta={tenantMeta}
+                                onPageChange={(page) => applyFilters({ page })}
+                                onPerPageChange={(perPage) => applyFilters({ per_page: perPage, page: 1 })}
+                            />
                         </div>
 
                         {/* Tenant Dialogs */}
@@ -508,300 +532,245 @@ export default function MitraIndustriIndex({
                     </div>
                 )}
 
-                {/* TAB 2: MANAJEMEN VENDOR (MENYATUKAN VERIFIKASI VENDOR & DATA REKANAN VENDOR) */}
+                {/* TAB 2: VENDOR */}
                 {active_tab === 'vendor' && (
-                    <div className="flex flex-col gap-6">
-                        {/* 4 Stat Cards for Vendor */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <Card className="shadow-2xs">
-                                <CardContent className="p-4 flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground">Total Vendor</p>
-                                        <p className="text-2xl font-bold tracking-tight text-foreground mt-1 tabular-nums">
-                                            {vendor_stats.total_vendors ?? 0}
+                    <div className="flex flex-col gap-5 min-w-0 w-full">
+                        {/* 4 Compact Clickable Stat Cards for Vendor */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <Card
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleVendorStatFilter('all')}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleVendorStatFilter('all');
+                                    }
+                                }}
+                                className={cn(
+                                    'shadow-2xs cursor-pointer transition-colors hover:border-primary/40',
+                                    statusFilter === 'all' && 'border-primary/60 bg-primary/[0.03]'
+                                )}
+                            >
+                                <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-medium text-muted-foreground truncate">
+                                            Total Vendor
+                                        </p>
+                                        <p className="text-xl font-bold tracking-tight text-foreground mt-0.5 tabular-nums">
+                                            {vendorStats.total ?? 0}
                                         </p>
                                     </div>
-                                    <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                                        <Store className="size-5" />
+                                    <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                                        <Store className="size-4" />
                                     </div>
                                 </CardContent>
                             </Card>
 
-                            <Card className="shadow-2xs">
-                                <CardContent className="p-4 flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground">Vendor Aktif</p>
-                                        <p className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
-                                            {vendor_stats.active_vendors ?? 0}
+                            <Card
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleVendorStatFilter('approved')}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleVendorStatFilter('approved');
+                                    }
+                                }}
+                                className={cn(
+                                    'shadow-2xs cursor-pointer transition-colors hover:border-emerald-500/40',
+                                    statusFilter === 'approved' && 'border-emerald-500/60 bg-emerald-500/[0.04]'
+                                )}
+                            >
+                                <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-medium text-muted-foreground truncate">
+                                            Disetujui
+                                        </p>
+                                        <p className="text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
+                                            {vendorStats.approved ?? 0}
                                         </p>
                                     </div>
-                                    <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-                                        <CheckCircle2 className="size-5" />
+                                    <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                                        <CheckCircle2 className="size-4" />
                                     </div>
                                 </CardContent>
                             </Card>
 
-                            <Card className="shadow-2xs">
-                                <CardContent className="p-4 flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground">Vendor Diblokir</p>
-                                        <p className="text-2xl font-bold tracking-tight text-destructive mt-1 tabular-nums">
-                                            {vendor_stats.blocked_vendors ?? 0}
+                            <Card
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleVendorStatFilter('pending')}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleVendorStatFilter('pending');
+                                    }
+                                }}
+                                className={cn(
+                                    'shadow-2xs cursor-pointer transition-colors hover:border-amber-500/40',
+                                    statusFilter === 'pending' && 'border-amber-500/60 bg-amber-500/[0.04]'
+                                )}
+                            >
+                                <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-medium text-muted-foreground truncate">
+                                            Menunggu Verifikasi
+                                        </p>
+                                        <p className="text-xl font-bold tracking-tight text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">
+                                            {vendorStats.pending ?? 0}
                                         </p>
                                     </div>
-                                    <div className="flex size-10 items-center justify-center rounded-lg bg-destructive/10 text-destructive shrink-0">
-                                        <ShieldAlert className="size-5" />
+                                    <div className="flex size-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
+                                        <Clock className="size-4" />
                                     </div>
                                 </CardContent>
                             </Card>
 
-                            <Card className="shadow-2xs">
-                                <CardContent className="p-4 flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground">Pending Review</p>
-                                        <p className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
-                                            {vendor_stats.pending_review_vendors ?? 0}
+                            <Card
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleVendorStatFilter('blocked')}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleVendorStatFilter('blocked');
+                                    }
+                                }}
+                                className={cn(
+                                    'shadow-2xs cursor-pointer transition-colors hover:border-destructive/40',
+                                    statusFilter === 'blocked' && 'border-destructive/60 bg-destructive/[0.04]'
+                                )}
+                            >
+                                <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-medium text-muted-foreground truncate">
+                                            Diblokir
+                                        </p>
+                                        <p className="text-xl font-bold tracking-tight text-destructive mt-0.5 tabular-nums">
+                                            {vendorStats.blocked ?? 0}
                                         </p>
                                     </div>
-                                    <div className="flex size-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
-                                        <Clock className="size-5" />
+                                    <div className="flex size-9 items-center justify-center rounded-lg bg-destructive/10 text-destructive shrink-0">
+                                        <ShieldAlert className="size-4" />
                                     </div>
                                 </CardContent>
                             </Card>
                         </div>
 
-                        {/* Sub-Tabs: Verifikasi Legalitas vs Rekanan Vendor */}
-                        <div className="flex flex-wrap items-center justify-between gap-3 bg-muted/40 p-1.5 rounded-xl border">
-                            <div className="flex items-center gap-1">
-                                <button
-                                    type="button"
-                                    onClick={() => handleVendorSectionChange('verifikasi')}
-                                    className={cn(
-                                        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-                                        active_vendor_section === 'verifikasi'
-                                            ? 'bg-background text-foreground shadow-2xs border border-border/60'
-                                            : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                                    )}
-                                >
-                                    <ShieldCheck className="size-3.5" />
-                                    <span>Verifikasi Legalitas</span>
-                                </button>
+                        {/* Filter Toolbar */}
+                        <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                            <div className="grid w-full grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                                <div className="relative w-full min-w-0 sm:col-span-8 lg:col-span-9">
+                                    <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
+                                    <Input
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Cari vendor, email, telepon, atau komoditas..."
+                                        className="pl-9 h-9 w-full"
+                                    />
+                                </div>
 
-                                <button
-                                    type="button"
-                                    onClick={() => handleVendorSectionChange('rekanan')}
-                                    className={cn(
-                                        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
-                                        active_vendor_section === 'rekanan'
-                                            ? 'bg-background text-foreground shadow-2xs border border-border/60'
-                                            : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                                    )}
-                                >
-                                    <Building2 className="size-3.5" />
-                                    <span>Rekanan Vendor</span>
-                                </button>
+                                <div className="w-full min-w-0 sm:col-span-4 lg:col-span-3">
+                                    <Select
+                                        value={statusFilter}
+                                        onValueChange={(val) => {
+                                            setStatusFilter(val);
+                                            applyFilters({
+                                                status: val !== 'all' ? val : undefined,
+                                                page: 1,
+                                            });
+                                        }}
+                                    >
+                                        <SelectTrigger className="h-9 w-full">
+                                            <SelectValue placeholder="Semua Status" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">Semua Status</SelectItem>
+                                            <SelectItem value="pending">Menunggu Verifikasi</SelectItem>
+                                            <SelectItem value="approved">Disetujui</SelectItem>
+                                            <SelectItem value="rejected">Ditolak</SelectItem>
+                                            <SelectItem value="blocked">Diblokir</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             </div>
 
-                            {active_vendor_section === 'rekanan' && can_manage && (
-                                <Button
-                                    size="sm"
-                                    onClick={() => setUndangVendorOpen(true)}
-                                    className="h-8 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-2xs text-xs"
-                                >
-                                    <MailPlus className="size-3.5" />
-                                    Undang Vendor Baru
-                                </Button>
+                            {hasFilter && (
+                                <div className="flex justify-end">
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={handleResetFilter}
+                                        className="h-8 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                                    >
+                                        <FilterX className="size-4" />
+                                        Reset Filter
+                                    </Button>
+                                </div>
                             )}
                         </div>
 
-                        {/* SUB-SECTION A: VERIFIKASI LEGALITAS VENDOR */}
-                        {active_vendor_section === 'verifikasi' && (
-                            <div className="flex flex-col gap-4">
-                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                                    <div className="flex flex-1 items-center gap-2 max-w-sm">
-                                        <div className="relative w-full">
-                                            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
-                                            <Input
-                                                value={search}
-                                                onChange={(e) => setSearch(e.target.value)}
-                                                placeholder="Cari vendor, email, komoditas..."
-                                                className="pl-9 h-9 text-xs"
-                                            />
-                                        </div>
-                                    </div>
+                        {/* Unified Vendor DataTable */}
+                        <div className="space-y-4 min-w-0">
+                            <DataTable
+                                table={vendorDocTable}
+                                loading={loading}
+                                emptyMessage={hasFilter ? 'Vendor tidak ditemukan dengan filter saat ini.' : 'Belum ada data vendor terdaftar.'}
+                            />
+                            <DataTablePagination
+                                meta={vendorDocMeta}
+                                onPageChange={(page) => applyFilters({ page })}
+                                onPerPageChange={(perPage) => applyFilters({ per_page: perPage, page: 1 })}
+                            />
+                        </div>
 
-                                    <div className="flex items-center gap-2">
-                                        <Select
-                                            value={statusFilter}
-                                            onValueChange={(val) => {
-                                                setStatusFilter(val);
-                                                applyFilters({ status: val, page: 1 });
-                                            }}
-                                        >
-                                            <SelectTrigger className="w-[180px] h-9 text-xs">
-                                                <SelectValue placeholder="Status Legalitas" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="all">Semua Status</SelectItem>
-                                                <SelectItem value="pending">Menunggu Verifikasi</SelectItem>
-                                                <SelectItem value="approved">Terverifikasi</SelectItem>
-                                                <SelectItem value="rejected">Ditolak</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-
-                                        {hasFilter && (
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={handleResetFilter}
-                                                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground"
-                                            >
-                                                <FilterX className="size-4 mr-1" />
-                                                Reset
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="rounded-xl border bg-card shadow-2xs overflow-hidden">
-                                    <DataTable
-                                        table={vendorDocTable}
-                                        emptyMessage={hasFilter ? 'Dokumen vendor tidak ditemukan.' : 'Belum ada dokumen legalitas vendor.'}
-                                    />
-                                    <div className="p-3 border-t">
-                                        <DataTablePagination table={vendorDocTable} />
-                                    </div>
-                                </div>
-
-                                <VendorDocApprovalDialog
-                                    document={selectedVendorDoc}
-                                    open={vendorDocApproveOpen}
-                                    onOpenChange={setVendorDocApproveOpen}
-                                    actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorDoc?.uuid}/verifikasi`}
-                                />
-                                <VendorDocRejectionDialog
-                                    document={selectedVendorDoc}
-                                    open={vendorDocRejectOpen}
-                                    onOpenChange={setVendorDocRejectOpen}
-                                    actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorDoc?.uuid}/verifikasi`}
-                                />
-                                <VendorDocDetailDialog
-                                    vendor={selectedVendorForDoc}
-                                    open={vendorDocDetailOpen}
-                                    onOpenChange={setVendorDocDetailOpen}
-                                    onApprove={(doc) => {
-                                        setSelectedVendorDoc(doc);
-                                        setVendorDocApproveOpen(true);
-                                    }}
-                                    onReject={(doc) => {
-                                        setSelectedVendorDoc(doc);
-                                        setVendorDocRejectOpen(true);
-                                    }}
-                                />
-                            </div>
-                        )}
-
-                        {/* SUB-SECTION B: DATA REKANAN VENDOR */}
-                        {active_vendor_section === 'rekanan' && (
-                            <div className="flex flex-col gap-4">
-                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                                    <div className="flex flex-1 items-center gap-2 max-w-sm">
-                                        <div className="relative w-full">
-                                            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
-                                            <Input
-                                                value={search}
-                                                onChange={(e) => setSearch(e.target.value)}
-                                                placeholder="Cari rekanan vendor, email, telp..."
-                                                className="pl-9 h-9 text-xs"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <Select
-                                            value={statusAktifFilter}
-                                            onValueChange={(val) => {
-                                                setStatusAktifFilter(val);
-                                                applyFilters({ is_active: val, page: 1 });
-                                            }}
-                                        >
-                                            <SelectTrigger className="w-[140px] h-9 text-xs">
-                                                <SelectValue placeholder="Status Rekanan" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="all">Semua Status</SelectItem>
-                                                <SelectItem value="true">Aktif</SelectItem>
-                                                <SelectItem value="false">Diblokir</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-
-                                        <Select
-                                            value={statusFilter}
-                                            onValueChange={(val) => {
-                                                setStatusFilter(val);
-                                                applyFilters({ status: val, page: 1 });
-                                            }}
-                                        >
-                                            <SelectTrigger className="w-[150px] h-9 text-xs">
-                                                <SelectValue placeholder="Status Legalitas" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="all">Semua Legalitas</SelectItem>
-                                                <SelectItem value="approved">Terverifikasi</SelectItem>
-                                                <SelectItem value="pending">Pending</SelectItem>
-                                                <SelectItem value="rejected">Ditolak</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-
-                                        {hasFilter && (
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={handleResetFilter}
-                                                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground"
-                                            >
-                                                <FilterX className="size-4 mr-1" />
-                                                Reset
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="rounded-xl border bg-card shadow-2xs overflow-hidden">
-                                    <DataTable
-                                        table={vendorRekananTable}
-                                        emptyMessage={hasFilter ? 'Rekanan vendor tidak ditemukan.' : 'Belum ada data rekanan vendor.'}
-                                    />
-                                    <div className="p-3 border-t">
-                                        <DataTablePagination table={vendorRekananTable} />
-                                    </div>
-                                </div>
-
-                                <VendorBlokirDialog
-                                    vendor={selectedVendorRekanan}
-                                    open={vendorBlokirOpen}
-                                    onOpenChange={setVendorBlokirOpen}
-                                    actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorRekanan?.uuid}/blokir`}
-                                />
-                                <VendorBukaBlokirDialog
-                                    vendor={selectedVendorRekanan}
-                                    open={vendorBukaBlokirOpen}
-                                    onOpenChange={setVendorBukaBlokirOpen}
-                                    actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorRekanan?.uuid}/buka-blokir`}
-                                />
-                                <VendorDetailDialog
-                                    vendor={selectedVendorRekanan}
-                                    open={vendorDetailOpen}
-                                    onOpenChange={setVendorDetailOpen}
-                                />
-                                <UndangVendorDialog
-                                    open={undangVendorOpen}
-                                    onOpenChange={setUndangVendorOpen}
-                                    kategoriOptions={kategori_options}
-                                    actionUrl="/manajemen/mitra-industri/vendor/undang"
-                                />
-                            </div>
-                        )}
+                        {/* Vendor Dialogs */}
+                        <VendorDocApprovalDialog
+                            document={selectedVendorDoc}
+                            open={vendorDocApproveOpen}
+                            onOpenChange={setVendorDocApproveOpen}
+                            actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorDoc?.uuid}/verifikasi`}
+                        />
+                        <VendorDocRejectionDialog
+                            document={selectedVendorDoc}
+                            open={vendorDocRejectOpen}
+                            onOpenChange={setVendorDocRejectOpen}
+                            actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorDoc?.uuid}/verifikasi`}
+                        />
+                        <VendorDocDetailDialog
+                            vendor={selectedVendorForDoc}
+                            open={vendorDocDetailOpen}
+                            onOpenChange={setVendorDocDetailOpen}
+                            onApprove={(doc) => {
+                                setSelectedVendorDoc(doc);
+                                setVendorDocApproveOpen(true);
+                            }}
+                            onReject={(doc) => {
+                                setSelectedVendorDoc(doc);
+                                setVendorDocRejectOpen(true);
+                            }}
+                            onBlock={(vendor) => {
+                                setSelectedVendorAction(vendor);
+                                setVendorBlokirOpen(true);
+                            }}
+                            onUnblock={(vendor) => {
+                                setSelectedVendorAction(vendor);
+                                setVendorBukaBlokirOpen(true);
+                            }}
+                        />
+                        <VendorBlokirDialog
+                            vendor={selectedVendorAction}
+                            open={vendorBlokirOpen}
+                            onOpenChange={setVendorBlokirOpen}
+                            actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorAction?.uuid}/blokir`}
+                        />
+                        <VendorBukaBlokirDialog
+                            vendor={selectedVendorAction}
+                            open={vendorBukaBlokirOpen}
+                            onOpenChange={setVendorBukaBlokirOpen}
+                            actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorAction?.uuid}/buka-blokir`}
+                        />
                     </div>
                 )}
             </div>

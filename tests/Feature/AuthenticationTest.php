@@ -9,6 +9,7 @@ use App\Mail\OtpMail;
 use App\Models\DokumenLegalitasTenant;
 use App\Models\PerusahaanBuyer;
 use App\Models\User;
+use App\Models\Vendor;
 use App\Notifications\GoogleRegistrationPasswordNotification;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -294,7 +295,7 @@ class AuthenticationTest extends TestCase
             'name' => 'Budi Santoso',
             'email' => 'budi@perusahaan.co.id',
             'tenant_id' => $perusahaan->id,
-            'is_active' => true,
+            'is_active' => false,
         ]);
 
         $user = User::where('email', 'budi@perusahaan.co.id')->first();
@@ -453,7 +454,7 @@ class AuthenticationTest extends TestCase
         ]);
         $this->assertDatabaseHas('users', [
             'email' => 'ahmad@perusahaan16.co.id',
-            'is_active' => true,
+            'is_active' => false,
         ]);
     }
 
@@ -468,7 +469,8 @@ class AuthenticationTest extends TestCase
             'email' => 'pending.tenant@pagora.id',
             'password' => Hash::make('password123'),
             'tenant_id' => $tenant->id,
-            'is_active' => true,
+            'is_active' => false,
+            'email_verified_at' => now(),
         ]);
 
         $response = $this->from('/login')->post('/login', [
@@ -477,7 +479,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHasErrors(['email']);
+        $response->assertSessionHasErrors(['email' => 'Pendaftaran perusahaan Anda masih dalam proses peninjauan oleh administrator.']);
         $this->assertGuest();
 
         // Also test JSON endpoint returns 403
@@ -503,7 +505,8 @@ class AuthenticationTest extends TestCase
             'email' => 'rejected.tenant@pagora.id',
             'password' => Hash::make('password123'),
             'tenant_id' => $tenant->id,
-            'is_active' => true,
+            'is_active' => false,
+            'email_verified_at' => now(),
         ]);
 
         $response = $this->from('/login')->post('/login', [
@@ -512,7 +515,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHasErrors(['email']);
+        $response->assertSessionHasErrors(['email' => 'Pendaftaran perusahaan Anda ditolak oleh administrator.']);
         $this->assertGuest();
 
         $jsonResponse = $this->postJson('/login', [
@@ -521,6 +524,36 @@ class AuthenticationTest extends TestCase
         ]);
 
         $jsonResponse->assertStatus(403);
+    }
+
+    public function test_blocked_vendor_shows_company_block_message_before_user_inactive_message(): void
+    {
+        $vendor = Vendor::create([
+            'company_name' => 'PT Vendor Diblokir',
+            'slug' => 'pt-vendor-diblokir-test',
+            'contact_email' => 'blocked@vendor.test',
+            'phone' => '081234567890',
+            'kategori_komoditas' => 'Beras',
+            'verification_status' => VerificationStatus::Approved,
+            'is_active' => false,
+        ]);
+
+        User::factory()->create([
+            'email' => 'blocked.vendor@pagora.id',
+            'password' => Hash::make('password123'),
+            'vendor_id' => $vendor->id,
+            'is_active' => false,
+            'email_verified_at' => now(),
+        ]);
+
+        $this->from('/login')->post('/login', [
+            'email' => 'blocked.vendor@pagora.id',
+            'password' => 'password123',
+        ])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['email' => 'Akun vendor Anda telah diblokir atau ditangguhkan secara global.']);
+
+        $this->assertGuest();
     }
 
     public function test_approved_tenant_can_login_successfully(): void
@@ -990,11 +1023,48 @@ class AuthenticationTest extends TestCase
 
     public function test_logout_invalidates_session_and_redirects(): void
     {
-        $user = User::factory()->create(['is_active' => true]);
+        $user = User::factory()->create([
+            'password' => Hash::make('password123'),
+            'is_active' => true,
+        ]);
 
-        $response = $this->actingAs($user)->post('/logout');
+        // Log in with remember me first
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password123',
+            'remember' => true,
+        ])->assertRedirect('/dashboard');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('auth.user.uuid', $user->uuid));
+
+        // Logout clears session, remember token, and allows guest routes (/login, /register) and guest Home
+        $response = $this->post('/logout');
 
         $response->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->remember_token);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertHeader('Pragma', 'no-cache')
+            ->assertInertia(fn ($page) => $page->where('auth.user', null));
+
+        $this->get('/login')->assertOk()->assertInertia(fn ($page) => $page->component('Auth/Login'));
+        $this->get('/register')->assertOk()->assertInertia(fn ($page) => $page->component('Auth/Register'));
+    }
+
+    public function test_inertia_logout_triggers_full_location_redirect_to_login(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+
+        $response = $this->actingAs($user)
+            ->withHeader('X-Inertia', 'true')
+            ->post('/logout');
+
+        $response->assertStatus(409);
+        $response->assertHeader('X-Inertia-Location', route('login'));
         $this->assertGuest();
     }
 

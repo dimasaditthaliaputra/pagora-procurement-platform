@@ -23,7 +23,7 @@ import { FlashHandler } from '@/Components/flash-handler';
 import { OtpField, OTP_LENGTH } from '@/Components/otp-field';
 import { useCountdown } from '@/hooks/use-countdown';
 import { notify } from '@/lib/notify';
-import { cn } from '@/lib/utils';
+import { cn, sortCategoriesWithLainnyaLast } from '@/lib/utils';
 import {
     CheckCircle2,
     ArrowLeft,
@@ -119,21 +119,10 @@ export default function RegisterVendor({
         : [];
     const initialEmail = google_user?.email ?? (invitation?.contact_email ?? '');
 
-    const sortedCommodityCategories = useMemo(() => {
-        if (!Array.isArray(commodity_categories)) {
-            return [];
-        }
-        const regular = [];
-        const others = [];
-        for (const cat of commodity_categories) {
-            if (/^(lainnya|lain-lain|other)$/i.test(cat.name?.trim() ?? '')) {
-                others.push(cat);
-            } else {
-                regular.push(cat);
-            }
-        }
-        return [...regular, ...others];
-    }, [commodity_categories]);
+    const sortedCommodityCategories = useMemo(
+        () => (Array.isArray(commodity_categories) ? sortCategoriesWithLainnyaLast(commodity_categories) : []),
+        [commodity_categories]
+    );
 
     const form = useForm({
         name: google_user?.name ?? '',

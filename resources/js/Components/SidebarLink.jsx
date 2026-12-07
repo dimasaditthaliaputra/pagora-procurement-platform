@@ -63,7 +63,7 @@ export function SidebarLink({
             variant={variant}
             tooltip={tooltip || title}
             className={cn(
-                "group flex h-10 w-full items-center justify-between rounded-lg px-3 transition-all duration-200",
+                "group flex h-9 w-full items-center justify-between rounded-lg px-3 transition-all duration-200",
                 "group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
                 "text-zinc-400 hover:bg-zinc-900 hover:text-white",
                 "data-[active=true]:bg-white/12 data-[active=true]:text-white data-[active=true]:font-semibold data-[active=true]:shadow-xs data-[active=true]:border data-[active=true]:border-white/10",

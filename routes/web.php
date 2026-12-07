@@ -375,6 +375,7 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
         ->group(function () {
             Route::get('/', 'index')->name('index');
             Route::put('/', 'update')->name('update');
+            Route::get('/dokumen/{uuid}', 'downloadDocument')->whereUuid('uuid')->name('dokumen.download');
         });
 
     // Manajemen Pengguna

@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
             TenantCommoditySeeder::class,
             VendorSeeder::class,
             UserSeeder::class,
+            DokumenLegalitasTenantSeeder::class,
             DokumenLegalitasVendorSeeder::class,
             KerjaSamaSeeder::class,
             HargaReferensiKomoditasSeeder::class,

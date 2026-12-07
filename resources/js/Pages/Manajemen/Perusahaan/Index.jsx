@@ -5,20 +5,16 @@ import {
     FileText,
     Mail,
     Phone,
-    MapPin,
-    Calendar,
     Download,
     AlertCircle,
-    CheckCircle2,
-    Clock,
-    XCircle,
     Save,
     ExternalLink,
     Tag,
+    Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { notify } from '@/lib/notify';
-import { isNpwp, isEmail, isPhoneNumber, limitNpwpInput } from '@/lib/validators';
+import { isEmail, isPhoneNumber, limitNpwpInput, limitPhoneInput } from '@/lib/validators';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -34,29 +30,26 @@ import {
     CardTitle,
 } from '@/Components/ui/card';
 
-function getStatusBadge(status) {
-    switch (status) {
-        case 'approved':
-            return {
-                variant: 'success',
-                label: 'Terverifikasi',
-                icon: CheckCircle2,
-            };
-        case 'rejected':
-            return {
-                variant: 'destructive',
-                label: 'Ditolak',
-                icon: XCircle,
-            };
-        case 'pending':
-        default:
-            return {
-                variant: 'warning',
-                label: 'Menunggu Verifikasi',
-                icon: Clock,
-            };
-    }
-}
+const BUSINESS_ENTITY_LABELS = {
+    pt: 'Perseroan Terbatas (PT)',
+    cv: 'Commanditaire Vennootschap (CV)',
+    firma: 'Firma',
+    koperasi: 'Koperasi',
+    perorangan: 'Perorangan',
+    ud: 'Usaha Dagang (UD)',
+};
+
+const DOC_TYPE_LABELS = {
+    npwp: 'NPWP Perusahaan',
+    nib: 'NIB Perusahaan',
+    ktp: 'KTP Penanggung Jawab',
+    ktp_penanggung_jawab: 'KTP Penanggung Jawab',
+    sppkp: 'SPPKP Perusahaan',
+    akta: 'Akta Pendirian',
+    akta_pendirian: 'Akta Pendirian',
+    sk_kemenkumham: 'SK Kemenkumham',
+    siup: 'SIUP',
+};
 
 function formatDate(isoString) {
     if (!isoString) return '-';
@@ -71,53 +64,109 @@ function formatDate(isoString) {
     }
 }
 
+function Field({ id, label, required = false, error, hint, className, children }) {
+    return (
+        <div className={cn('space-y-1.5 min-w-0', className)}>
+            <Label
+                htmlFor={id}
+                className={cn('text-sm font-medium', error && 'text-destructive')}
+            >
+                {label} {required && <span className="text-destructive">*</span>}
+            </Label>
+            {children}
+            {error ? (
+                <p className="text-xs font-medium text-destructive flex items-center gap-1.5">
+                    <AlertCircle className="size-3.5 shrink-0" />
+                    <span>{error}</span>
+                </p>
+            ) : (
+                hint && (
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        {hint}
+                    </p>
+                )
+            )}
+        </div>
+    );
+}
+
 export default function PerusahaanIndex({ perusahaan }) {
     const isVendor = perusahaan?.tipe === 'vendor';
+    const pureNpwp = limitNpwpInput(perusahaan?.tax_number ?? '');
+    const businessEntityLabel =
+        BUSINESS_ENTITY_LABELS[String(perusahaan?.business_entity ?? '').toLowerCase()] ||
+        (perusahaan?.business_entity ? String(perusahaan.business_entity).toUpperCase() : '-');
+    const pkpLabel = perusahaan?.is_pkp
+        ? 'PKP — Pengusaha Kena Pajak (PPN)'
+        : 'Non-PKP — Bukan Pengusaha Kena Pajak (Non PPN)';
 
     const { data, setData, put, processing, errors, setError, clearErrors } = useForm({
         company_name: perusahaan?.company_name ?? '',
-        tax_number: perusahaan?.tax_number ?? '',
-        address: perusahaan?.address ?? '',
         contact_email: perusahaan?.contact_email ?? '',
         phone: perusahaan?.phone ?? '',
+        address: perusahaan?.address ?? '',
     });
-
-    const statusInfo = getStatusBadge(perusahaan?.verification_status);
-    const StatusIcon = statusInfo.icon;
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        clearErrors();
 
-        let hasError = false;
-
-        if (!data.company_name.trim() || data.company_name.trim().length < 3) {
+        const failed = [];
+        const trimmedName = data.company_name.trim();
+        if (!trimmedName) {
+            setError('company_name', 'Nama perusahaan wajib diisi.');
+            failed.push('company_name');
+        } else if (trimmedName.length < 3) {
             setError('company_name', 'Nama perusahaan minimal 3 karakter.');
-            hasError = true;
+            failed.push('company_name');
+        } else if (trimmedName.length > 200) {
+            setError('company_name', 'Nama perusahaan tidak boleh lebih dari 200 karakter.');
+            failed.push('company_name');
         }
 
-        if (!data.tax_number.trim() || !isNpwp(data.tax_number)) {
-            setError('tax_number', 'Format nomor NPWP tidak valid (harus 15 atau 16 digit).');
-            hasError = true;
-        }
-
-        if (!data.address.trim() || data.address.trim().length < 5) {
-            setError('address', 'Alamat perusahaan minimal 5 karakter.');
-            hasError = true;
+        const trimmedPhone = (data.phone ?? '').trim();
+        if (!trimmedPhone) {
+            setError('phone', 'Nomor telepon perusahaan wajib diisi.');
+            failed.push('phone');
+        } else if (trimmedPhone.length > 20) {
+            setError('phone', 'Nomor telepon perusahaan tidak boleh lebih dari 20 karakter.');
+            failed.push('phone');
+        } else if (!isPhoneNumber(trimmedPhone)) {
+            setError(
+                'phone',
+                'Format nomor telepon perusahaan tidak valid. Gunakan 8–15 digit angka, contoh: 081234567890.'
+            );
+            failed.push('phone');
         }
 
         if (isVendor) {
-            if (!data.contact_email.trim() || !isEmail(data.contact_email)) {
-                setError('contact_email', 'Format email kontak tidak valid.');
-                hasError = true;
-            }
-
-            if (data.phone && data.phone.trim() !== '' && !isPhoneNumber(data.phone)) {
-                setError('phone', 'Nomor telepon tidak valid (8-15 digit angka).');
-                hasError = true;
+            const trimmedEmail = (data.contact_email ?? '').trim();
+            if (!trimmedEmail) {
+                setError('contact_email', 'Email bisnis perusahaan wajib diisi.');
+                failed.push('contact_email');
+            } else if (trimmedEmail.length > 150) {
+                setError('contact_email', 'Email bisnis maksimal 150 karakter.');
+                failed.push('contact_email');
+            } else if (!isEmail(trimmedEmail)) {
+                setError('contact_email', 'Format email bisnis perusahaan tidak valid.');
+                failed.push('contact_email');
             }
         }
 
-        if (hasError) {
+        const trimmedAddress = data.address.trim();
+        if (!trimmedAddress) {
+            setError('address', 'Alamat lengkap perusahaan wajib diisi.');
+            failed.push('address');
+        } else if (trimmedAddress.length < 5) {
+            setError('address', 'Alamat lengkap perusahaan minimal 5 karakter.');
+            failed.push('address');
+        } else if (trimmedAddress.length > 1000) {
+            setError('address', 'Alamat lengkap perusahaan tidak boleh lebih dari 1000 karakter.');
+            failed.push('address');
+        }
+
+        if (failed.length > 0) {
+            document.getElementById(failed[0])?.focus();
             notify.validationFailed();
             return;
         }
@@ -128,6 +177,15 @@ export default function PerusahaanIndex({ perusahaan }) {
         });
     };
 
+    const categories = Array.isArray(perusahaan?.commodity_categories) && perusahaan.commodity_categories.length > 0
+        ? perusahaan.commodity_categories
+        : perusahaan?.kategori_komoditas
+          ? String(perusahaan.kategori_komoditas)
+                .split(',')
+                .map((item) => item.trim())
+                .filter(Boolean)
+          : [];
+
     return (
         <DashboardLayout
             breadcrumbs={[
@@ -136,201 +194,233 @@ export default function PerusahaanIndex({ perusahaan }) {
         >
             <Head title="Profil Perusahaan" />
 
-            <div className="flex flex-col gap-6">
-                {/* Header Information */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b pb-4">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-                            <Building2 className="size-6 text-emerald-600 dark:text-emerald-400" />
-                            Profil Perusahaan
-                        </h1>
-                        <p className="text-sm text-muted-foreground mt-1">
-                            Kelola data profil resmi dan lihat status legalitas perusahaan Anda di platform PAGORA.
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Badge variant={statusInfo.variant} className="gap-1.5 py-1 px-3 text-xs font-semibold">
-                            <StatusIcon className="size-3.5" />
-                            {statusInfo.label}
-                        </Badge>
-                        {isVendor && (
-                            <Badge variant={perusahaan?.is_active ? 'success' : 'secondary'} className="py-1 px-3 text-xs">
-                                {perusahaan?.is_active ? 'Akun Aktif' : 'Non-Aktif'}
-                            </Badge>
-                        )}
-                    </div>
+            <div className="flex flex-col gap-5 w-full min-w-0">
+                {/* Header */}
+                <div className="border-b border-border/70 pb-3.5">
+                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
+                        <Building2 className="size-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        Profil Perusahaan
+                    </h1>
+                    <p className="text-sm text-muted-foreground mt-1">
+                        Kelola data profil dan informasi kontak resmi perusahaan Anda di platform PAGORA.
+                    </p>
                 </div>
 
-                {/* Form & Sidebar Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Main Form: Company Profile (Col Span 2) */}
-                    <div className="lg:col-span-2">
+                {/* Main Content Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
+                    {/* Main Form (Col Span 8) */}
+                    <div className="lg:col-span-8 min-w-0">
                         <form noValidate onSubmit={handleSubmit}>
-                            <Card className="shadow-xs border border-border/80">
-                                <CardHeader className="py-4 px-6 border-b border-border/60">
+                            <Card className="shadow-xs border border-border/80 gap-0 py-0">
+                                <CardHeader className="py-3.5 px-5 border-b border-border/60">
                                     <CardTitle className="text-base font-semibold text-foreground">
                                         Data Resmi Perusahaan
                                     </CardTitle>
                                     <CardDescription className="text-xs text-muted-foreground">
-                                        Perubahan nama atau data legal akan tercatat pada dokumen pengadaan dan kontrak.
+                                        Data kontak dan alamat digunakan pada dokumen pengadaan serta korespondensi resmi.
                                     </CardDescription>
                                 </CardHeader>
 
-                                <CardContent className="p-6 space-y-5">
-                                    {/* Company Name */}
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="company_name" className={cn('text-sm font-medium', errors.company_name && 'text-destructive')}>
-                                            Nama Perusahaan <span className="text-destructive">*</span>
-                                        </Label>
-                                        <Input
+                                <CardContent className="p-5">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                                        {/* Nama Perusahaan */}
+                                        <Field
                                             id="company_name"
-                                            value={data.company_name}
-                                            onChange={(e) => {
-                                                setData('company_name', e.target.value);
-                                                clearErrors('company_name');
-                                            }}
-                                            aria-invalid={!!errors.company_name}
-                                            placeholder="Contoh: PT Pagora Nusantara"
-                                            className={cn(
-                                                'h-10',
-                                                errors.company_name && 'border-destructive focus-visible:ring-destructive'
-                                            )}
-                                        />
-                                        {errors.company_name ? (
-                                            <p className="text-xs text-destructive">{errors.company_name}</p>
-                                        ) : (
-                                            <p className="text-xs text-muted-foreground">
-                                                Nama resmi badan usaha sesuai dengan akta pendirian atau NIB.
-                                            </p>
-                                        )}
-                                    </div>
+                                            label="Nama Perusahaan"
+                                            required
+                                            error={errors.company_name}
+                                            hint="Nama resmi badan usaha sesuai akta pendirian atau NIB."
+                                        >
+                                            <Input
+                                                id="company_name"
+                                                maxLength={200}
+                                                value={data.company_name}
+                                                onChange={(e) => {
+                                                    setData('company_name', e.target.value.slice(0, 200));
+                                                    if (errors.company_name) clearErrors('company_name');
+                                                }}
+                                                aria-invalid={!!errors.company_name}
+                                                disabled={processing}
+                                                placeholder="Contoh: PT Pagora Nusantara"
+                                                className={cn(
+                                                    'h-9',
+                                                    errors.company_name && 'border-destructive focus-visible:ring-destructive'
+                                                )}
+                                            />
+                                        </Field>
 
-                                    {/* NPWP / Tax Number */}
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="tax_number" className={cn('text-sm font-medium', errors.tax_number && 'text-destructive')}>
-                                            Nomor NPWP Perusahaan <span className="text-destructive">*</span>
-                                        </Label>
-                                        <Input
+                                        {/* Nomor NPWP Perusahaan (Terkunci) */}
+                                        <Field
                                             id="tax_number"
-                                            inputMode="numeric"
-                                            pattern="[0-9]*"
-                                            maxLength={16}
-                                            value={data.tax_number}
-                                            onChange={(e) => {
-                                                const val = limitNpwpInput(e.target.value);
-                                                setData('tax_number', val);
-                                                clearErrors('tax_number');
-                                            }}
-                                            aria-invalid={!!errors.tax_number}
-                                            placeholder="Contoh: 0123456789012345"
-                                            className={cn(
-                                                'h-10 text-sm',
-                                                errors.tax_number && 'border-destructive focus-visible:ring-destructive'
-                                            )}
-                                        />
-                                        {errors.tax_number ? (
-                                            <p className="text-xs text-destructive">{errors.tax_number}</p>
-                                        ) : (
-                                            <p className="text-xs text-muted-foreground">
-                                                Format 15 atau 16 digit angka murni.
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    {/* Contact Email (Vendor Only) */}
-                                    {isVendor && (
-                                        <div className="space-y-1.5">
-                                            <Label htmlFor="contact_email" className={cn('text-sm font-medium', errors.contact_email && 'text-destructive')}>
-                                                Email Kontak Vendor <span className="text-destructive">*</span>
-                                            </Label>
+                                            label="Nomor NPWP Perusahaan"
+                                            required
+                                            hint="Format 15 atau 16 digit angka murni. Data legal terverifikasi tidak dapat diubah mandiri."
+                                        >
                                             <div className="relative">
-                                                <Mail className="absolute left-3 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                                                 <Input
-                                                    id="contact_email"
-                                                    type="email"
-                                                    value={data.contact_email}
-                                                    onChange={(e) => {
-                                                        setData('contact_email', e.target.value);
-                                                        clearErrors('contact_email');
+                                                    id="tax_number"
+                                                    value={pureNpwp || '-'}
+                                                    readOnly
+                                                    disabled
+                                                    className="h-9 pr-9 bg-muted/50 text-foreground/80 font-mono text-sm"
+                                                />
+                                                <Lock className="absolute right-3 top-2.5 size-4 text-muted-foreground pointer-events-none" />
+                                            </div>
+                                        </Field>
+
+                                        {/* Nomor Telepon Perusahaan */}
+                                        <Field
+                                            id="phone"
+                                            label="Nomor Telepon Perusahaan"
+                                            required
+                                            error={errors.phone}
+                                            hint="Format 8–15 digit angka, contoh: 081234567890."
+                                        >
+                                            <div className="relative">
+                                                <Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground pointer-events-none" />
+                                                <Input
+                                                    id="phone"
+                                                    type="tel"
+                                                    inputMode="numeric"
+                                                    maxLength={20}
+                                                    value={data.phone}
+                                                    onPaste={(e) => {
+                                                        e.preventDefault();
+                                                        const val = limitPhoneInput(e.clipboardData.getData('text'));
+                                                        setData('phone', val);
+                                                        if (errors.phone) clearErrors('phone');
                                                     }}
-                                                    aria-invalid={!!errors.contact_email}
-                                                    placeholder="kontak@perusahaan.com"
+                                                    onChange={(e) => {
+                                                        const val = limitPhoneInput(e.target.value);
+                                                        setData('phone', val);
+                                                        if (errors.phone) clearErrors('phone');
+                                                    }}
+                                                    aria-invalid={!!errors.phone}
+                                                    disabled={processing}
+                                                    placeholder="081234567890"
                                                     className={cn(
-                                                        'pl-9 h-10',
-                                                        errors.contact_email && 'border-destructive focus-visible:ring-destructive'
+                                                        'pl-9 h-9',
+                                                        errors.phone && 'border-destructive focus-visible:ring-destructive'
                                                     )}
                                                 />
                                             </div>
-                                            {errors.contact_email && (
-                                                <p className="text-xs text-destructive">{errors.contact_email}</p>
-                                            )}
-                                        </div>
-                                    )}
+                                        </Field>
 
-                                    {/* Nomor Telepon Kantor */}
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="phone" className={cn('text-sm font-medium', errors.phone && 'text-destructive')}>
-                                            Nomor Telepon Kantor
-                                        </Label>
-                                        <div className="relative">
-                                            <Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground pointer-events-none" />
-                                            <Input
-                                                id="phone"
-                                                type="tel"
-                                                value={data.phone}
+                                        {/* Email Bisnis Vendor atau Entitas Tenant */}
+                                        {isVendor ? (
+                                            <Field
+                                                id="contact_email"
+                                                label="Email Bisnis Perusahaan"
+                                                required
+                                                error={errors.contact_email}
+                                                hint="Digunakan untuk notifikasi pengadaan & tagihan."
+                                            >
+                                                <div className="relative">
+                                                    <Mail className="absolute left-3 top-2.5 size-4 text-muted-foreground pointer-events-none" />
+                                                    <Input
+                                                        id="contact_email"
+                                                        type="email"
+                                                        maxLength={150}
+                                                        value={data.contact_email}
+                                                        onChange={(e) => {
+                                                            setData('contact_email', e.target.value.slice(0, 150));
+                                                            if (errors.contact_email) clearErrors('contact_email');
+                                                        }}
+                                                        aria-invalid={!!errors.contact_email}
+                                                        disabled={processing}
+                                                        placeholder="kontak@perusahaan.com"
+                                                        className={cn(
+                                                            'pl-9 h-9',
+                                                            errors.contact_email && 'border-destructive focus-visible:ring-destructive'
+                                                        )}
+                                                    />
+                                                </div>
+                                            </Field>
+                                        ) : (
+                                            <Field
+                                                id="entity_type"
+                                                label="Peran Entitas"
+                                                hint="Kategori kepesertaan perusahaan di platform."
+                                            >
+                                                <Input
+                                                    id="entity_type"
+                                                    value="Tenant (Perusahaan Pembeli)"
+                                                    readOnly
+                                                    disabled
+                                                    className="h-9 bg-muted/50 text-foreground/80"
+                                                />
+                                            </Field>
+                                        )}
+
+                                        {/* Bentuk Badan Usaha & Status PKP (Khusus Vendor - Read Only) */}
+                                        {isVendor && (
+                                            <>
+                                                <Field
+                                                    id="business_entity"
+                                                    label="Bentuk Badan Usaha"
+                                                    hint="Mengikuti dokumen legalitas terverifikasi."
+                                                >
+                                                    <Input
+                                                        id="business_entity"
+                                                        value={businessEntityLabel}
+                                                        readOnly
+                                                        disabled
+                                                        className="h-9 bg-muted/50 text-foreground/80"
+                                                    />
+                                                </Field>
+
+                                                <Field
+                                                    id="is_pkp"
+                                                    label="Status PKP Perusahaan"
+                                                    hint="Mengikuti verifikasi dokumen perpajakan (SPPKP)."
+                                                >
+                                                    <Input
+                                                        id="is_pkp"
+                                                        value={pkpLabel}
+                                                        readOnly
+                                                        disabled
+                                                        className="h-9 bg-muted/50 text-foreground/80"
+                                                    />
+                                                </Field>
+                                            </>
+                                        )}
+
+                                        {/* Alamat Lengkap Perusahaan (Full Width) */}
+                                        <Field
+                                            id="address"
+                                            label="Alamat Lengkap Perusahaan"
+                                            required
+                                            error={errors.address}
+                                            hint="Alamat tercatat untuk pengiriman dokumen fisik dan korespondensi resmi."
+                                            className="sm:col-span-2"
+                                        >
+                                            <Textarea
+                                                id="address"
+                                                rows={2}
+                                                maxLength={1000}
+                                                value={data.address}
                                                 onChange={(e) => {
-                                                    setData('phone', e.target.value);
-                                                    clearErrors('phone');
+                                                    setData('address', e.target.value.slice(0, 1000));
+                                                    if (errors.address) clearErrors('address');
                                                 }}
-                                                aria-invalid={!!errors.phone}
-                                                placeholder="081234567890"
+                                                aria-invalid={!!errors.address}
+                                                disabled={processing}
+                                                placeholder="Contoh: Jl. Industri Raya No. 45, Kawasan MM2100, Cikarang Barat, Bekasi"
                                                 className={cn(
-                                                    'pl-9 h-10',
-                                                    errors.phone && 'border-destructive focus-visible:ring-destructive'
+                                                    'resize-none min-h-[68px]',
+                                                    errors.address && 'border-destructive focus-visible:ring-destructive'
                                                 )}
                                             />
-                                        </div>
-                                        {errors.phone && (
-                                            <p className="text-xs text-destructive">{errors.phone}</p>
-                                        )}
-                                    </div>
-
-                                    {/* Address */}
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="address" className={cn('text-sm font-medium', errors.address && 'text-destructive')}>
-                                            Alamat Lengkap Perusahaan <span className="text-destructive">*</span>
-                                        </Label>
-                                        <Textarea
-                                            id="address"
-                                            rows={3}
-                                            value={data.address}
-                                            onChange={(e) => {
-                                                setData('address', e.target.value);
-                                                clearErrors('address');
-                                            }}
-                                            aria-invalid={!!errors.address}
-                                            placeholder="Masukkan alamat lengkap kantor operasional atau domisili hukum..."
-                                            className={cn(
-                                                'resize-none',
-                                                errors.address && 'border-destructive focus-visible:ring-destructive'
-                                            )}
-                                        />
-                                        {errors.address ? (
-                                            <p className="text-xs text-destructive">{errors.address}</p>
-                                        ) : (
-                                            <p className="text-xs text-muted-foreground">
-                                                Alamat tercatat untuk pengiriman dokumen fisik atau korespondensi resmi.
-                                            </p>
-                                        )}
+                                        </Field>
                                     </div>
                                 </CardContent>
 
-                                <CardFooter className="py-4 px-6 border-t border-border/60 bg-muted/20 flex items-center justify-end">
+                                <CardFooter className="py-3 px-5 border-t border-border/60 bg-muted/20 flex items-center justify-end">
                                     <LoadingButton
                                         type="submit"
                                         loading={processing}
                                         loadingText="Menyimpan Perubahan..."
-                                        className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                                        className="gap-2 h-9 cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white"
                                     >
                                         <Save className="size-4" />
                                         Simpan Perubahan
@@ -340,27 +430,16 @@ export default function PerusahaanIndex({ perusahaan }) {
                         </form>
                     </div>
 
-                    {/* Legal Document & Meta Information (Col Span 1) */}
-                    <div className="space-y-6">
-                        {/* Legal Status Card */}
-                        <Card className="shadow-xs border border-border/80">
-                            <CardHeader className="py-4 px-5 border-b border-border/60">
+                    {/* Legal Documents & Metadata (Col Span 4) */}
+                    <div className="lg:col-span-4 min-w-0">
+                        <Card className="shadow-xs border border-border/80 gap-0 py-0">
+                            <CardHeader className="py-3.5 px-4 border-b border-border/60">
                                 <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
-                                    <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />
-                                    Legalitas & Verifikasi
+                                    <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                    Dokumen Legalitas
                                 </CardTitle>
                             </CardHeader>
-                            <CardContent className="p-5 space-y-4">
-                                <div className="space-y-1">
-                                    <span className="text-xs text-muted-foreground">Status Verifikasi</span>
-                                    <div className="pt-0.5">
-                                        <Badge variant={statusInfo.variant} className="gap-1.5 py-1 px-2.5 text-xs">
-                                            <StatusIcon className="size-3.5" />
-                                            {statusInfo.label}
-                                        </Badge>
-                                    </div>
-                                </div>
-
+                            <CardContent className="p-4 space-y-3">
                                 {perusahaan?.verification_note && (
                                     <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-800 dark:text-amber-300 space-y-1">
                                         <div className="font-semibold flex items-center gap-1.5">
@@ -371,120 +450,97 @@ export default function PerusahaanIndex({ perusahaan }) {
                                     </div>
                                 )}
 
-                                {perusahaan?.verified_at && (
-                                    <div className="space-y-1 text-xs">
-                                        <span className="text-muted-foreground">Diverifikasi Pada:</span>
-                                        <p className="font-medium text-foreground">{formatDate(perusahaan.verified_at)}</p>
-                                        {perusahaan.verified_by && (
-                                            <p className="text-muted-foreground">Oleh: {perusahaan.verified_by}</p>
+                                {perusahaan?.documents && perusahaan.documents.length > 0 ? (
+                                    <div className="space-y-2">
+                                        {perusahaan.documents.map((doc) => {
+                                            const docLabel =
+                                                DOC_TYPE_LABELS[doc.document_type] ||
+                                                (doc.document_type ? doc.document_type.toUpperCase() : 'Dokumen');
+                                            const docNumber =
+                                                doc.document_type === 'npwp' && doc.document_number
+                                                    ? limitNpwpInput(doc.document_number)
+                                                    : doc.document_number;
+
+                                            return (
+                                                <div
+                                                    key={doc.uuid}
+                                                    className="p-2.5 rounded-lg border border-border/70 bg-muted/30 flex items-center justify-between gap-2"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <p className="text-xs font-medium text-foreground truncate">
+                                                            {docLabel}
+                                                        </p>
+                                                        {docNumber && (
+                                                            <p className="text-[11px] text-muted-foreground font-mono truncate">
+                                                                No: {docNumber}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    {doc.file_url && (
+                                                        <a
+                                                            href={doc.file_url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
+                                                            title="Unduh Berkas"
+                                                        >
+                                                            <Download className="size-4" />
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ) : !isVendor && perusahaan?.has_legal_document && perusahaan?.legal_document_url ? (
+                                    <div>
+                                        <a
+                                            href={perusahaan.legal_document_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
+                                        >
+                                            <FileText className="size-4" />
+                                            Unduh Dokumen Legalitas
+                                            <ExternalLink className="size-3" />
+                                        </a>
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-muted-foreground">
+                                        Belum ada berkas legalitas tersimpan.
+                                    </p>
+                                )}
+
+                                {isVendor && categories.length > 0 && (
+                                    <div className="pt-2.5 border-t border-border/60 space-y-1.5 text-xs">
+                                        <span className="text-muted-foreground">Kategori Komoditas:</span>
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                            {categories.map((cat) => (
+                                                <Badge key={cat} variant="secondary" className="text-[11px] font-medium gap-1 px-2 py-0.5">
+                                                    <Tag className="size-3 shrink-0" />
+                                                    {cat}
+                                                </Badge>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Combined Metadata Footer */}
+                                {(perusahaan?.created_at || perusahaan?.verified_at) && (
+                                    <div className="pt-2.5 border-t border-border/60 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                        {perusahaan?.created_at && (
+                                            <div className="space-y-0.5 min-w-0">
+                                                <span className="text-muted-foreground">Terdaftar Sejak:</span>
+                                                <p className="font-medium text-foreground">{formatDate(perusahaan.created_at)}</p>
+                                            </div>
+                                        )}
+                                        {perusahaan?.verified_at && (
+                                            <div className="space-y-0.5 min-w-0">
+                                                <span className="text-muted-foreground">Diverifikasi Pada:</span>
+                                                <p className="font-medium text-foreground">{formatDate(perusahaan.verified_at)}</p>
+                                            </div>
                                         )}
                                     </div>
                                 )}
-
-                                {/* Legal Documents List */}
-                                {perusahaan?.documents && perusahaan.documents.length > 0 ? (
-                                    <div className="pt-2 border-t border-border/60 space-y-3">
-                                        <span className="text-xs text-muted-foreground block">
-                                            {isVendor ? 'Dokumen Legalitas Vendor:' : 'Dokumen Legalitas Perusahaan:'}
-                                        </span>
-                                        <div className="space-y-2">
-                                            {perusahaan.documents.map((doc) => {
-                                                const docStatus = getStatusBadge(doc.verification_status);
-                                                const docLabel = {
-                                                    npwp: 'NPWP Perusahaan',
-                                                    nib: 'NIB Perusahaan',
-                                                    ktp: 'KTP Penanggung Jawab',
-                                                    sppkp: 'SPPKP Perusahaan',
-                                                    akta: 'Akta Pendirian / SK Kemenkumham',
-                                                    siup: 'SIUP',
-                                                }[doc.document_type] || (doc.document_type ? doc.document_type.toUpperCase() : 'Dokumen');
-
-                                                return (
-                                                    <div
-                                                        key={doc.uuid}
-                                                        className="p-2.5 rounded-lg border border-border/70 bg-muted/30 flex items-center justify-between gap-2"
-                                                    >
-                                                        <div className="min-w-0">
-                                                            <p className="text-xs font-medium text-foreground truncate">
-                                                                {docLabel}
-                                                            </p>
-                                                            {doc.document_number && (
-                                                                <p className="text-[11px] text-muted-foreground truncate">
-                                                                    No: {doc.document_number}
-                                                                </p>
-                                                            )}
-                                                            <div className="mt-1">
-                                                                <Badge variant={docStatus.variant} className="text-[10px] px-1.5 py-0.5">
-                                                                    {docStatus.label}
-                                                                </Badge>
-                                                            </div>
-                                                        </div>
-                                                        {doc.file_url && (
-                                                            <a
-                                                                href={doc.file_url}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
-                                                                title="Unduh Berkas"
-                                                            >
-                                                                <Download className="size-4" />
-                                                            </a>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                ) : (
-                                    !isVendor && perusahaan?.has_legal_document && perusahaan?.legal_document_url && (
-                                        <div className="pt-2 border-t border-border/60">
-                                            <span className="text-xs text-muted-foreground block mb-2">Dokumen Legalitas:</span>
-                                            <a
-                                                href={perusahaan.legal_document_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
-                                            >
-                                                <FileText className="size-4" />
-                                                Unduh Dokumen Legalitas
-                                                <ExternalLink className="size-3" />
-                                            </a>
-                                        </div>
-                                    )
-                                )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Additional Info Card */}
-                        <Card className="shadow-xs border border-border/80">
-                            <CardHeader className="py-4 px-5 border-b border-border/60">
-                                <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
-                                    <Calendar className="size-4 text-emerald-600 dark:text-emerald-400" />
-                                    Informasi Sistem
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-5 space-y-3 text-xs">
-                                <div>
-                                    <span className="text-muted-foreground">Tipe Akun:</span>
-                                    <p className="font-semibold text-foreground capitalize">
-                                        {isVendor ? 'Vendor / Rekanan' : 'Tenant (Perusahaan Pembeli)'}
-                                    </p>
-                                </div>
-                                {isVendor && perusahaan?.kategori_komoditas && (
-                                    <div>
-                                        <span className="text-muted-foreground">Kategori Komoditas:</span>
-                                        <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                                            <Tag className="size-3.5 text-muted-foreground" />
-                                            <span className="font-medium text-foreground">
-                                                {perusahaan.kategori_komoditas}
-                                            </span>
-                                        </div>
-                                    </div>
-                                )}
-                                <div>
-                                    <span className="text-muted-foreground">Terdaftar Sejak:</span>
-                                    <p className="font-medium text-foreground">{formatDate(perusahaan?.created_at)}</p>
-                                </div>
                             </CardContent>
                         </Card>
                     </div>
@@ -493,4 +549,3 @@ export default function PerusahaanIndex({ perusahaan }) {
         </DashboardLayout>
     );
 }
-

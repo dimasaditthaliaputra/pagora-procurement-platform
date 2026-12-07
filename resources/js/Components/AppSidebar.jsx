@@ -29,7 +29,6 @@ import { ThemeToggle } from '@/Components/ThemeToggle';
 import { NotificationBell } from '@/Components/NotificationBell';
 import {
     LayoutDashboard,
-    ChartLine,
     Users,
     FileText,
     Settings,
@@ -45,6 +44,7 @@ import {
     X,
     Handshake,
     Receipt,
+    Scale,
 } from 'lucide-react';
 import Logo from '../../assets/logo/logo.webp';
 
@@ -87,40 +87,31 @@ export function AppSidebar({ className, ...props }) {
                         routeName: 'dashboard',
                         active: isDashboardOrAnalitik,
                     },
-                    { title: 'Pengadaan', icon: FileText, href: '/purchase-order', routeName: 'purchase-order', ability: 'purchase_order.view_any' },
-                    { title: 'Pengiriman', icon: Truck, href: '/pengiriman', routeName: 'pengiriman', ability: 'pengiriman.view_any' },
-                    { title: 'Inspeksi QC', icon: ClipboardCheck, href: '/inspeksi-qc', routeName: 'inspeksi-qc', ability: 'penerimaan_barang.view_any' },
-                    { title: 'Verifikasi Tagihan', icon: Receipt, href: '/verifikasi-tagihan', routeName: 'verifikasi-tagihan.index', ability: 'invoice.verify_any' },
                 ],
             },
             {
-                label: 'Master Data',
+                label: 'Pengadaan & Operasional',
                 items: [
-                    { title: 'Komoditas', icon: Boxes, href: '/master/komoditas', routeName: 'master.komoditas.index', ability: 'komoditas.view_any' },
-                    { title: 'Rekanan Vendor', icon: Building2, href: '/master/vendor', routeName: 'master.vendor.index', exact: true, ability: 'vendor.view_any', tenantOnly: true },
+                    { title: 'Purchase Order', icon: FileText, href: '/purchase-order', routeName: 'purchase-order', ability: 'purchase_order.view_any' },
+                    { title: 'Pengiriman', icon: Truck, href: '/pengiriman', routeName: 'pengiriman', ability: 'pengiriman.view_any' },
+                    { title: 'Inspeksi QC', icon: ClipboardCheck, href: '/inspeksi-qc', routeName: 'inspeksi-qc', ability: 'penerimaan_barang.view_any' },
+                    { title: 'Verifikasi Tagihan', icon: Receipt, href: '/verifikasi-tagihan', routeName: 'verifikasi-tagihan', ability: 'invoice.verify_any' },
+                    { title: 'Invoice', icon: Receipt, href: '/invoice', routeName: 'invoice', vendorOnly: true },
+                    { title: 'Log Sengketa', icon: Scale, href: '/log-sengketa', routeName: 'log-sengketa', ability: 'sengketa.view_any' },
                 ],
             },
             {
                 label: 'Manajemen',
                 items: [
-                    { title: 'Mitra Industri', icon: Handshake, href: '/manajemen/mitra-industri', routeName: 'manajemen.mitra-industri.index', ability: 'tenant.view_any' },
-                    { title: 'Profil Perusahaan', icon: Building2, href: '/manajemen/perusahaan', routeName: 'manajemen.perusahaan.index', ability: 'perusahaan.view' },
-                    { title: 'Pengguna', icon: Users, href: '/manajemen/pengguna', routeName: 'manajemen.pengguna.index', ability: 'pengguna.view_any' },
-                    { title: 'Role & Akses', icon: ShieldCheck, href: '/manajemen/role-akses', routeName: 'manajemen.role-akses.index', ability: 'role.view_any' },
+                    { title: 'Mitra Industri', icon: Handshake, href: '/manajemen/mitra-industri', routeName: 'manajemen.mitra-industri', ability: 'tenant.view_any' },
+                    { title: 'Rekanan Vendor', icon: Building2, href: '/master/vendor', routeName: 'master.vendor.index', exact: true, ability: 'vendor.view_any', tenantOnly: true },
+                    { title: 'Calon Mitra', icon: Handshake, href: '/kerja-sama/calon-mitra', routeName: 'kerja-sama.calon-mitra', ability: 'kerja-sama.calon-mitra.view', vendorOnly: true },
+                    { title: 'Komoditas', icon: Boxes, href: '/master/komoditas', routeName: 'master.komoditas', ability: 'komoditas.view_any' },
+                    { title: 'Pengguna', icon: Users, href: '/manajemen/pengguna', routeName: 'manajemen.pengguna', ability: 'pengguna.view_any' },
+                    { title: 'Role & Akses', icon: ShieldCheck, href: '/manajemen/role-akses', routeName: 'manajemen.role-akses', ability: 'role.view_any' },
                     { title: 'Pengaturan', icon: Settings, href: '/pengaturan/profil', routeName: 'pengaturan', ability: 'pengaturan.view_any' },
                 ],
             },
-            ...(isVendor
-                ? [
-                      {
-                          label: 'Vendor',
-                          items: [
-                              { title: 'Invoice', icon: Receipt, href: '/invoice', routeName: 'invoice.index', exact: true },
-                              { title: 'Calon Mitra', icon: Handshake, href: '/kerja-sama/calon-mitra', routeName: 'kerja-sama.calon-mitra.index', ability: 'kerja-sama.calon-mitra.view' },
-                          ],
-                      },
-                  ]
-                : []),
         ];
 
         return groups
@@ -128,6 +119,7 @@ export function AppSidebar({ className, ...props }) {
                 ...group,
                 items: group.items.filter((item) => {
                     if (item.tenantOnly && isSuperadmin) return false;
+                    if (item.vendorOnly && !isVendor) return false;
                     if (item.ability && !permissions[item.ability]) return false;
                     if (query && !item.title.toLowerCase().includes(query)) return false;
                     return true;
@@ -224,7 +216,7 @@ export function AppSidebar({ className, ...props }) {
             </SidebarHeader>
 
             {/* Navigation Content */}
-            <SidebarContent className="px-3 py-3 gap-2 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-2.5 group-data-[collapsible=icon]:gap-1.5">
+            <SidebarContent className="px-3 py-2.5 gap-1.5 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-2.5 group-data-[collapsible=icon]:gap-1.5">
                 {!hasResults ? (
                     <div className="flex flex-col items-center justify-center py-8 px-3 text-center group-data-[collapsible=icon]:hidden">
                         <Search className="size-6 text-zinc-600 mb-2" />
@@ -239,18 +231,18 @@ export function AppSidebar({ className, ...props }) {
                     navGroups.map((group, index) => (
                         <SidebarGroup
                             key={group.label}
-                            className={`${
+                            className={`py-1 ${
                                 index > 0
-                                    ? 'mt-2 group-data-[collapsible=icon]:mx-2.5 group-data-[collapsible=icon]:mt-0 group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-zinc-800/70 group-data-[collapsible=icon]:pt-2'
+                                    ? 'mt-1 group-data-[collapsible=icon]:mx-2.5 group-data-[collapsible=icon]:mt-0 group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-zinc-800/70 group-data-[collapsible=icon]:pt-2'
                                     : ''
                             } group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-0.5`}
                         >
-                            <SidebarGroupLabel className="px-2 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase group-data-[collapsible=icon]:hidden">
+                            <SidebarGroupLabel className="h-6 px-2 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase group-data-[collapsible=icon]:hidden">
                                 {group.label}
                             </SidebarGroupLabel>
 
-                            <SidebarGroupContent className="mt-1 group-data-[collapsible=icon]:mt-0">
-                                <SidebarMenu className="gap-1 group-data-[collapsible=icon]:items-center">
+                            <SidebarGroupContent className="mt-0.5 group-data-[collapsible=icon]:mt-0">
+                                <SidebarMenu className="gap-0.5 group-data-[collapsible=icon]:items-center">
                                     {group.items.map((item) => (
                                         <SidebarItem
                                             key={item.title}

@@ -136,7 +136,7 @@ function ProfilForm({ profil }) {
                             />
                         </Field>
 
-                        <Field id="email" label="Email" hint="Email dipakai untuk login. Hubungi superadmin untuk mengubahnya.">
+                        <Field id="email" label="Email" hint="Email digunakan untuk login dan tidak dapat diubah secara mandiri.">
                             <Input id="email" value={profil.email ?? ''} readOnly disabled className="h-9" />
                         </Field>
 
@@ -239,7 +239,7 @@ function PasswordForm({ punyaPassword }) {
                     </CardDescription>
                 </CardHeader>
 
-                <CardContent className="p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <CardContent className="p-5 grid grid-cols-1 md:grid-cols-3 items-start gap-4">
                     {punyaPassword && (
                         <Field id="password_saat_ini" label="Kata Sandi Saat Ini" required error={errors.password_saat_ini}>
                             <PasswordInput

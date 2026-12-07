@@ -22,7 +22,7 @@ class PerusahaanBuyerSeeder extends Seeder
         PerusahaanBuyer::updateOrCreate(
             ['company_name' => 'PT Pagora Nusantara'],
             [
-                'tax_number' => '01.234.567.8-012.000',
+                'tax_number' => '012345678012000',
                 'phone' => '+6281234567890',
                 'legal_document_path' => null,
                 'address' => 'Jl. Industri Raya No. 1, Surabaya, Jawa Timur',

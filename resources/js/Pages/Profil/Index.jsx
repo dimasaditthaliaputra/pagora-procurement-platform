@@ -22,14 +22,14 @@ import {
 
 const PASSWORD_MIN = 8;
 
-function Field({ id, label, required = false, hint, error, className, children }) {
+function Field({ id, label, required = false, hint, error, showErrorText = true, className, children }) {
     return (
         <div className={cn('grid grid-cols-1 gap-1.5 min-w-0', className)}>
             <Label htmlFor={id} className={cn('text-sm', error && 'text-destructive')}>
                 {label} {required && <span className="text-destructive">*</span>}
             </Label>
             {children}
-            {error ? (
+            {showErrorText && error ? (
                 <p id={`${id}-error`} className="text-xs font-medium text-destructive">{error}</p>
             ) : (
                 hint && <p className="text-xs text-muted-foreground">{hint}</p>
@@ -53,8 +53,21 @@ function ProfilForm({ profil }) {
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        if (!data.name.trim()) {
+        const trimmedName = data.name.trim();
+        if (!trimmedName) {
             setError('name', 'Nama lengkap wajib diisi.');
+            document.getElementById('name')?.focus();
+            notify.validationFailed();
+            return;
+        }
+        if (trimmedName.length < 3) {
+            setError('name', 'Nama lengkap minimal 3 karakter.');
+            document.getElementById('name')?.focus();
+            notify.validationFailed();
+            return;
+        }
+        if (trimmedName.length > 150) {
+            setError('name', 'Nama lengkap maksimal 150 karakter.');
             document.getElementById('name')?.focus();
             notify.validationFailed();
             return;
@@ -80,7 +93,7 @@ function ProfilForm({ profil }) {
                 </CardHeader>
 
                 <CardContent className="p-5 grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <Field id="avatar" label="Foto Profil" error={errors.avatar}>
+                    <Field id="avatar" label="Foto Profil" error={errors.avatar} showErrorText={false}>
                         <FileDropzone
                             value={avatarPreview}
                             onChange={(file) => {
@@ -89,7 +102,7 @@ function ProfilForm({ profil }) {
                                     avatar: file,
                                     hapus_avatar: file === null && Boolean(profil.avatar_url),
                                 }));
-                                if (errors.avatar) clearErrors('avatar');
+                                clearErrors('avatar');
                             }}
                             onError={(message) => {
                                 setError('avatar', message);
@@ -111,6 +124,7 @@ function ProfilForm({ profil }) {
                         <Field id="name" label="Nama Lengkap" required error={errors.name}>
                             <Input
                                 id="name"
+                                maxLength={150}
                                 value={data.name}
                                 onChange={(e) => {
                                     setData('name', e.target.value);
@@ -185,6 +199,9 @@ function PasswordForm({ punyaPassword }) {
         } else if (data.password.length < PASSWORD_MIN) {
             setError('password', `Kata sandi baru minimal ${PASSWORD_MIN} karakter.`);
             failed.push('password');
+        } else if (data.password.length > 128) {
+            setError('password', 'Kata sandi baru maksimal 128 karakter.');
+            failed.push('password');
         }
         if (data.password && data.password !== data.password_confirmation) {
             setError('password_confirmation', 'Konfirmasi kata sandi baru tidak cocok.');
@@ -227,6 +244,7 @@ function PasswordForm({ punyaPassword }) {
                         <Field id="password_saat_ini" label="Kata Sandi Saat Ini" required error={errors.password_saat_ini}>
                             <PasswordInput
                                 id="password_saat_ini"
+                                maxLength={128}
                                 autoComplete="current-password"
                                 value={data.password_saat_ini}
                                 onChange={change('password_saat_ini')}
@@ -239,6 +257,7 @@ function PasswordForm({ punyaPassword }) {
                     <Field id="password" label="Kata Sandi Baru" required error={errors.password}>
                         <PasswordInput
                             id="password"
+                            maxLength={128}
                             autoComplete="new-password"
                             value={data.password}
                             onChange={change('password')}
@@ -250,6 +269,7 @@ function PasswordForm({ punyaPassword }) {
                     <Field id="password_confirmation" label="Konfirmasi Kata Sandi Baru" required error={errors.password_confirmation}>
                         <PasswordInput
                             id="password_confirmation"
+                            maxLength={128}
                             autoComplete="new-password"
                             value={data.password_confirmation}
                             onChange={change('password_confirmation')}

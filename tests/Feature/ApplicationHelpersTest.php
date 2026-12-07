@@ -209,7 +209,7 @@ class ApplicationHelpersTest extends TestCase
             'contact_email' => 'uji@vendor.test',
             'phone' => 'nomor-saya',
             'address' => 'Bekasi',
-            'kategori_komoditas' => 'Lainnya',
+            'kategori_komoditas' => 'Pangan Pokok',
             'otp' => '123456',
         ])->assertSessionHasErrors(['phone' => 'Format nomor telepon tidak valid. Gunakan 8–15 digit angka, contoh: 081234567890.']);
     }

@@ -67,7 +67,7 @@ class KomoditasBankIndonesiaTest extends TestCase
         $this->assertSame('Beras Kualitas Bawah I', $imported['com_1']->name);
         $this->assertSame('Pangan Pokok', $imported['com_1']->category->name);
         $this->assertSame('Bumbu & Rempah', $imported['com_14']->category->name);
-        $this->assertSame('Lainnya', $imported['com_99']->category->name);
+        $this->assertSame('Pangan Pokok', $imported['com_99']->category->name);
         $this->assertSame('kg', $imported['com_11']->unit);
         $this->assertTrue($imported['com_11']->is_active);
     }

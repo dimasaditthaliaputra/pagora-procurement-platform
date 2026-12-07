@@ -15,7 +15,7 @@ class CommodityCategoryRepository implements CommodityCategoryRepositoryInterfac
     ) {}
 
     /**
-     * Get active categories ordered alphabetically A-Z with "Lainnya" always last.
+     * Get active categories ordered alphabetically A-Z.
      *
      * @return Collection<int, CommodityCategory>
      */
@@ -23,7 +23,6 @@ class CommodityCategoryRepository implements CommodityCategoryRepositoryInterfac
     {
         return $this->model->newQuery()
             ->where('is_active', true)
-            ->orderByRaw("CASE WHEN LOWER(TRIM(name)) IN ('lainnya', 'lain-lain', 'other') THEN 1 ELSE 0 END")
             ->orderBy('name')
             ->get(['id', 'uuid', 'name']);
     }

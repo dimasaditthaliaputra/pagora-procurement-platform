@@ -57,7 +57,7 @@ class KomoditasService
         'Gula Pasir' => 'Gula & Pemanis',
     ];
 
-    public const FALLBACK_CATEGORY = 'Lainnya';
+    public const FALLBACK_CATEGORY = 'Pangan Pokok';
 
     private const BI_OPTIONS_CACHE_KEY = 'komoditas:bi-options';
 

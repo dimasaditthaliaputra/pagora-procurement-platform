@@ -29,9 +29,9 @@ class UpdatePasswordRequest extends FormRequest
     {
         return [
             'password_saat_ini' => $this->user()?->password !== null
-                ? ['required', 'string', 'current_password']
+                ? ['required', 'string', 'max:128', 'current_password']
                 : ['exclude'],
-            'password' => ['required', 'string', Password::default(), 'confirmed'],
+            'password' => ['required', 'string', 'max:128', Password::default(), 'confirmed'],
         ];
     }
 
@@ -44,8 +44,10 @@ class UpdatePasswordRequest extends FormRequest
     {
         return [
             'password_saat_ini.required' => 'Kata sandi saat ini wajib diisi.',
+            'password_saat_ini.max' => 'Kata sandi saat ini maksimal 128 karakter.',
             'password_saat_ini.current_password' => 'Kata sandi saat ini tidak sesuai.',
             'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.max' => 'Kata sandi baru maksimal 128 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
             'password.min' => 'Kata sandi baru minimal :min karakter.',
         ];

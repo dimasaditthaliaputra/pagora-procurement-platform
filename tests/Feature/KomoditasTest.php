@@ -326,11 +326,15 @@ class KomoditasTest extends TestCase
         );
     }
 
-    public function test_seeded_category_options_are_sorted_alphabetically_with_lainnya_last(): void
+    public function test_seeded_category_options_are_sorted_alphabetically_without_lainnya(): void
     {
+        CommodityCategory::create(['name' => 'Lainnya', 'is_active' => true]);
+        CommodityCategory::create(['name' => 'Tepung & Olahan', 'is_active' => true]);
+
         $this->seed(CommodityCategorySeeder::class);
 
         $expectedOrder = [
+            'Bahan Minuman',
             'Bumbu & Rempah',
             'Daging & Unggas',
             'Gula & Pemanis',
@@ -338,17 +342,18 @@ class KomoditasTest extends TestCase
             'Kacang-kacangan & Biji-bijian',
             'Minyak & Lemak',
             'Pangan Pokok',
+            'Produk Olahan & Beku',
+            'Saus & Kondimen',
             'Sayuran & Buah',
             'Telur & Produk Susu',
-            'Tepung & Olahan',
-            'Lainnya',
+            'Tepung & Bahan Kue',
         ];
 
         $this->actingAs($this->user)
             ->get('/master/komoditas/create')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('category_options', 11)
+                ->has('category_options', 13)
                 ->where('category_options', fn ($options) => collect($options)->pluck('name')->all() === $expectedOrder)
             );
     }

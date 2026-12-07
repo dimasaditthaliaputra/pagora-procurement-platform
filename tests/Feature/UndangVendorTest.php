@@ -66,7 +66,7 @@ class UndangVendorTest extends TestCase
             ->post('/master/vendor/undang', [
                 'company_name' => 'PT Mitra Sawit Sejahtera',
                 'email' => 'mitra@sawit.co.id',
-                'kategori_komoditas' => 'Minyak & Lemak Nabati',
+                'kategori_komoditas' => 'Minyak & Lemak',
                 'message' => 'Kami mengundang Anda untuk memasok bahan baku CPO.',
             ]);
 
@@ -76,7 +76,7 @@ class UndangVendorTest extends TestCase
         $this->assertDatabaseHas('vendor_invitations', [
             'company_name' => 'PT Mitra Sawit Sejahtera',
             'email' => 'mitra@sawit.co.id',
-            'kategori_komoditas' => 'Minyak & Lemak Nabati',
+            'kategori_komoditas' => 'Minyak & Lemak',
             'message' => 'Kami mengundang Anda untuk memasok bahan baku CPO.',
             'status' => 'pending',
             'invited_by' => $this->superadmin->id,
@@ -97,7 +97,7 @@ class UndangVendorTest extends TestCase
             ->post('/master/vendor/undang', [
                 'company_name' => 'CV Beras Nusantara',
                 'email' => 'kontak@berasnusantara.id',
-                'kategori_komoditas' => 'Beras & Biji-bijian',
+                'kategori_komoditas' => 'Pangan Pokok',
             ]);
 
         $response->assertSessionHasNoErrors();
@@ -201,7 +201,7 @@ class UndangVendorTest extends TestCase
             ->post('/master/vendor/undang', [
                 'company_name' => 'PT Gula Manis',
                 'email' => 'gula@manis.test',
-                'kategori_komoditas' => 'Gula, Pemanis & Rempah',
+                'kategori_komoditas' => 'Gula & Pemanis',
             ]);
 
         $firstToken = UndanganVendor::where('email', 'gula@manis.test')->value('token');
@@ -211,7 +211,7 @@ class UndangVendorTest extends TestCase
             ->post('/master/vendor/undang', [
                 'company_name' => 'PT Gula Manis Nusantara',
                 'email' => 'gula@manis.test',
-                'kategori_komoditas' => 'Gula, Pemanis & Rempah',
+                'kategori_komoditas' => 'Gula & Pemanis',
                 'message' => 'Pesan diperbarui.',
             ]);
 
@@ -229,7 +229,7 @@ class UndangVendorTest extends TestCase
         $invitation = UndanganVendor::create([
             'company_name' => 'PT Jagung Makmur',
             'email' => 'jagung@makmur.test',
-            'kategori_komoditas' => 'Beras & Biji-bijian',
+            'kategori_komoditas' => 'Pangan Pokok',
             'token' => Str::random(40),
             'status' => 'pending',
             'invited_by' => $this->superadmin->id,
@@ -245,7 +245,7 @@ class UndangVendorTest extends TestCase
                 ->where('token', $invitation->token)
                 ->where('company_name', 'PT Jagung Makmur')
                 ->where('contact_email', 'jagung@makmur.test')
-                ->where('kategori_komoditas', 'Beras & Biji-bijian')
+                ->where('kategori_komoditas', 'Pangan Pokok')
                 ->etc()
             )
         );
@@ -281,7 +281,7 @@ class UndangVendorTest extends TestCase
         $invitation = UndanganVendor::create([
             'company_name' => 'PT Tebu Sejahtera',
             'email' => $email,
-            'kategori_komoditas' => 'Gula, Pemanis & Rempah',
+            'kategori_komoditas' => 'Gula & Pemanis',
             'token' => Str::random(40),
             'status' => 'pending',
             'invited_by' => $this->superadmin->id,

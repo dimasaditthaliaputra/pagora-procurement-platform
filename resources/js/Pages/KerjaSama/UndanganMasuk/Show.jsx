@@ -10,7 +10,8 @@ export default function Show({ invitation }) {
     const buyer = invitation.perusahaan_buyer ?? {};
 
     const buyerName =
-        buyer.nama_perusahaan
+        buyer.company_name
+        ?? buyer.nama_perusahaan
         ?? buyer.name
         ?? buyer.nama
         ?? 'Perusahaan Buyer';

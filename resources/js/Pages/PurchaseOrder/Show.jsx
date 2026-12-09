@@ -28,7 +28,7 @@ const ALUR_LABEL = {
     negosiasi: 'Negosiasi',
     disepakati: 'Disepakati',
     dalam_pengiriman: 'Dikirim',
-    diterima_gudang: 'Diterima',
+    diterima_gudang: 'Diterima Lengkap',
     ditagih: 'Ditagih',
     lunas: 'Lunas',
 };

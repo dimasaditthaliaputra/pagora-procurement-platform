@@ -344,6 +344,13 @@ class PembayaranTest extends TestCase
         $this->actingAs($this->qcA)->getJson("/verifikasi-tagihan/{$invoice->uuid}")->assertForbidden();
     }
 
+    public function test_invoice_pages_are_forbidden_for_roles_outside_their_use_case(): void
+    {
+        $this->actingAs($this->purchasingA)->get('/invoice/create')->assertForbidden();
+        $this->actingAs($this->qcA)->get('/invoice/create')->assertForbidden();
+        $this->actingAs($this->vendorUserA)->get('/verifikasi-tagihan')->assertForbidden();
+    }
+
     /**
      * @param  array<string, string>  $overrides
      * @return array<string, string>

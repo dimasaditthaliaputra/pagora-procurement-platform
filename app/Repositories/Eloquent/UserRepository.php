@@ -41,8 +41,8 @@ class UserRepository implements UserRepositoryInterface
     {
         return User::with([
             'role',
-            'perusahaanBuyer:id,uuid,company_name',
-            'vendor:id,uuid,company_name',
+            'perusahaanBuyer:id,uuid,company_name,verification_status,is_active',
+            'vendor:id,uuid,company_name,verification_status,is_active',
         ])->where('uuid', $uuid)->first();
     }
 

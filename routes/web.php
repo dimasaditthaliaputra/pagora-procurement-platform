@@ -30,6 +30,7 @@ use App\Http\Controllers\VerifikasiDokumenController;
 use App\Http\Controllers\VerifikasiTagihanController;
 use App\Http\Controllers\VerifikasiTenantController;
 use App\Models\DokumenLegalitasVendor;
+use App\Models\Invoice;
 use App\Models\Komoditas;
 use App\Models\PenerimaanBarang;
 use App\Models\Pengaturan;
@@ -604,7 +605,9 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
         ->group(function () {
             Route::get('/', 'index')->name('index');
 
-            Route::get('/create', 'create')->name('create');
+            Route::get('/create', 'create')
+                ->middleware('can:create,'.Invoice::class)
+                ->name('create');
 
             Route::get('/preview/{uuid}', 'preview')
                 ->whereUuid('uuid')
@@ -625,6 +628,7 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
     Route::controller(VerifikasiTagihanController::class)
         ->prefix('verifikasi-tagihan')
         ->name('verifikasi-tagihan.')
+        ->middleware('can:verifyAny,'.Invoice::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/{uuid}', 'show')->whereUuid('uuid')->name('show');

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -120,6 +121,34 @@ class VendorBlockingTest extends TestCase
         // Check associated vendor member accounts are also deactivated
         $vendorUser->refresh();
         $this->assertFalse($vendorUser->is_active);
+    }
+
+    public function test_blocking_a_vendor_cuts_the_active_sessions_of_its_users(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $vendor = $this->createVendor();
+        $vendorUser = User::factory()->create([
+            'role_id' => 4,
+            'vendor_id' => $vendor->id,
+            'is_active' => true,
+        ]);
+
+        foreach ([$vendorUser->id, $this->buyer->id] as $userId) {
+            DB::table('sessions')->insert([
+                'id' => Str::random(40),
+                'user_id' => $userId,
+                'payload' => 'x',
+                'last_activity' => now()->timestamp,
+            ]);
+        }
+
+        $this->actingAs($this->manajemen)->post("/master/vendor/{$vendor->uuid}/blokir", [
+            'block_reason' => 'Ditemukan pelanggaran kontrak pada PO-2026-009.',
+        ]);
+
+        $this->assertDatabaseMissing('sessions', ['user_id' => $vendorUser->id]);
+        $this->assertDatabaseHas('sessions', ['user_id' => $this->buyer->id]);
     }
 
     public function test_blocking_requires_valid_reason(): void

@@ -28,7 +28,7 @@ enum StatusPurchaseOrder: string
             self::Disepakati => 'Disepakati',
             self::DalamPengiriman => 'Dalam Pengiriman',
             self::PartiallyReceived => 'Diterima Sebagian',
-            self::DiterimaGudang => 'Diterima Gudang',
+            self::DiterimaGudang => 'Diterima Lengkap',
             self::Ditagih => 'Ditagih',
             self::ReadyToPay => 'Siap Dibayar',
             self::Lunas => 'Lunas',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\VerificationStatus;
+use App\Helpers\LocationHelper;
 use Database\Factories\VendorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -26,6 +27,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'contact_email',
     'phone',
     'address',
+    'city',
+    'province',
+    'postal_code',
     'kategori_komoditas',
     'verification_status',
     'is_active',
@@ -161,6 +165,19 @@ class Vendor extends Model
             'vendor_commodity_categories',
             'vendor_id',
             'commodity_category_id'
+        );
+    }
+
+    /**
+     * Format full structured address (street address, city, province, postal code).
+     */
+    public function fullAddress(): ?string
+    {
+        return LocationHelper::formatFullAddress(
+            $this->address,
+            $this->city,
+            $this->province,
+            $this->postal_code,
         );
     }
 }

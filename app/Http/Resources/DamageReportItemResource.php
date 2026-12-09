@@ -152,14 +152,14 @@ class DamageReportItemResource extends JsonResource
                 'tenant' => $po->relationLoaded('tenant') && $po->tenant !== null ? [
                     'uuid' => $po->tenant->uuid,
                     'company_name' => $po->tenant->company_name,
-                    'address' => $po->tenant->address,
+                    'address' => $po->tenant->fullAddress(),
                 ] : null,
                 'vendor' => $po->relationLoaded('vendor') && $po->vendor !== null ? [
                     'uuid' => $po->vendor->uuid,
                     'company_name' => $po->vendor->company_name,
                     'contact_email' => $po->vendor->contact_email,
                     'phone' => $po->vendor->phone,
-                    'address' => $po->vendor->address,
+                    'address' => $po->vendor->fullAddress(),
                 ] : null,
             ] : null,
             'dispute' => $disputePayload,

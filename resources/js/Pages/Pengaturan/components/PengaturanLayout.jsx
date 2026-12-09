@@ -13,8 +13,6 @@ export function PengaturanLayout({ title, children }) {
     const currentPath = (url || '').split('?')[0];
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
-        { label: 'Manajemen', href: '#' },
         { label: 'Pengaturan', href: '/pengaturan' },
         { label: title, href: '#' },
     ];

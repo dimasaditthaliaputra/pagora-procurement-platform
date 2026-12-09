@@ -13,8 +13,6 @@ export default function KomoditasEdit({
     const item = komoditas?.data ?? komoditas;
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
-        { label: 'Master Data', href: '#' },
         { label: 'Komoditas', href: '/master/komoditas' },
         { label: `Ubah ${item?.name ?? ''}`, href: '#' },
     ];

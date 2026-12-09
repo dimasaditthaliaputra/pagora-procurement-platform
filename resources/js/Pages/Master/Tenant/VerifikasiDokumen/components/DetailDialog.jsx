@@ -21,6 +21,33 @@ import {
 } from 'lucide-react';
 import { VerificationStatusBadge } from '../columns';
 
+const TENANT_DOCUMENT_LABELS = {
+    npwp: 'NPWP Perusahaan',
+    siup: 'SIUP',
+    nib: 'NIB',
+    ktp: 'KTP Penanggung Jawab',
+    ktp_penanggung_jawab: 'KTP Penanggung Jawab',
+    sppkp: 'SPPKP',
+    dokumen_sppkp: 'SPPKP',
+    akta: 'Akta Pendirian',
+    akta_pendirian: 'Akta Pendirian',
+    sk_kemenkumham: 'SK Kemenkumham',
+};
+
+function formatDocumentLabel(type) {
+    if (!type) return 'Dokumen';
+    const normalized = String(type).toLowerCase().trim();
+    if (TENANT_DOCUMENT_LABELS[normalized]) {
+        return TENANT_DOCUMENT_LABELS[normalized];
+    }
+
+    return normalized
+        .split('_')
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+}
+
 export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }) {
     if (!tenant) return null;
 
@@ -91,13 +118,7 @@ export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }
                             <VerificationStatusBadge status={tenant.verification_status} />
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1 border-t">
-                            <div>
-                                <span className="text-muted-foreground">NPWP Perusahaan: </span>
-                                <span className="font-mono font-medium text-foreground">
-                                    {tenant.tax_number || '-'}
-                                </span>
-                            </div>
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs pt-1.5 border-t">
                             <div>
                                 <span className="text-muted-foreground">Telepon Perusahaan: </span>
                                 <span className="font-medium text-foreground">
@@ -105,8 +126,8 @@ export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }
                                 </span>
                             </div>
                             {tenant.created_at && (
-                                <div className="flex items-center gap-1.5 text-muted-foreground sm:col-span-2">
-                                    <Calendar className="size-3.5" />
+                                <div className="flex items-center gap-1.5 text-muted-foreground">
+                                    <Calendar className="size-3.5 shrink-0" />
                                     <span>
                                         Didaftarkan:{' '}
                                         {new Date(tenant.created_at).toLocaleDateString('id-ID', {
@@ -131,9 +152,9 @@ export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }
                     <div className="rounded-lg border p-3.5 space-y-2">
                         <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                             <UserIcon className="size-3.5" />
-                            Data Pemilik / Akun Pendaftar
+                            Data Pemilik &amp; Akun Pendaftar
                         </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs">
                             <div>
                                 <span className="text-muted-foreground">Nama: </span>
                                 <span className="font-medium text-foreground">
@@ -164,16 +185,7 @@ export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }
                         {Array.isArray(tenant.legal_documents) && tenant.legal_documents.length > 0 ? (
                             <div className="space-y-2">
                                 {tenant.legal_documents.map((doc, idx) => {
-                                    const docLabel =
-                                        doc.document_type === 'npwp'
-                                            ? 'NPWP Perusahaan'
-                                            : doc.document_type === 'siup'
-                                                ? 'SIUP'
-                                                : doc.document_type === 'nib'
-                                                    ? 'NIB'
-                                                    : doc.document_type === 'ktp'
-                                                        ? 'KTP Penanggung Jawab'
-                                                        : (doc.document_type || 'Dokumen');
+                                    const docLabel = formatDocumentLabel(doc.document_type);
 
                                     return (
                                         <div
@@ -206,7 +218,7 @@ export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }
                                                         rel="noreferrer"
                                                     >
                                                         <Download className="size-3.5" />
-                                                        Unduh
+                                                        Unduh Berkas
                                                     </a>
                                                 </Button>
                                             )}
@@ -267,43 +279,31 @@ export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }
                     )}
                 </div>
 
-                <DialogFooter className="flex flex-wrap items-center justify-between gap-2 pt-2 sm:justify-between">
-                    <div>
+                {isPending && (
+                    <DialogFooter className="flex items-center justify-end gap-2 pt-2">
                         <Button
-                            type="button"
-                            variant="outline"
+                            variant="destructive"
                             size="sm"
-                            onClick={() => onOpenChange(false)}
+                            className="cursor-pointer"
+                            onClick={() => {
+                                onOpenChange(false);
+                                onReject(tenant);
+                            }}
                         >
-                            Tutup
+                            Tolak
                         </Button>
-                    </div>
-
-                    {isPending && (
-                        <div className="flex items-center gap-2">
-                            <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => {
-                                    onOpenChange(false);
-                                    onReject(tenant);
-                                }}
-                            >
-                                Tolak
-                            </Button>
-                            <Button
-                                size="sm"
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                                onClick={() => {
-                                    onOpenChange(false);
-                                    onApprove(tenant);
-                                }}
-                            >
-                                Setujui
-                            </Button>
-                        </div>
-                    )}
-                </DialogFooter>
+                        <Button
+                            size="sm"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                            onClick={() => {
+                                onOpenChange(false);
+                                onApprove(tenant);
+                            }}
+                        >
+                            Setujui
+                        </Button>
+                    </DialogFooter>
+                )}
             </DialogContent>
         </Dialog>
     );

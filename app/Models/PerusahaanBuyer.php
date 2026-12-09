@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\VerificationStatus;
+use App\Helpers\LocationHelper;
 use Database\Factories\PerusahaanBuyerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -25,6 +26,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property string|null $legal_document_path
  * @property string|null $address
+ * @property string|null $city
+ * @property string|null $province
+ * @property string|null $postal_code
  * @property VerificationStatus $verification_status
  * @property string|null $verification_note
  * @property int|null $verified_by
@@ -42,6 +46,9 @@ use Illuminate\Support\Carbon;
     'phone',
     'legal_document_path',
     'address',
+    'city',
+    'province',
+    'postal_code',
     'verification_status',
     'verification_note',
     'verified_by',
@@ -111,5 +118,18 @@ class PerusahaanBuyer extends Model
     public function legalDocuments(): HasMany
     {
         return $this->hasMany(DokumenLegalitasTenant::class, 'tenant_id');
+    }
+
+    /**
+     * Format full structured address (street address, city, province, postal code).
+     */
+    public function fullAddress(): ?string
+    {
+        return LocationHelper::formatFullAddress(
+            $this->address,
+            $this->city,
+            $this->province,
+            $this->postal_code,
+        );
     }
 }

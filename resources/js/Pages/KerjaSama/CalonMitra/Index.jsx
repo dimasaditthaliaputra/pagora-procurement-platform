@@ -1,65 +1,112 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Head, router } from '@inertiajs/react';
 import { useReactTable, getCoreRowModel } from '@tanstack/react-table';
-import { Building2, FilterX, Handshake, MapPin, Search } from 'lucide-react';
+import {
+    Building2,
+    CheckCircle2,
+    Clock,
+    FilterX,
+    Handshake,
+    Mail,
+    Search,
+} from 'lucide-react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { DataTable } from '@/Components/data-table/data-table';
 import { DataTablePagination } from '@/Components/data-table/data-table-pagination';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/Components/ui/select';
 import { Card, CardContent } from '@/Components/ui/card';
+import { Combobox } from '@/Components/combobox';
+import { cn } from '@/lib/utils';
 import { getColumns } from './columns';
+import { CalonMitraDetailDialog } from './components/CalonMitraDetailDialog';
 
-export default function CalonMitraIndex({ tenants, filters = {} }) {
-    const data = tenants?.data ?? [];
-    const meta = tenants?.meta ?? {
-        current_page: tenants?.current_page ?? 1,
-        last_page: tenants?.last_page ?? 1,
-        per_page: tenants?.per_page ?? 12,
-        total: tenants?.total ?? data.length,
-        from: tenants?.from ?? 1,
-        to: tenants?.to ?? data.length,
+function extractPaginationMeta(resource, rows) {
+    if (resource?.meta) {
+        return {
+            current_page: resource.meta.current_page ?? 1,
+            last_page: resource.meta.last_page ?? 1,
+            per_page: resource.meta.per_page ?? 10,
+            total: resource.meta.total ?? rows.length,
+            from: resource.meta.from ?? (rows.length > 0 ? 1 : 0),
+            to: resource.meta.to ?? rows.length,
+        };
+    }
+
+    return {
+        current_page: resource?.current_page ?? 1,
+        last_page: resource?.last_page ?? 1,
+        per_page: resource?.per_page ?? 10,
+        total: resource?.total ?? rows.length,
+        from: resource?.from ?? (rows.length > 0 ? 1 : 0),
+        to: resource?.to ?? rows.length,
     };
+}
+
+export default function CalonMitraIndex({
+    tenants,
+    partner_stats = {},
+    province_options = [],
+    filters = {},
+}) {
+    const data = tenants?.data ?? [];
+    const meta = extractPaginationMeta(tenants, data);
+    const locationOptions = useMemo(
+        () => [
+            { value: 'all', label: 'Semua Lokasi' },
+            ...province_options.map((province) => ({ value: province, label: province })),
+        ],
+        [province_options]
+    );
 
     const [search, setSearch] = useState(filters.search ?? '');
-    const [lokasi, setLokasi] = useState(filters.lokasi ?? '');
+    const [lokasi, setLokasi] = useState(filters.lokasi || 'all');
+    const [partnershipStatus, setPartnershipStatus] = useState(filters.partnership_status ?? 'all');
     const [loading, setLoading] = useState(false);
+
+    const [selectedBuyer, setSelectedBuyer] = useState(null);
+    const [detailDialogOpen, setDetailDialogOpen] = useState(false);
 
     const isFirstRender = useRef(true);
 
-    // Sync state when server-driven filter props change
     useEffect(() => {
         setSearch(filters.search ?? '');
-        setLokasi(filters.lokasi ?? '');
-    }, [filters.search, filters.lokasi]);
+        setLokasi(filters.lokasi || 'all');
+        setPartnershipStatus(filters.partnership_status ?? 'all');
+    }, [filters.search, filters.lokasi, filters.partnership_status]);
 
-    const applyFilters = (newFilters = {}) => {
-        const merged = {
+    const applyFilters = (overrides = {}) => {
+        const nextParams = {
             search: search.trim() || undefined,
-            lokasi: lokasi.trim() || undefined,
+            lokasi: lokasi !== 'all' ? lokasi : undefined,
+            partnership_status: partnershipStatus !== 'all' ? partnershipStatus : undefined,
             per_page: meta.per_page,
             page: 1,
-            ...newFilters,
+            ...overrides,
         };
 
-        const cleanParams = {};
-        Object.entries(merged).forEach(([key, val]) => {
-            if (val !== undefined && val !== '') {
-                cleanParams[key] = val;
+        Object.keys(nextParams).forEach((key) => {
+            if (nextParams[key] === undefined || nextParams[key] === '') {
+                delete nextParams[key];
             }
         });
 
-        router.get('/kerja-sama/calon-mitra', cleanParams, {
+        router.get('/kerja-sama/calon-mitra', nextParams, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
-            only: ['tenants', 'filters'],
             onStart: () => setLoading(true),
             onFinish: () => setLoading(false),
         });
     };
 
-    // Debounce search
     useEffect(() => {
         if (isFirstRender.current) {
             isFirstRender.current = false;
@@ -68,191 +115,300 @@ export default function CalonMitraIndex({ tenants, filters = {} }) {
 
         const timer = setTimeout(() => {
             if (search !== (filters.search ?? '')) {
-                applyFilters({ search: search.trim() || undefined, lokasi: lokasi.trim() || undefined });
+                applyFilters({ search: search.trim() || undefined });
             }
-        }, 400);
+        }, 350);
 
         return () => clearTimeout(timer);
     }, [search]);
 
-    // Debounce lokasi
-    useEffect(() => {
-        if (lokasi === (filters.lokasi ?? '')) return;
-
-        const timer = setTimeout(() => {
-            applyFilters({ search: search.trim() || undefined, lokasi: lokasi.trim() || undefined });
-        }, 400);
-
-        return () => clearTimeout(timer);
-    }, [lokasi]);
+    const handleStatShortcut = (nextStatus) => {
+        const resolved =
+            nextStatus === 'all' || partnershipStatus === nextStatus ? 'all' : nextStatus;
+        setPartnershipStatus(resolved);
+        applyFilters({
+            partnership_status: resolved !== 'all' ? resolved : undefined,
+            page: 1,
+        });
+    };
 
     const handleResetFilters = () => {
         setSearch('');
-        setLokasi('');
+        setLokasi('all');
+        setPartnershipStatus('all');
         router.get('/kerja-sama/calon-mitra', {}, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
-            only: ['tenants', 'filters'],
             onStart: () => setLoading(true),
             onFinish: () => setLoading(false),
         });
     };
 
-    const handlePageChange = (page) => {
-        router.get(
-            '/kerja-sama/calon-mitra',
-            {
-                search: search.trim() || undefined,
-                lokasi: lokasi.trim() || undefined,
-                per_page: meta.per_page,
-                page,
-            },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-                only: ['tenants', 'filters'],
-                onStart: () => setLoading(true),
-                onFinish: () => setLoading(false),
-            }
-        );
-    };
-
-    const handlePerPageChange = (per_page) => {
-        router.get(
-            '/kerja-sama/calon-mitra',
-            {
-                search: search.trim() || undefined,
-                lokasi: lokasi.trim() || undefined,
-                per_page,
-                page: 1,
-            },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-                only: ['tenants', 'filters'],
-                onStart: () => setLoading(true),
-                onFinish: () => setLoading(false),
-            }
-        );
-    };
-
-    const columns = getColumns();
+    const columns = useMemo(
+        () =>
+            getColumns({
+                onViewDetail: (buyer) => {
+                    setSelectedBuyer(buyer);
+                    setDetailDialogOpen(true);
+                },
+            }),
+        []
+    );
 
     const table = useReactTable({
         data,
         columns,
         getCoreRowModel: getCoreRowModel(),
         manualPagination: true,
-        manualSorting: true,
         pageCount: meta.last_page,
         getRowId: (row) => row.uuid,
-        state: {
-            pagination: {
-                pageIndex: meta.current_page - 1,
-                pageSize: meta.per_page,
-            },
-        },
     });
 
-    const hasActiveFilters = (filters.search ?? '') !== '' || (filters.lokasi ?? '') !== '';
+    const hasActiveFilters =
+        Boolean(search) || lokasi !== 'all' || partnershipStatus !== 'all';
 
     return (
-        <DashboardLayout>
-            <Head title="Calon Mitra" />
+        <DashboardLayout
+            breadcrumbs={[
+                { label: 'Calon Mitra', href: '/kerja-sama/calon-mitra' },
+            ]}
+        >
+            <Head title="Daftar Calon Mitra - PAGORA" />
 
-            <div className="space-y-6">
+            <div className="flex flex-col gap-5 min-w-0 w-full">
                 {/* Page Header */}
-                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <Handshake className="size-6 text-emerald-600 dark:text-emerald-400" />
-                            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                                Daftar Calon Mitra
-                            </h1>
-                        </div>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Temukan perusahaan yang belum menjadi mitra kerja sama Anda.
-                        </p>
-                    </div>
+                <div className="flex flex-col gap-1 min-w-0">
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                        <Handshake className="size-6 text-primary shrink-0" />
+                        <span>Daftar Calon Mitra</span>
+                    </h1>
+                    <p className="text-sm text-muted-foreground">
+                        Jelajahi perusahaan pembeli aktif terverifikasi, tanggapi undangan masuk, dan kelola kemitraan pengadaan.
+                    </p>
                 </div>
 
-                {/* Stats Card */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <Card className="border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30">
-                        <CardContent className="flex items-center gap-4 p-4">
-                            <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/50">
-                                <Building2 className="size-5 text-emerald-600 dark:text-emerald-400" />
+                {/* 4 Compact Clickable Stat Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <Card
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleStatShortcut('all')}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleStatShortcut('all');
+                            }
+                        }}
+                        className={cn(
+                            'shadow-2xs cursor-pointer transition-colors hover:border-primary/40',
+                            partnershipStatus === 'all' && 'border-primary/60 bg-primary/[0.03]'
+                        )}
+                    >
+                        <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-xs font-medium text-muted-foreground truncate">
+                                    Total Perusahaan
+                                </p>
+                                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5 tabular-nums">
+                                    {partner_stats.total ?? 0}
+                                </p>
                             </div>
-                            <div>
-                                <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                                    Total Calon Mitra
+                            <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                                <Building2 className="size-4" />
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleStatShortcut('agreed')}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleStatShortcut('agreed');
+                            }
+                        }}
+                        className={cn(
+                            'shadow-2xs cursor-pointer transition-colors hover:border-emerald-500/40',
+                            partnershipStatus === 'agreed' && 'border-emerald-500/60 bg-emerald-500/[0.04]'
+                        )}
+                    >
+                        <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-xs font-medium text-muted-foreground truncate">
+                                    Kemitraan Aktif
                                 </p>
-                                <p className="text-2xl font-bold text-emerald-800 dark:text-emerald-200">
-                                    {meta.total ?? 0}
+                                <p className="text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
+                                    {partner_stats.agreed ?? 0}
                                 </p>
+                            </div>
+                            <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                                <CheckCircle2 className="size-4" />
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleStatShortcut('incoming_invitation')}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleStatShortcut('incoming_invitation');
+                            }
+                        }}
+                        className={cn(
+                            'shadow-2xs cursor-pointer transition-colors hover:border-sky-500/40',
+                            partnershipStatus === 'incoming_invitation' && 'border-sky-500/60 bg-sky-500/[0.04]'
+                        )}
+                    >
+                        <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-xs font-medium text-muted-foreground truncate">
+                                    Undangan Masuk
+                                </p>
+                                <p className="text-xl font-bold tracking-tight text-sky-600 dark:text-sky-400 mt-0.5 tabular-nums">
+                                    {partner_stats.incoming_invitation ?? 0}
+                                </p>
+                            </div>
+                            <div className="flex size-9 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 shrink-0">
+                                <Mail className="size-4" />
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleStatShortcut('outgoing_pending')}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleStatShortcut('outgoing_pending');
+                            }
+                        }}
+                        className={cn(
+                            'shadow-2xs cursor-pointer transition-colors hover:border-amber-500/40',
+                            partnershipStatus === 'outgoing_pending' && 'border-amber-500/60 bg-amber-500/[0.04]'
+                        )}
+                    >
+                        <CardContent className="px-4 py-3 flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-xs font-medium text-muted-foreground truncate">
+                                    Pengajuan Menunggu
+                                </p>
+                                <p className="text-xl font-bold tracking-tight text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">
+                                    {partner_stats.outgoing_pending ?? 0}
+                                </p>
+                            </div>
+                            <div className="flex size-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
+                                <Clock className="size-4" />
                             </div>
                         </CardContent>
                     </Card>
                 </div>
 
-                {/* Filters */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-                        <Input
-                            placeholder="Cari nama perusahaan..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            className="pl-9"
-                        />
-                    </div>
+                {/* Responsive Filter Toolbar (w-full) */}
+                <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                    <div className="grid w-full grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                        <div className="relative w-full min-w-0 sm:col-span-12 lg:col-span-5">
+                            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
+                            <Input
+                                type="text"
+                                placeholder="Cari nama perusahaan atau email..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                className="pl-9 h-9 w-full"
+                            />
+                        </div>
 
-                    <div className="relative sm:w-56">
-                        <MapPin className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-                        <Input
-                            placeholder="Filter lokasi / kota..."
-                            value={lokasi}
-                            onChange={(e) => setLokasi(e.target.value)}
-                            className="pl-9"
-                        />
+                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-4">
+                            <Combobox
+                                options={locationOptions}
+                                value={lokasi}
+                                onChange={(val) => {
+                                    const nextLokasi = val || 'all';
+                                    setLokasi(nextLokasi);
+                                    applyFilters({
+                                        lokasi: nextLokasi !== 'all' ? nextLokasi : undefined,
+                                        page: 1,
+                                    });
+                                }}
+                                placeholder="Semua Lokasi"
+                                searchPlaceholder="Cari nama provinsi..."
+                                emptyMessage="Provinsi tidak ditemukan."
+                            />
+                        </div>
+
+                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
+                            <Select
+                                value={partnershipStatus}
+                                onValueChange={(val) => {
+                                    setPartnershipStatus(val);
+                                    applyFilters({
+                                        partnership_status: val !== 'all' ? val : undefined,
+                                        page: 1,
+                                    });
+                                }}
+                            >
+                                <SelectTrigger className="h-9 w-full">
+                                    <SelectValue placeholder="Semua Status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Semua Status</SelectItem>
+                                    <SelectItem value="agreed">Kemitraan Aktif</SelectItem>
+                                    <SelectItem value="incoming_invitation">Undangan Masuk</SelectItem>
+                                    <SelectItem value="outgoing_pending">Pengajuan Menunggu</SelectItem>
+                                    <SelectItem value="none">Belum Bermitra</SelectItem>
+                                    <SelectItem value="terminated">Ditolak atau Berakhir</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
 
                     {hasActiveFilters && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={handleResetFilters}
-                            className="shrink-0"
-                        >
-                            <FilterX className="mr-1.5 size-4" />
-                            Reset Filter
-                        </Button>
+                        <div className="flex justify-end">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={handleResetFilters}
+                                className="h-8 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                            >
+                                <FilterX className="size-4" />
+                                Reset Filter
+                            </Button>
+                        </div>
                     )}
                 </div>
 
                 {/* DataTable */}
-                <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+                <div className="space-y-4 min-w-0">
                     <DataTable
                         table={table}
                         loading={loading}
                         emptyMessage={
                             hasActiveFilters
-                                ? 'Tidak ada calon mitra yang sesuai dengan filter.'
-                                : 'Semua perusahaan yang tersedia sudah menjadi mitra Anda.'
+                                ? 'Tidak ada perusahaan yang sesuai dengan filter.'
+                                : 'Belum ada perusahaan pembeli aktif terverifikasi.'
                         }
                     />
-                    <div className="border-t px-4 py-3">
-                        <DataTablePagination
-                            meta={meta}
-                            onPageChange={handlePageChange}
-                            onPerPageChange={handlePerPageChange}
-                        />
-                    </div>
+                    <DataTablePagination
+                        meta={meta}
+                        onPageChange={(page) => applyFilters({ page })}
+                        onPerPageChange={(perPage) => applyFilters({ per_page: perPage, page: 1 })}
+                    />
                 </div>
             </div>
+
+            {/* Modal Tinjau Perusahaan Pembeli */}
+            <CalonMitraDetailDialog
+                buyer={selectedBuyer}
+                open={detailDialogOpen}
+                onOpenChange={setDetailDialogOpen}
+            />
         </DashboardLayout>
     );
 }

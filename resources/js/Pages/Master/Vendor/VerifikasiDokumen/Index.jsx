@@ -160,8 +160,6 @@ export default function VerifikasiDokumenIndex({
     });
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
-        { label: 'Master Data' },
         { label: 'Data Vendor', href: '/master/vendor/verifikasi-dokumen' },
         { label: 'Verifikasi Dokumen' },
     ];

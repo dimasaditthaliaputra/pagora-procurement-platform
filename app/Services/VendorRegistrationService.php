@@ -37,15 +37,19 @@ class VendorRegistrationService
      * @var list<string>
      */
     public const KATEGORI_OPTIONS = [
-        'Agroindustri & Pangan',
-        'Beras & Biji-bijian',
-        'Minyak & Lemak Nabati',
-        'Gula, Pemanis & Rempah',
-        'Daging, Unggas & Perikanan',
-        'Kimia Industri & Polimer',
-        'Logam, Baja & Fabrikasi',
-        'Tekstil & Kemasan',
-        'Lainnya',
+        'Bahan Minuman',
+        'Bumbu & Rempah',
+        'Daging & Unggas',
+        'Gula & Pemanis',
+        'Ikan & Hasil Laut',
+        'Kacang-kacangan & Biji-bijian',
+        'Minyak & Lemak',
+        'Pangan Pokok',
+        'Produk Olahan & Beku',
+        'Saus & Kondimen',
+        'Sayuran & Buah',
+        'Telur & Produk Susu',
+        'Tepung & Bahan Kue',
     ];
 
     public function __construct(
@@ -65,19 +69,14 @@ class VendorRegistrationService
      */
     public function getActiveCommodityCategories(): array
     {
-        $categories = CommodityCategory::query()
+        return CommodityCategory::query()
             ->where('is_active', true)
             ->orderBy('name')
             ->get(['uuid', 'name'])
             ->map(fn (CommodityCategory $category): array => [
                 'uuid' => $category->uuid,
                 'name' => $category->name,
-            ]);
-
-        $others = $categories->filter(fn (array $cat): bool => in_array(strtolower(trim($cat['name'])), ['lainnya', 'lain-lain', 'other'], true));
-        $regular = $categories->reject(fn (array $cat): bool => in_array(strtolower(trim($cat['name'])), ['lainnya', 'lain-lain', 'other'], true));
-
-        return $regular->concat($others)
+            ])
             ->values()
             ->all();
     }
@@ -263,6 +262,9 @@ class VendorRegistrationService
                     'contact_email' => strtolower(trim((string) $data['contact_email'])),
                     'phone' => (string) $data['phone'],
                     'address' => trim((string) $data['address']),
+                    'city' => filled($data['city'] ?? null) ? trim((string) $data['city']) : null,
+                    'province' => filled($data['province'] ?? null) ? trim((string) $data['province']) : null,
+                    'postal_code' => filled($data['postal_code'] ?? null) ? trim((string) $data['postal_code']) : null,
                     'kategori_komoditas' => $categories->pluck('name')->implode(', '),
                     'verification_status' => VerificationStatus::Pending,
                     'is_active' => true,
@@ -279,7 +281,7 @@ class VendorRegistrationService
                     'password' => Hash::make($accountPassword),
                     'role_id' => (int) $vendorRole->getKey(),
                     'vendor_id' => (int) $vendor->getKey(),
-                    'is_active' => true,
+                    'is_active' => false,
                 ];
 
                 if ($isGoogleRegistration) {

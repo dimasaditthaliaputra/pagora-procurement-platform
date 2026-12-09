@@ -1,10 +1,9 @@
 import * as React from 'react';
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/Components/ui/button';
 import {
     Command,
-    CommandEmpty,
     CommandGroup,
     CommandInput,
     CommandItem,
@@ -17,6 +16,7 @@ import {
 } from '@/Components/ui/popover';
 
 export function Combobox({
+    id,
     options = [],
     value,
     onChange,
@@ -29,6 +29,8 @@ export function Combobox({
     className,
 }) {
     const [open, setOpen] = React.useState(false);
+    const [searchQuery, setSearchQuery] = React.useState('');
+    const listRef = React.useRef(null);
 
     // Normalize options if passed as array of strings
     const normalizedOptions = React.useMemo(() => {
@@ -37,12 +39,38 @@ export function Combobox({
         );
     }, [options]);
 
+    // Filter explicitly while preserving original option order when search is cleared
+    const filteredOptions = React.useMemo(() => {
+        const trimmed = searchQuery.trim().toLowerCase();
+        if (!trimmed) {
+            return normalizedOptions;
+        }
+
+        return normalizedOptions.filter((o) =>
+            o.label.toLowerCase().includes(trimmed)
+        );
+    }, [normalizedOptions, searchQuery]);
+
     const selected = normalizedOptions.find((o) => o.value === value);
 
+    const handleOpenChange = (nextOpen) => {
+        setOpen(nextOpen);
+        if (!nextOpen) {
+            setSearchQuery('');
+        }
+    };
+
+    React.useEffect(() => {
+        if (open && listRef.current) {
+            listRef.current.scrollTop = 0;
+        }
+    }, [open, searchQuery]);
+
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={handleOpenChange}>
             <PopoverTrigger asChild>
                 <Button
+                    id={id}
                     type="button"
                     variant="outline"
                     role="combobox"
@@ -57,7 +85,7 @@ export function Combobox({
                     )}
                 >
                     <span className="truncate">{selected?.label ?? placeholder}</span>
-                    <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                    <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -67,32 +95,43 @@ export function Combobox({
                 avoidCollisions={false}
                 sideOffset={4}
             >
-                <Command>
+                <Command shouldFilter={false}>
                     {searchable && (
-                        <CommandInput placeholder={searchPlaceholder} className="h-9" />
+                        <CommandInput
+                            placeholder={searchPlaceholder}
+                            value={searchQuery}
+                            onValueChange={setSearchQuery}
+                            className="h-9"
+                        />
                     )}
-                    <CommandList>
-                        <CommandEmpty>{emptyMessage}</CommandEmpty>
-                        <CommandGroup>
-                            {normalizedOptions.map((o) => (
-                                <CommandItem
-                                    key={o.value}
-                                    value={o.label}
-                                    onSelect={() => {
-                                        onChange(o.value === value ? '' : o.value);
-                                        setOpen(false);
-                                    }}
-                                >
-                                    <Check
-                                        className={cn(
-                                            'mr-2 size-4',
-                                            value === o.value ? 'opacity-100' : 'opacity-0'
-                                        )}
-                                    />
-                                    {o.label}
-                                </CommandItem>
-                            ))}
-                        </CommandGroup>
+                    <CommandList ref={listRef}>
+                        {filteredOptions.length === 0 ? (
+                            <div className="py-6 text-center text-sm text-muted-foreground">
+                                {emptyMessage}
+                            </div>
+                        ) : (
+                            <CommandGroup>
+                                {filteredOptions.map((o) => (
+                                    <CommandItem
+                                        key={o.value}
+                                        value={o.label}
+                                        onSelect={() => {
+                                            onChange(o.value === value ? '' : o.value);
+                                            setSearchQuery('');
+                                            setOpen(false);
+                                        }}
+                                    >
+                                        <Check
+                                            className={cn(
+                                                'mr-2 size-4 shrink-0',
+                                                value === o.value ? 'opacity-100' : 'opacity-0'
+                                            )}
+                                        />
+                                        <span className="truncate">{o.label}</span>
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        )}
                     </CommandList>
                 </Command>
             </PopoverContent>

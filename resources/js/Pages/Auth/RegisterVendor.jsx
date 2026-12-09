@@ -18,12 +18,13 @@ import { useDropzone } from 'react-dropzone';
 import { describeRejection, formatBytes, uploadingLabel } from '@/lib/file';
 import { useUploadFeedback } from '@/hooks/use-upload-feedback';
 import { FileDropzone } from '@/Components/file-dropzone';
+import { Combobox } from '@/Components/combobox';
 import { LoadingButton } from '@/Components/loading-button';
 import { FlashHandler } from '@/Components/flash-handler';
 import { OtpField, OTP_LENGTH } from '@/Components/otp-field';
 import { useCountdown } from '@/hooks/use-countdown';
 import { notify } from '@/lib/notify';
-import { cn } from '@/lib/utils';
+import { cn, sortCategoriesWithLainnyaLast } from '@/lib/utils';
 import {
     CheckCircle2,
     ArrowLeft,
@@ -39,6 +40,7 @@ import {
     isEmail,
     isNpwp,
     isPhoneNumber,
+    isPostalCode,
     normalizePhoneNumber,
     limitNpwpInput,
     limitNibInput,
@@ -47,6 +49,7 @@ import {
     limitAktaInput,
     limitSkKemenkumhamInput,
     limitPhoneInput,
+    limitPostalCodeInput,
 } from '@/lib/validators';
 
 const BUSINESS_ENTITIES = [
@@ -76,6 +79,7 @@ const PDF_ACCEPT = { 'application/pdf': ['.pdf'] };
 
 export default function RegisterVendor({
     commodity_categories = [],
+    province_options = [],
     status,
     invitation = null,
     invitation_error = null,
@@ -119,21 +123,10 @@ export default function RegisterVendor({
         : [];
     const initialEmail = google_user?.email ?? (invitation?.contact_email ?? '');
 
-    const sortedCommodityCategories = useMemo(() => {
-        if (!Array.isArray(commodity_categories)) {
-            return [];
-        }
-        const regular = [];
-        const others = [];
-        for (const cat of commodity_categories) {
-            if (/^(lainnya|lain-lain|other)$/i.test(cat.name?.trim() ?? '')) {
-                others.push(cat);
-            } else {
-                regular.push(cat);
-            }
-        }
-        return [...regular, ...others];
-    }, [commodity_categories]);
+    const sortedCommodityCategories = useMemo(
+        () => (Array.isArray(commodity_categories) ? sortCategoriesWithLainnyaLast(commodity_categories) : []),
+        [commodity_categories]
+    );
 
     const form = useForm({
         name: google_user?.name ?? '',
@@ -146,6 +139,9 @@ export default function RegisterVendor({
         contact_email: initialEmail,
         phone: '',
         address: '',
+        city: '',
+        province: '',
+        postal_code: '',
         otp: isGoogle ? '000000' : '',
         commodity_category_uuids: initialCategoryUuids,
         dokumen_npwp: null,
@@ -548,6 +544,9 @@ export default function RegisterVendor({
             'contact_email',
             'phone',
             'address',
+            'city',
+            'province',
+            'postal_code',
             'commodity_category_uuids',
             'pkp_status',
             'is_pkp'
@@ -586,7 +585,34 @@ export default function RegisterVendor({
 
         const alamatTrimmed = data.address.trim();
         if (!alamatTrimmed) {
-            setError('address', 'Alamat lengkap perusahaan wajib diisi.');
+            setError('address', 'Alamat jalan perusahaan wajib diisi.');
+            hasError = true;
+        } else if (alamatTrimmed.length < 5) {
+            setError('address', 'Alamat jalan perusahaan minimal 5 karakter.');
+            hasError = true;
+        }
+
+        const cityTrimmed = (data.city || '').trim();
+        if (!cityTrimmed) {
+            setError('city', 'Kota atau kabupaten wajib diisi.');
+            hasError = true;
+        } else if (cityTrimmed.length < 2) {
+            setError('city', 'Kota atau kabupaten minimal 2 karakter.');
+            hasError = true;
+        }
+
+        const provinceTrimmed = (data.province || '').trim();
+        if (!provinceTrimmed) {
+            setError('province', 'Provinsi wajib dipilih.');
+            hasError = true;
+        }
+
+        const postalTrimmed = (data.postal_code || '').trim();
+        if (!postalTrimmed) {
+            setError('postal_code', 'Kode pos wajib diisi.');
+            hasError = true;
+        } else if (!isPostalCode(postalTrimmed)) {
+            setError('postal_code', 'Kode pos harus terdiri dari 5 digit angka.');
             hasError = true;
         }
 
@@ -916,6 +942,9 @@ export default function RegisterVendor({
                     errs.contact_email ||
                     errs.phone ||
                     errs.address ||
+                    errs.city ||
+                    errs.province ||
+                    errs.postal_code ||
                     errs.commodity_category_uuids ||
                     errs.pkp_status ||
                     errs.is_pkp
@@ -971,6 +1000,9 @@ export default function RegisterVendor({
             errors.contact_email ||
             errors.phone ||
             errors.address ||
+            errors.city ||
+            errors.province ||
+            errors.postal_code ||
             errors.commodity_category_uuids ||
             errors.pkp_status ||
             errors.is_pkp
@@ -1500,27 +1532,26 @@ export default function RegisterVendor({
                                         </div>
                                     </div>
 
-                                    {/* Alamat Lengkap */}
+                                    {/* Alamat Jalan */}
                                     <div className="space-y-1.5">
                                         <Label
                                             htmlFor="address"
                                             className={cn('text-sm font-medium', errors.address && 'text-destructive')}
                                         >
-                                            Alamat Lengkap Perusahaan <span className="text-destructive">*</span>
+                                            Alamat Jalan <span className="text-destructive">*</span>
                                         </Label>
                                         <Textarea
                                             id="address"
                                             rows={2}
-                                            maxLength={1000}
-                                            placeholder="Contoh: Jl. Industri Raya No. 45, Kawasan MM2100, Cikarang Barat, Bekasi"
+                                            placeholder="Contoh: Jl. Industri Raya No. 45, Cikarang Barat"
                                             value={data.address}
                                             onChange={(e) => {
                                                 setData('address', e.target.value.slice(0, 1000));
-                                                clearErrors('address');
+                                                if (errors.address) clearErrors('address');
                                             }}
                                             aria-invalid={!!errors.address}
                                             className={cn(
-                                                'w-full resize-none min-h-[72px]',
+                                                'w-full resize-none min-h-[68px]',
                                                 errors.address && 'border-destructive focus-visible:ring-destructive'
                                             )}
                                         />
@@ -1530,6 +1561,106 @@ export default function RegisterVendor({
                                                 <span>{errors.address}</span>
                                             </p>
                                         )}
+                                    </div>
+
+                                    {/* Kota atau Kabupaten, Provinsi, Kode Pos */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+                                        <div className="space-y-1.5 sm:col-span-5 min-w-0">
+                                            <Label
+                                                htmlFor="city"
+                                                className={cn('text-sm font-medium', errors.city && 'text-destructive')}
+                                            >
+                                                Kota atau Kabupaten <span className="text-destructive">*</span>
+                                            </Label>
+                                            <Input
+                                                id="city"
+                                                type="text"
+                                                placeholder="Contoh: Kabupaten Bekasi"
+                                                value={data.city}
+                                                onChange={(e) => {
+                                                    setData('city', e.target.value.slice(0, 100));
+                                                    if (errors.city) clearErrors('city');
+                                                }}
+                                                aria-invalid={!!errors.city}
+                                                className={cn(
+                                                    'h-10 w-full',
+                                                    errors.city && 'border-destructive focus-visible:ring-destructive'
+                                                )}
+                                            />
+                                            {errors.city && (
+                                                <p className="text-xs font-medium text-destructive flex items-center gap-1.5">
+                                                    <AlertCircle className="size-3.5 shrink-0" />
+                                                    <span>{errors.city}</span>
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-1.5 sm:col-span-4 min-w-0">
+                                            <Label
+                                                htmlFor="province"
+                                                className={cn('text-sm font-medium', errors.province && 'text-destructive')}
+                                            >
+                                                Provinsi <span className="text-destructive">*</span>
+                                            </Label>
+                                            <Combobox
+                                                id="province"
+                                                options={province_options}
+                                                value={data.province}
+                                                onChange={(val) => {
+                                                    setData('province', val);
+                                                    if (errors.province) clearErrors('province');
+                                                }}
+                                                placeholder="Pilih provinsi"
+                                                searchPlaceholder="Cari nama provinsi..."
+                                                emptyMessage="Provinsi tidak ditemukan."
+                                                error={errors.province}
+                                                disabled={processing}
+                                                className="h-10"
+                                            />
+                                            {errors.province && (
+                                                <p className="text-xs font-medium text-destructive flex items-center gap-1.5">
+                                                    <AlertCircle className="size-3.5 shrink-0" />
+                                                    <span>{errors.province}</span>
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-1.5 sm:col-span-3 min-w-0">
+                                            <Label
+                                                htmlFor="postal_code"
+                                                className={cn('text-sm font-medium', errors.postal_code && 'text-destructive')}
+                                            >
+                                                Kode Pos <span className="text-destructive">*</span>
+                                            </Label>
+                                            <Input
+                                                id="postal_code"
+                                                type="text"
+                                                inputMode="numeric"
+                                                placeholder="17530"
+                                                value={data.postal_code}
+                                                onPaste={(e) => {
+                                                    e.preventDefault();
+                                                    const val = limitPostalCodeInput(e.clipboardData.getData('text'));
+                                                    setData('postal_code', val);
+                                                    if (errors.postal_code) clearErrors('postal_code');
+                                                }}
+                                                onChange={(e) => {
+                                                    setData('postal_code', limitPostalCodeInput(e.target.value));
+                                                    if (errors.postal_code) clearErrors('postal_code');
+                                                }}
+                                                aria-invalid={!!errors.postal_code}
+                                                className={cn(
+                                                    'h-10 w-full',
+                                                    errors.postal_code && 'border-destructive focus-visible:ring-destructive'
+                                                )}
+                                            />
+                                            {errors.postal_code && (
+                                                <p className="text-xs font-medium text-destructive flex items-center gap-1.5">
+                                                    <AlertCircle className="size-3.5 shrink-0" />
+                                                    <span>{errors.postal_code}</span>
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
 
                                     {/* Pilihan Bentuk Badan Usaha (Tepat di atas Kategori Komoditas) */}

@@ -20,6 +20,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -91,19 +92,6 @@ class AuthService
             ];
         }
 
-        if (! $user->is_active && $user->email_verified_at !== null) {
-            $this->limiter->increment($request);
-
-            return [
-                'success' => false,
-                'code' => 403,
-                'message' => 'Akun dinonaktifkan.',
-                'errors' => [
-                    'email' => 'Akun Anda dinonaktifkan. Silakan hubungi administrator.',
-                ],
-            ];
-        }
-
         $password = (string) $request->input('password');
         if (! Hash::check($password, $user->password ?? '')) {
             $this->limiter->increment($request);
@@ -122,6 +110,19 @@ class AuthService
             $this->limiter->increment($request);
 
             return $companyBlock;
+        }
+
+        if (! $user->is_active && $user->email_verified_at !== null) {
+            $this->limiter->increment($request);
+
+            return [
+                'success' => false,
+                'code' => 403,
+                'message' => 'Akun dinonaktifkan.',
+                'errors' => [
+                    'email' => 'Akun Anda dinonaktifkan. Silakan hubungi administrator.',
+                ],
+            ];
         }
 
         $remember = $request->boolean('remember');
@@ -417,6 +418,15 @@ class AuthService
         $alamat = $request->filled('alamat')
             ? trim((string) $request->input('alamat'))
             : ($request->filled('address') ? trim((string) $request->input('address')) : null);
+        $kota = $request->filled('kota')
+            ? trim((string) $request->input('kota'))
+            : ($request->filled('city') ? trim((string) $request->input('city')) : null);
+        $provinsi = $request->filled('provinsi')
+            ? trim((string) $request->input('provinsi'))
+            : ($request->filled('province') ? trim((string) $request->input('province')) : null);
+        $kodePos = $request->filled('kode_pos')
+            ? trim((string) $request->input('kode_pos'))
+            : ($request->filled('postal_code') ? trim((string) $request->input('postal_code')) : null);
 
         app(RegistrationSecurityGuardService::class)->validatePreRegistration(
             entityType: 'tenant',
@@ -526,6 +536,9 @@ class AuthService
             $nomorNpwp,
             $telepon,
             $alamat,
+            $kota,
+            $provinsi,
+            $kodePos,
             $primaryDocumentPath,
             $storedDocuments
         ): User {
@@ -540,6 +553,9 @@ class AuthService
                     $nomorNpwp,
                     $telepon,
                     $alamat,
+                    $kota,
+                    $provinsi,
+                    $kodePos,
                     $primaryDocumentPath,
                     $storedDocuments
                 ): User {
@@ -549,6 +565,9 @@ class AuthService
                         'phone' => $telepon,
                         'legal_document_path' => $primaryDocumentPath,
                         'address' => $alamat,
+                        'city' => $kota,
+                        'province' => $provinsi,
+                        'postal_code' => $kodePos,
                         'verification_status' => VerificationStatus::Pending,
                         'is_active' => true,
                     ]);
@@ -579,7 +598,7 @@ class AuthService
                         'avatar' => $avatar ?: null,
                         'role_id' => $roleId,
                         'tenant_id' => (int) $perusahaan->getKey(),
-                        'is_active' => true,
+                        'is_active' => false,
                         'email_verified_at' => now(),
                     ]);
                 });
@@ -721,6 +740,10 @@ class AuthService
 
         // 3. Jika user sudah ada (Login):
         if ($user) {
+            if ($companyBlock = $this->checkCompanyVerificationAndStatus($user, 'google')) {
+                return $companyBlock;
+            }
+
             if ($user->email_verified_at === null) {
                 $user->email_verified_at = now();
                 $user->is_active = true;
@@ -736,10 +759,6 @@ class AuthService
                         'google' => 'Akun Anda dinonaktifkan. Silakan hubungi administrator.',
                     ],
                 ];
-            }
-
-            if ($companyBlock = $this->checkCompanyVerificationAndStatus($user, 'google')) {
-                return $companyBlock;
             }
 
             Auth::login($user, true);
@@ -792,9 +811,23 @@ class AuthService
      */
     public function logout(Request $request): array
     {
-        Auth::guard('web')->logout();
+        $guard = Auth::guard('web');
+        $user = $guard->user();
+        $recallerName = method_exists($guard, 'getRecallerName') ? $guard->getRecallerName() : null;
+
+        if ($user instanceof User && $user->getRememberToken() !== null) {
+            $user->setRememberToken(null);
+            $user->save();
+        }
+
+        $guard->logout();
+        $request->session()->flush();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        if (is_string($recallerName) && $recallerName !== '') {
+            Cookie::queue(Cookie::forget($recallerName));
+        }
 
         return [
             'success' => true,
@@ -816,7 +849,7 @@ class AuthService
             if ($tenant && $tenant->verification_status !== VerificationStatus::Approved) {
                 $message = $tenant->verification_status === VerificationStatus::Rejected
                     ? 'Pendaftaran perusahaan Anda ditolak oleh administrator.'
-                    : 'Akun perusahaan Anda sedang menunggu verifikasi oleh administrator.';
+                    : 'Pendaftaran perusahaan Anda masih dalam proses peninjauan oleh administrator.';
 
                 return [
                     'success' => false,
@@ -845,8 +878,8 @@ class AuthService
 
             if ($vendor && $vendor->verification_status !== VerificationStatus::Approved) {
                 $message = $vendor->verification_status === VerificationStatus::Rejected
-                    ? 'Pendaftaran vendor Anda ditolak oleh administrator.'
-                    : 'Akun vendor Anda sedang menunggu verifikasi oleh administrator.';
+                    ? 'Pendaftaran perusahaan vendor Anda ditolak oleh administrator.'
+                    : 'Pendaftaran perusahaan vendor Anda masih dalam proses peninjauan oleh administrator.';
 
                 return [
                     'success' => false,
@@ -864,7 +897,7 @@ class AuthService
                     'code' => 403,
                     'message' => 'Akun ditangguhkan.',
                     'errors' => [
-                        $errorField => 'Akun vendor Anda telah ditangguhkan secara global.',
+                        $errorField => 'Akun vendor Anda telah diblokir atau ditangguhkan secara global.',
                     ],
                 ];
             }

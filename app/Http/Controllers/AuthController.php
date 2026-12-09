@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Helpers\LocationHelper;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
@@ -198,6 +199,7 @@ class AuthController extends Controller
             'google_user' => session('google_user'),
             'status' => session('status'),
             'acceptance' => $pengaturanService->termsAcceptance(),
+            'province_options' => LocationHelper::getOfficialProvinces(),
         ]);
     }
 
@@ -373,10 +375,16 @@ class AuthController extends Controller
     /**
      * Log out the authenticated user.
      */
-    public function logout(Request $request): JsonResponse|RedirectResponse
+    public function logout(Request $request): JsonResponse|RedirectResponse|SymfonyResponse
     {
         try {
             $result = $this->authService->logout($request);
+
+            if ($request->header('X-Inertia')) {
+                Inertia::clearHistory();
+
+                return Inertia::location(route('login'));
+            }
 
             return ResponseHelper::success(
                 $result['message'],

@@ -1356,10 +1356,10 @@ class SuperadminDashboardTest extends TestCase
                 ->where('owner_dashboard.summary.invoices.total_invoiced_amount', 11500000)
                 ->where('owner_dashboard.summary.invoices.matched_amount', 4000000)
                 // Monthly trend:
-                // Month 3 (2 months ago): 2 POs (2M + 3M = 5M)
+                // Month 3 (2 months ago): 2 POs (Draft + Negosiasi = 0 agreed value)
                 ->where('owner_dashboard.monthly_trend.3.month_key', $m3Key)
                 ->where('owner_dashboard.monthly_trend.3.purchase_orders_count', 2)
-                ->where('owner_dashboard.monthly_trend.3.po_value', 5000000)
+                ->where('owner_dashboard.monthly_trend.3.po_value', 0)
                 ->where('owner_dashboard.monthly_trend.3.invoices_count', 0)
                 ->where('owner_dashboard.monthly_trend.3.qc_inspections_count', 0)
                 // Month 4 (1 month ago): 2 POs (5M + 4M = 9M), 1 invoice, 1 QC inspection
@@ -1368,10 +1368,10 @@ class SuperadminDashboardTest extends TestCase
                 ->where('owner_dashboard.monthly_trend.4.po_value', 9000000)
                 ->where('owner_dashboard.monthly_trend.4.invoices_count', 1)
                 ->where('owner_dashboard.monthly_trend.4.qc_inspections_count', 1)
-                // Month 5 (current month): 5 POs (6M + 7M + 8M + 1.5M + 1M = 23.5M), 2 invoices, 0 QC
+                // Month 5 (current month): 5 POs (6M + 7M + 8M = 21M agreed value; Sengketa + Dibatalkan excluded), 2 invoices, 0 QC
                 ->where('owner_dashboard.monthly_trend.5.month_key', $m5Key)
                 ->where('owner_dashboard.monthly_trend.5.purchase_orders_count', 5)
-                ->where('owner_dashboard.monthly_trend.5.po_value', 23500000)
+                ->where('owner_dashboard.monthly_trend.5.po_value', 21000000)
                 ->where('owner_dashboard.monthly_trend.5.invoices_count', 2)
                 ->where('owner_dashboard.monthly_trend.5.qc_inspections_count', 0)
             );

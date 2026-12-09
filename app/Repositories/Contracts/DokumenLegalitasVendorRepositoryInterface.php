@@ -18,6 +18,20 @@ interface DokumenLegalitasVendorRepositoryInterface
     public function paginateVendors(array $filters, int $perPage = 10): LengthAwarePaginator;
 
     /**
+     * Get all vendors (with or without uploaded legal documents) for the unified Mitra Industri table.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginateAllVendorsForMitra(array $filters, int $perPage = 10): LengthAwarePaginator;
+
+    /**
+     * Get aggregate vendor counts grouped by verification and active status.
+     *
+     * @return array{total: int, approved: int, pending: int, rejected: int, blocked: int}
+     */
+    public function getUnifiedStatusCounts(): array;
+
+    /**
      * Get every legal document of a vendor.
      *
      * @return Collection<int, DokumenLegalitasVendor>

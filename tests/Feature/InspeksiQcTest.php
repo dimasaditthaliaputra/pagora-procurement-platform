@@ -17,6 +17,7 @@ use App\Models\Notification;
 use App\Models\PenerimaanBarang;
 use App\Models\PenerimaanBarangItem;
 use App\Models\Pengiriman;
+use App\Models\Permission;
 use App\Models\PerusahaanBuyer;
 use App\Models\PoItem;
 use App\Models\PurchaseOrder;
@@ -296,7 +297,7 @@ class InspeksiQcTest extends TestCase
     {
         [$po, , $itemA, $itemB] = $this->createInTransitOrderWithTwoItems();
 
-        $this->actingAs($this->ownerA)->post('/inspeksi-qc', [
+        $payload = [
             'purchase_order_uuid' => $po->uuid,
             'matched_plate_number' => 'L 8821 PG',
             'items' => [
@@ -311,7 +312,17 @@ class InspeksiQcTest extends TestCase
                     'received_quantity' => 300,
                 ],
             ],
-        ])->assertRedirect();
+        ];
+
+        // By default Owner does not have penerimaan_barang.create enabled
+        $this->actingAs($this->ownerA)->post('/inspeksi-qc', $payload)->assertForbidden();
+
+        // When explicitly enabled via Role & Hak Akses, Owner can perform QC inspection
+        $ownerRole = Role::where('name', RoleName::Owner->value)->firstOrFail();
+        $qcCreatePermissionId = Permission::where('name', 'penerimaan_barang.create')->value('id');
+        $ownerRole->permissions()->syncWithoutDetaching([$qcCreatePermissionId]);
+
+        $this->actingAs($this->ownerA->fresh())->post('/inspeksi-qc', $payload)->assertRedirect();
 
         $this->assertSame(StatusPurchaseOrder::DiterimaGudang, $po->fresh()->status);
     }

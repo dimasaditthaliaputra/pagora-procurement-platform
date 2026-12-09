@@ -60,8 +60,8 @@ class PegawaiController extends Controller
             'is_superadmin' => $isSuperadmin,
             'current_perusahaan' => $isSuperadmin ? null : $this->service->getCurrentPerusahaanPayload($authUser),
             'perusahaan_filter_options' => $isSuperadmin ? $this->service->getPerusahaanFilterOptions() : [],
-            'tenant_options' => $isSuperadmin ? $this->service->getPerusahaanBuyerOptions() : [],
-            'vendor_options' => $isSuperadmin ? $this->service->getVendorOptions() : [],
+            'tenant_options' => [],
+            'vendor_options' => [],
             'default_password' => PegawaiService::DEFAULT_PASSWORD,
             'can' => [
                 'create' => $authUser->can('create', User::class),
@@ -142,6 +142,33 @@ class PegawaiController extends Controller
             return ResponseHelper::validationError($e->errors());
         } catch (Throwable $e) {
             return ResponseHelper::serverError('Gagal memperbarui data akun pengguna.', $e);
+        }
+    }
+
+    /**
+     * Toggle active status for the specified user account.
+     */
+    public function toggleStatus(Request $request, string $uuid): JsonResponse|RedirectResponse
+    {
+        /** @var User $authUser */
+        $authUser = $request->user()->loadMissing('role');
+
+        try {
+            $pegawai = $this->service->toggleStatus($uuid, $authUser);
+
+            return ResponseHelper::success(
+                $pegawai->is_active ? 'Akun pengguna berhasil diaktifkan.' : 'Akun pengguna berhasil dinonaktifkan.',
+                new PegawaiResource($pegawai),
+                route('manajemen.pengguna.index')
+            );
+        } catch (AuthorizationException $e) {
+            return ResponseHelper::forbidden($e->getMessage());
+        } catch (ModelNotFoundException) {
+            return ResponseHelper::notFound('Akun pengguna tidak ditemukan.');
+        } catch (ValidationException $e) {
+            return ResponseHelper::validationError($e->errors());
+        } catch (Throwable $e) {
+            return ResponseHelper::serverError('Gagal mengubah status akun pengguna.', $e);
         }
     }
 

@@ -30,12 +30,20 @@ class KomoditasService
     public const SHRINKAGE_TOLERANCE_PATTERN = '/^(?:100(?:\.0{1,2})?|\d{1,2}(?:\.\d{1,2})?)$/';
 
     public const SATUAN_OPTIONS = [
+        // Satuan Berat
         'kg',
-        'ton',
-        'sak',
-        'karung',
-        'liter',
         'gram',
+        'mg',
+        'ons',
+        'kuintal',
+        'ton',
+        // Satuan Volume
+        'liter',
+        'ml',
+        'galon',
+        'jerigen',
+        // Satuan Kemasan
+        'sak',
     ];
 
     /**
@@ -48,7 +56,7 @@ class KomoditasService
         'Beras' => 'Pangan Pokok',
         'Daging Ayam' => 'Daging & Unggas',
         'Daging Sapi' => 'Daging & Unggas',
-        'Telur Ayam' => 'Daging & Unggas',
+        'Telur Ayam' => 'Telur & Produk Susu',
         'Bawang Merah' => 'Bumbu & Rempah',
         'Bawang Putih' => 'Bumbu & Rempah',
         'Cabai Merah' => 'Bumbu & Rempah',
@@ -57,7 +65,7 @@ class KomoditasService
         'Gula Pasir' => 'Gula & Pemanis',
     ];
 
-    public const FALLBACK_CATEGORY = 'Lainnya';
+    public const FALLBACK_CATEGORY = 'Pangan Pokok';
 
     private const BI_OPTIONS_CACHE_KEY = 'komoditas:bi-options';
 

@@ -152,7 +152,7 @@
         </tr>
         <tr>
             <td class="label">Alamat</td>
-            <td>: {{ $invoice->vendor->address ?? '-' }}</td>
+            <td>: {{ $invoice->vendor?->fullAddress() ?? '-' }}</td>
         </tr>
     </table>
 

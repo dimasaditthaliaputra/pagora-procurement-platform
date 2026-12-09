@@ -36,7 +36,7 @@ const Toaster = ({
           <Loader2Icon className="size-4 animate-spin" />
         ),
         close: (
-          <XIcon className="size-3.5" />
+          <XIcon className="size-4" />
         ),
       }}
       style={
@@ -47,7 +47,7 @@ const Toaster = ({
           "--border-radius": "var(--radius)",
           "--toast-close-button-start": "unset",
           "--toast-close-button-end": "0",
-          "--toast-close-button-transform": "translate(35%, -35%)",
+          "--toast-close-button-transform": "translate(30%, -30%)",
         }
       }
       toastOptions={{
@@ -55,7 +55,7 @@ const Toaster = ({
         closeButtonAriaLabel: "Tutup notifikasi",
         classNames: {
           toast: "cn-toast",
-          closeButton: "!border !border-border !bg-background !text-muted-foreground hover:!text-foreground hover:!bg-muted !transition-colors !cursor-pointer shadow-xs",
+          closeButton: "!h-7 !w-7 !border !border-border/80 !bg-background !text-foreground/80 hover:!text-foreground hover:!bg-muted !transition-colors !cursor-pointer !shadow-sm",
         },
       }}
       {...props}

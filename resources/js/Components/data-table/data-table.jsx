@@ -14,12 +14,16 @@ export function DataTable({ table, loading = false, emptyMessage = 'Belum ada da
 
     return (
         <div className="rounded-md border bg-card">
-            <Table>
+            <Table className="table-auto">
                 <TableHeader>
                     {table.getHeaderGroups().map((headerGroup) => (
                         <TableRow key={headerGroup.id}>
                             {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id} colSpan={header.colSpan}>
+                                <TableHead
+                                    key={header.id}
+                                    colSpan={header.colSpan}
+                                    className={header.column.columnDef.meta?.headClassName}
+                                >
                                     {header.isPlaceholder
                                         ? null
                                         : flexRender(
@@ -49,7 +53,10 @@ export function DataTable({ table, loading = false, emptyMessage = 'Belum ada da
                                 data-state={row.getIsSelected() && 'selected'}
                             >
                                 {row.getVisibleCells().map((cell) => (
-                                    <TableCell key={cell.id}>
+                                    <TableCell
+                                        key={cell.id}
+                                        className={cell.column.columnDef.meta?.cellClassName}
+                                    >
                                         {flexRender(
                                             cell.column.columnDef.cell,
                                             cell.getContext()

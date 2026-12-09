@@ -22,7 +22,7 @@ const SECTION_SPACING = 'pt-20 desk:pt-32';
 
 export default function Home() {
     const { auth, aplikasi } = usePage().props;
-    const isAuthenticated = Boolean(auth?.user);
+    const isAuthenticated = Boolean(auth?.user && (auth.user.uuid || auth.user.email));
     const appName = aplikasi?.nama || 'PAGORA';
     const logoUrl = aplikasi?.logo_url || BundledLogo;
 

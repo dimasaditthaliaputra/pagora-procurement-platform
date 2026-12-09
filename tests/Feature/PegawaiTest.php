@@ -127,13 +127,27 @@ class PegawaiTest extends TestCase
     {
         Notification::fake();
 
+        $company = PerusahaanBuyer::create([
+            'company_name' => 'PT Uji Pegawai Baru',
+            'tax_number' => '77.777.777.7-777.000',
+            'address' => 'Jakarta',
+            'tipe_paket' => 'enterprise',
+            'is_active' => true,
+        ]);
+
+        $owner = User::factory()->create([
+            'role_id' => 6,
+            'tenant_id' => $company->id,
+            'email' => 'owner.create@perusahaan.com',
+        ]);
+
         $payload = [
             'name' => 'Andi Wijaya',
             'email' => 'andi.wijaya@perusahaan.com',
             'role' => 'purchasing',
         ];
 
-        $response = $this->actingAs($this->admin)->post('/manajemen/pengguna', $payload);
+        $response = $this->actingAs($owner)->post('/manajemen/pengguna', $payload);
 
         $response->assertRedirect('/manajemen/pengguna');
         $response->assertSessionHas('success');
@@ -219,10 +233,25 @@ class PegawaiTest extends TestCase
 
     public function test_can_update_employee_credentials_and_password(): void
     {
+        $company = PerusahaanBuyer::create([
+            'company_name' => 'PT Uji Ubah Pegawai',
+            'tax_number' => '88.888.888.8-888.000',
+            'address' => 'Bandung',
+            'tipe_paket' => 'enterprise',
+            'is_active' => true,
+        ]);
+
+        $owner = User::factory()->create([
+            'role_id' => 6,
+            'tenant_id' => $company->id,
+            'email' => 'owner.update@perusahaan.com',
+        ]);
+
         $pegawai = User::factory()->create([
             'name' => 'Bambang Staff',
             'email' => 'bambang@perusahaan.com',
             'role_id' => 2, // purchasing
+            'tenant_id' => $company->id,
             'vendor_id' => null,
             'is_active' => true,
         ]);
@@ -235,7 +264,7 @@ class PegawaiTest extends TestCase
             'is_active' => false,
         ];
 
-        $response = $this->actingAs($this->admin)->put("/manajemen/pengguna/{$pegawai->uuid}", $updatePayload);
+        $response = $this->actingAs($owner)->put("/manajemen/pengguna/{$pegawai->uuid}", $updatePayload);
 
         $response->assertRedirect('/manajemen/pengguna');
         $response->assertSessionHas('success');
@@ -309,9 +338,9 @@ class PegawaiTest extends TestCase
         /** @var PegawaiService $service */
         $service = app(PegawaiService::class);
 
-        // 1. Superadmin has all roles
+        // 1. Superadmin can only assign superadmin role
         $superadminOptions = collect($service->getRoleOptionsForUser($superadmin))->pluck('value')->all();
-        $this->assertEquals(['superadmin', 'owner', 'manajemen', 'purchasing', 'qc_gudang', 'vendor'], $superadminOptions);
+        $this->assertEquals(['superadmin'], $superadminOptions);
 
         // 2. Owner has manajemen, purchasing, qc_gudang
         $ownerOptions = collect($service->getRoleOptionsForUser($owner))->pluck('value')->all();
@@ -321,24 +350,33 @@ class PegawaiTest extends TestCase
         $this->assertSame([], $service->getRoleOptionsForUser($manajemen));
     }
 
-    public function test_superadmin_can_create_any_role(): void
+    public function test_superadmin_can_only_create_superadmin_role(): void
     {
         Notification::fake();
 
-        $rolesToTest = ['owner', 'manajemen', 'purchasing', 'qc_gudang', 'superadmin', 'vendor'];
+        $response = $this->actingAs($this->admin)->post('/manajemen/pengguna', [
+            'name' => 'User superadmin',
+            'email' => 'user.superadmin.0@perusahaan.com',
+            'role' => 'superadmin',
+        ]);
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect('/manajemen/pengguna');
 
-        foreach ($rolesToTest as $index => $role) {
-            $payload = [
+        $this->assertDatabaseHas('users', [
+            'email' => 'user.superadmin.0@perusahaan.com',
+        ]);
+
+        $disallowedRoles = ['owner', 'manajemen', 'purchasing', 'qc_gudang', 'vendor'];
+
+        foreach ($disallowedRoles as $index => $role) {
+            $response = $this->actingAs($this->admin)->post('/manajemen/pengguna', [
                 'name' => "User {$role}",
                 'email' => "user.{$role}.{$index}@perusahaan.com",
                 'role' => $role,
-            ];
+            ]);
+            $response->assertSessionHasErrors('role');
 
-            $response = $this->actingAs($this->admin)->post('/manajemen/pengguna', $payload);
-            $response->assertSessionHasNoErrors();
-            $response->assertRedirect('/manajemen/pengguna');
-
-            $this->assertDatabaseHas('users', [
+            $this->assertDatabaseMissing('users', [
                 'email' => "user.{$role}.{$index}@perusahaan.com",
             ]);
         }
@@ -589,10 +627,8 @@ class PegawaiTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_vendor_company_only_sees_and_manages_own_vendor_users(): void
+    public function test_vendor_cannot_access_manajemen_pengguna(): void
     {
-        Notification::fake();
-
         $vendor1 = Vendor::create([
             'slug' => 'vendor-satu',
             'company_name' => 'CV Vendor Satu',
@@ -627,32 +663,13 @@ class PegawaiTest extends TestCase
             'email' => 'admin@vendor2.test',
         ]);
 
-        $this->actingAs($userV1)
-            ->get('/manajemen/pengguna')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->has('pegawai.data', 1)
-                ->where('pegawai.data.0.uuid', $userV1->uuid)
-            );
-
-        $this->actingAs($userV1)
-            ->post('/manajemen/pengguna', [
-                'name' => 'Rekan Vendor Satu',
-                'email' => 'staff@vendor1.test',
-                'role' => 'vendor',
-                'vendor_uuid' => $vendor2->uuid,
-            ])
-            ->assertRedirect('/manajemen/pengguna');
-
-        $this->assertDatabaseHas('users', [
+        $this->actingAs($userV1)->get('/manajemen/pengguna')->assertForbidden();
+        $this->actingAs($userV1)->post('/manajemen/pengguna', [
+            'name' => 'Rekan Vendor Satu',
             'email' => 'staff@vendor1.test',
-            'vendor_id' => $vendor1->id,
-            'tenant_id' => null,
-        ]);
-
-        $this->actingAs($userV1)
-            ->deleteJson("/manajemen/pengguna/{$userV2->uuid}")
-            ->assertForbidden();
+            'role' => 'vendor',
+        ])->assertForbidden();
+        $this->actingAs($userV1)->deleteJson("/manajemen/pengguna/{$userV2->uuid}")->assertForbidden();
     }
 
     public function test_superadmin_can_filter_and_manage_users_across_all_companies(): void
@@ -678,7 +695,7 @@ class PegawaiTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Superadmin creates a Buyer Company Owner assigned to Company A via UUID
+        // Superadmin cannot create Buyer Tenant or Vendor accounts directly
         $this->actingAs($this->admin)
             ->post('/manajemen/pengguna', [
                 'name' => 'Owner Super Buyer A',
@@ -686,15 +703,8 @@ class PegawaiTest extends TestCase
                 'role' => 'owner',
                 'tenant_uuid' => $companyA->uuid,
             ])
-            ->assertRedirect('/manajemen/pengguna');
+            ->assertSessionHasErrors('role');
 
-        $this->assertDatabaseHas('users', [
-            'email' => 'owner@superbuyera.test',
-            'tenant_id' => $companyA->id,
-            'vendor_id' => null,
-        ]);
-
-        // Superadmin creates a Vendor account assigned to Vendor A via UUID
         $this->actingAs($this->admin)
             ->post('/manajemen/pengguna', [
                 'name' => 'PIC Super Vendor A',
@@ -702,12 +712,24 @@ class PegawaiTest extends TestCase
                 'role' => 'vendor',
                 'vendor_uuid' => $vendorA->uuid,
             ])
-            ->assertRedirect('/manajemen/pengguna');
+            ->assertSessionHasErrors('role');
 
-        $this->assertDatabaseHas('users', [
+        $ownerUser = User::factory()->create([
+            'name' => 'Owner Super Buyer A',
+            'email' => 'owner@superbuyera.test',
+            'role_id' => 6,
+            'tenant_id' => $companyA->id,
+            'vendor_id' => null,
+            'is_active' => true,
+        ]);
+
+        User::factory()->create([
+            'name' => 'PIC Super Vendor A',
             'email' => 'pic@supervendora.test',
-            'vendor_id' => $vendorA->id,
+            'role_id' => 4,
             'tenant_id' => null,
+            'vendor_id' => $vendorA->id,
+            'is_active' => true,
         ]);
 
         // Filter: All companies (superadmin + owner + vendor = 3)
@@ -748,6 +770,23 @@ class PegawaiTest extends TestCase
                 ->has('pegawai.data', 1)
                 ->where('pegawai.data.0.uuid', $this->admin->uuid)
             );
+
+        // Superadmin can toggle status of another user, but cannot deactivate themselves
+        $this->actingAs($this->admin)
+            ->patch("/manajemen/pengguna/{$ownerUser->uuid}/toggle-status")
+            ->assertRedirect();
+        $this->assertDatabaseHas('users', [
+            'id' => $ownerUser->id,
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->patch("/manajemen/pengguna/{$this->admin->uuid}/toggle-status")
+            ->assertSessionHasErrors('is_active');
+        $this->assertDatabaseHas('users', [
+            'id' => $this->admin->id,
+            'is_active' => true,
+        ]);
     }
 
     public function test_staff_roles_purchasing_and_qc_cannot_access_manajemen_pengguna(): void
@@ -780,13 +819,27 @@ class PegawaiTest extends TestCase
     {
         Notification::fake();
 
-        $this->actingAs($this->admin)->post('/manajemen/pengguna', [
+        $company = PerusahaanBuyer::create([
+            'company_name' => 'PT Uji Password',
+            'tax_number' => '66.666.666.6-666.000',
+            'address' => 'Surabaya',
+            'tipe_paket' => 'enterprise',
+            'is_active' => true,
+        ]);
+
+        $owner = User::factory()->create([
+            'role_id' => 6,
+            'tenant_id' => $company->id,
+            'email' => 'owner.password@test.com',
+        ]);
+
+        $this->actingAs($owner)->post('/manajemen/pengguna', [
             'name' => 'Pegawai Satu',
             'email' => 'satu@perusahaan.com',
             'role' => 'purchasing',
         ])->assertRedirect();
 
-        $this->actingAs($this->admin)->post('/manajemen/pengguna', [
+        $this->actingAs($owner)->post('/manajemen/pengguna', [
             'name' => 'Pegawai Dua',
             'email' => 'dua@perusahaan.com',
             'role' => 'qc_gudang',
@@ -861,7 +914,7 @@ class PegawaiTest extends TestCase
         $notification = new AkunPegawaiDibuatNotification(
             $newUser,
             'Pgr-AbCdEf-1234',
-            'Purchasing / Finance',
+            'Purchasing',
             $company->company_name
         );
         $mail = $notification->toMail($newUser);
@@ -870,7 +923,7 @@ class PegawaiTest extends TestCase
         $renderedHtml = (string) $mail->render();
         $this->assertStringContainsString('PT Nusantara Sejahtera', $renderedHtml);
         $this->assertStringContainsString('Pgr-AbCdEf-1234', $renderedHtml);
-        $this->assertStringContainsString('Purchasing / Finance', $renderedHtml);
+        $this->assertStringContainsString('Purchasing', $renderedHtml);
         $this->assertStringContainsString('staf.baru@nusantara.test', $renderedHtml);
     }
 }

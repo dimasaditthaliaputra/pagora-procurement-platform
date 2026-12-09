@@ -29,12 +29,12 @@ class DokumenLegalitasVendorSeeder extends Seeder
         $superadmin = User::where('email', 'superadmin@pagora.test')->firstOrFail();
 
         $dokumen = [
-            ['vendor' => 'kontak@mitra-agro.test',  'jenis' => 'npwp', 'nomor' => '02.111.222.3-456.000', 'status' => 'approved', 'file' => 'vendor/dokumen/vendor1-npwp.pdf'],
-            ['vendor' => 'kontak@mitra-agro.test',  'jenis' => 'siup', 'nomor' => 'SIUP/001/2024',          'status' => 'approved', 'file' => 'vendor/dokumen/vendor1-siup.pdf'],
-            ['vendor' => 'info@sumber-pangan.test', 'jenis' => 'npwp', 'nomor' => '03.333.444.5-789.000', 'status' => 'approved', 'file' => 'vendor/dokumen/vendor2-npwp.pdf'],
-            ['vendor' => 'info@sumber-pangan.test', 'jenis' => 'siup', 'nomor' => 'SIUP/002/2024',          'status' => 'approved', 'file' => 'vendor/dokumen/vendor2-siup.pdf'],
-            ['vendor' => 'berkah@tani.test',        'jenis' => 'npwp', 'nomor' => '04.555.666.7-012.000', 'status' => 'pending',  'file' => 'vendor/dokumen/vendor3-npwp.pdf'],
-            ['vendor' => 'berkah@tani.test',        'jenis' => 'siup', 'nomor' => 'SIUP/003/2024',          'status' => 'pending',  'file' => 'vendor/dokumen/vendor3-siup.pdf'],
+            ['vendor' => 'kontak@mitra-agro.test',  'jenis' => 'npwp', 'nomor' => '021112223456000', 'status' => 'approved', 'file' => 'vendor/dokumen/vendor1-npwp.pdf'],
+            ['vendor' => 'kontak@mitra-agro.test',  'jenis' => 'siup', 'nomor' => 'SIUP/001/2024',   'status' => 'approved', 'file' => 'vendor/dokumen/vendor1-siup.pdf'],
+            ['vendor' => 'info@sumber-pangan.test', 'jenis' => 'npwp', 'nomor' => '033334445789000', 'status' => 'approved', 'file' => 'vendor/dokumen/vendor2-npwp.pdf'],
+            ['vendor' => 'info@sumber-pangan.test', 'jenis' => 'siup', 'nomor' => 'SIUP/002/2024',   'status' => 'approved', 'file' => 'vendor/dokumen/vendor2-siup.pdf'],
+            ['vendor' => 'berkah@tani.test',        'jenis' => 'npwp', 'nomor' => '045556667012000', 'status' => 'pending',  'file' => 'vendor/dokumen/vendor3-npwp.pdf'],
+            ['vendor' => 'berkah@tani.test',        'jenis' => 'siup', 'nomor' => 'SIUP/003/2024',   'status' => 'pending',  'file' => 'vendor/dokumen/vendor3-siup.pdf'],
         ];
 
         foreach ($dokumen as $d) {

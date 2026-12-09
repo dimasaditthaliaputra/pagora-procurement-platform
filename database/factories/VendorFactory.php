@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Enums\VerificationStatus;
+use App\Helpers\LocationHelper;
 use App\Models\Vendor;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -29,12 +30,15 @@ class VendorFactory extends Factory
             'uuid' => (string) Str::uuid(),
             'slug' => Str::slug($companyName).'-'.Str::lower(Str::random(5)),
             'company_name' => $companyName,
-            'business_entity' => 'PT',
-            'tax_number' => fake()->numerify('##.###.###.#-###.###'),
+            'business_entity' => 'pt',
+            'tax_number' => fake()->numerify('###############'),
             'is_pkp' => false,
             'contact_email' => fake()->unique()->companyEmail(),
             'phone' => '+628'.fake()->numerify('##########'),
-            'address' => fake()->address(),
+            'address' => fake()->streetAddress(),
+            'city' => 'Kota Surabaya',
+            'province' => fake()->randomElement(LocationHelper::OFFICIAL_PROVINCES),
+            'postal_code' => fake()->numerify('#####'),
             'verification_status' => VerificationStatus::Approved,
             'is_active' => true,
         ];

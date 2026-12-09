@@ -94,7 +94,6 @@ export default function PurchaseOrderShow({ purchase_order }) {
     const vendorName = po.vendor?.nama_perusahaan ?? po.vendor?.company_name ?? 'Vendor';
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Purchase Order', href: '/purchase-order' },
         { label: po.nomor_po, href: '#' },
     ];

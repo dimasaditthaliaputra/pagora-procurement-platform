@@ -20,6 +20,16 @@ class StorePegawaiRequest extends FormRequest
     }
 
     /**
+     * Default role to superadmin when a Superadmin submits without a role field.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->user()?->isSuperadmin() && ! array_key_exists('role', $this->all())) {
+            $this->merge(['role' => 'superadmin']);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>

@@ -87,7 +87,6 @@ export default function InvoiceShow({ invoice }) {
     const vendor = data.vendor || {};
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Invoice', href: '/invoice' },
         { label: data.nomor_invoice_vendor || 'Detail Invoice' },
     ];

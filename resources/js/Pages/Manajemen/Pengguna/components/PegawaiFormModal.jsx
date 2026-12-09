@@ -81,7 +81,7 @@ export function PegawaiFormModal({
                 setData({
                     name: '',
                     email: '',
-                    role: role_options.length === 1 ? role_options[0].value : '',
+                    role: is_superadmin ? 'superadmin' : (role_options.length === 1 ? role_options[0].value : ''),
                     tenant_uuid: '',
                     vendor_uuid: '',
                     password: '',
@@ -143,10 +143,16 @@ export function PegawaiFormModal({
         } else if (data.name.trim().length < 3) {
             setError('name', 'Nama lengkap minimal 3 karakter.');
             hasError = true;
+        } else if (data.name.trim().length > 150) {
+            setError('name', 'Nama lengkap maksimal 150 karakter.');
+            hasError = true;
         }
 
         if (!data.email.trim()) {
             setError('email', 'Email pegawai wajib diisi.');
+            hasError = true;
+        } else if (data.email.trim().length > 150) {
+            setError('email', 'Email maksimal 150 karakter.');
             hasError = true;
         } else if (!isEmail(data.email)) {
             setError('email', 'Format email tidak valid.');
@@ -216,12 +222,14 @@ export function PegawaiFormModal({
                             </div>
                             <div>
                                 <DialogTitle className="text-lg font-bold">
-                                    {isEdit ? 'Ubah Akun Pengguna' : 'Tambah Pengguna Baru'}
+                                    {isEdit ? 'Ubah Pengguna' : 'Tambah Pengguna'}
                                 </DialogTitle>
                                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                                     {isEdit
                                         ? 'Perbarui informasi profil, akses peran, atau setel ulang kata sandi pengguna.'
-                                        : 'Buat akun akses pengguna baru dengan kredensial awal.'}
+                                        : is_superadmin
+                                          ? 'Tambahkan akun internal pengelola platform baru.'
+                                          : 'Buat akun akses pengguna baru dengan kredensial awal.'}
                                 </DialogDescription>
                             </div>
                         </div>
@@ -233,9 +241,15 @@ export function PegawaiFormModal({
                             <div className="flex items-start gap-3 p-3.5 rounded-lg border border-sky-500/20 bg-sky-500/10 text-sky-900 dark:text-sky-200">
                                 <Mail className="size-4 shrink-0 mt-0.5 text-sky-600 dark:text-sky-400" />
                                 <div className="text-xs space-y-1">
-                                    <p className="font-semibold">Otomatisasi Kredensial & Undangan Akun</p>
+                                    <p className="font-semibold">
+                                        {is_superadmin
+                                            ? 'Informasi Akun & Kredensial'
+                                            : 'Otomatisasi Kredensial & Undangan Akun'}
+                                    </p>
                                     <p className="leading-relaxed text-muted-foreground dark:text-sky-300">
-                                        Akun akan dibuat menggunakan email bisnis pengguna dengan kata sandi awal unik yang di-generate otomatis oleh sistem. Surat undangan resmi beserta rincian kredensial masuk akan dikirimkan langsung ke email pengguna.
+                                        {is_superadmin
+                                            ? 'Akun baru akan otomatis terdaftar sebagai Superadmin. Kata sandi awal dibuat otomatis oleh sistem dan rincian login akan dikirim langsung ke alamat email yang didaftarkan.'
+                                            : 'Akun akan dibuat menggunakan email bisnis pengguna dengan kata sandi awal unik yang dibuat otomatis oleh sistem. Surat undangan resmi beserta rincian kredensial masuk akan dikirimkan langsung ke email pengguna.'}
                                     </p>
                                 </div>
                             </div>
@@ -255,10 +269,11 @@ export function PegawaiFormModal({
                         {/* Nama Lengkap */}
                         <div className="space-y-1.5">
                             <Label htmlFor="name" className={cn('text-xs font-semibold', errors.name && 'text-destructive')}>
-                                Nama Lengkap Pengguna <span className="text-destructive">*</span>
+                                Nama Lengkap <span className="text-destructive">*</span>
                             </Label>
                             <Input
                                 id="name"
+                                maxLength={150}
                                 placeholder="Masukkan nama lengkap"
                                 value={data.name}
                                 onChange={(e) => {
@@ -284,6 +299,7 @@ export function PegawaiFormModal({
                             <Input
                                 id="email"
                                 type="email"
+                                maxLength={150}
                                 placeholder="Masukkan alamat email bisnis"
                                 value={data.email}
                                 onChange={(e) => {
@@ -301,37 +317,39 @@ export function PegawaiFormModal({
                             )}
                         </div>
 
-                        {/* Role Pengguna */}
-                        <div className="space-y-1.5">
-                            <Label htmlFor="role" className={cn('text-xs font-semibold', errors.role && 'text-destructive')}>
-                                Role / Jabatan Akses <span className="text-destructive">*</span>
-                            </Label>
-                            <Select
-                                value={data.role}
-                                onValueChange={handleRoleChange}
-                                disabled={processing || (isEditingSelf && !is_superadmin)}
-                            >
-                                <SelectTrigger
-                                    id="role"
-                                    aria-invalid={Boolean(errors.role)}
-                                    className={cn('h-9 text-sm w-full', errors.role && 'border-destructive focus-visible:ring-destructive')}
+                        {/* Role Pengguna (disembunyikan untuk Superadmin karena role otomatis superadmin) */}
+                        {!(is_superadmin && !isEdit) && (
+                            <div className="space-y-1.5">
+                                <Label htmlFor="role" className={cn('text-xs font-semibold', errors.role && 'text-destructive')}>
+                                    Role <span className="text-destructive">*</span>
+                                </Label>
+                                <Select
+                                    value={data.role}
+                                    onValueChange={handleRoleChange}
+                                    disabled={processing || (isEditingSelf && !is_superadmin)}
                                 >
-                                    <SelectValue placeholder="Pilih Role Pengguna" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {effectiveRoleOptions.map((opt) => (
-                                        <SelectItem key={opt.value} value={opt.value}>
-                                            {opt.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            {errors.role && (
-                                <p className="text-xs font-medium text-destructive">
-                                    {errors.role}
-                                </p>
-                            )}
-                        </div>
+                                    <SelectTrigger
+                                        id="role"
+                                        aria-invalid={Boolean(errors.role)}
+                                        className={cn('h-9 text-sm w-full', errors.role && 'border-destructive focus-visible:ring-destructive')}
+                                    >
+                                        <SelectValue placeholder="Pilih Role Pengguna" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {effectiveRoleOptions.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {errors.role && (
+                                    <p className="text-xs font-medium text-destructive">
+                                        {errors.role}
+                                    </p>
+                                )}
+                            </div>
+                        )}
 
                         {/* Superadmin Only: Pilih Perusahaan Buyer */}
                         {needsBuyerCompany && (

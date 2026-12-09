@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'tenant_id',
     'vendor_id',
     'requested_by',
+    'message',
     'status',
     'rejection_reason',
     'block_reason',

@@ -9,6 +9,7 @@ use App\Mail\OtpMail;
 use App\Models\DokumenLegalitasTenant;
 use App\Models\PerusahaanBuyer;
 use App\Models\User;
+use App\Models\Vendor;
 use App\Notifications\GoogleRegistrationPasswordNotification;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -243,6 +244,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp' => '01.234.567.8-901.000',
             'telepon' => '081234567890',
             'alamat' => 'Jl. Industri No. 10, Cikarang',
+            'kota' => 'Kabupaten Bekasi',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '17530',
             'dokumen_npwp' => $file,
         ]);
 
@@ -267,7 +271,10 @@ class AuthenticationTest extends TestCase
             'nama_perusahaan' => 'PT Sumber Pangan Makmur',
             'nomor_npwp' => '01.234.567.8-901.000',
             'telepon' => '081234567890',
-            'alamat' => 'Jl. Industri No. 10, Cikarang, Jawa Barat',
+            'alamat' => 'Jl. Industri No. 10, Cikarang',
+            'kota' => 'Kabupaten Bekasi',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '17530',
             'dokumen_npwp' => $file,
         ]);
 
@@ -279,7 +286,10 @@ class AuthenticationTest extends TestCase
             'company_name' => 'PT Sumber Pangan Makmur',
             'tax_number' => '01.234.567.8-901.000',
             'phone' => '+6281234567890',
-            'address' => 'Jl. Industri No. 10, Cikarang, Jawa Barat',
+            'address' => 'Jl. Industri No. 10, Cikarang',
+            'city' => 'Kabupaten Bekasi',
+            'province' => 'Jawa Barat',
+            'postal_code' => '17530',
             'verification_status' => 'pending',
             'is_active' => true,
         ]);
@@ -294,7 +304,7 @@ class AuthenticationTest extends TestCase
             'name' => 'Budi Santoso',
             'email' => 'budi@perusahaan.co.id',
             'tenant_id' => $perusahaan->id,
-            'is_active' => true,
+            'is_active' => false,
         ]);
 
         $user = User::where('email', 'budi@perusahaan.co.id')->first();
@@ -317,6 +327,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp' => '',
             'telepon' => '',
             'alamat' => '',
+            'kota' => '',
+            'provinsi' => 'Provinsi Salah',
+            'kode_pos' => '123',
         ]);
 
         $response->assertRedirect('/register');
@@ -329,6 +342,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp',
             'telepon',
             'alamat',
+            'kota',
+            'provinsi',
+            'kode_pos',
             'dokumen_npwp',
         ]);
         $this->assertGuest();
@@ -437,7 +453,10 @@ class AuthenticationTest extends TestCase
             'nama_perusahaan' => 'PT Inovasi Pangan Nusantara',
             'nomor_npwp' => '0123456789010001',
             'telepon' => '081234567890',
-            'alamat' => 'Jl. Merdeka No. 45, Jakarta Pusat',
+            'alamat' => 'Jl. Merdeka No. 45',
+            'kota' => 'Jakarta Pusat',
+            'provinsi' => 'DKI Jakarta',
+            'kode_pos' => '10110',
             'dokumen_npwp' => $file,
         ]);
 
@@ -453,7 +472,7 @@ class AuthenticationTest extends TestCase
         ]);
         $this->assertDatabaseHas('users', [
             'email' => 'ahmad@perusahaan16.co.id',
-            'is_active' => true,
+            'is_active' => false,
         ]);
     }
 
@@ -468,7 +487,8 @@ class AuthenticationTest extends TestCase
             'email' => 'pending.tenant@pagora.id',
             'password' => Hash::make('password123'),
             'tenant_id' => $tenant->id,
-            'is_active' => true,
+            'is_active' => false,
+            'email_verified_at' => now(),
         ]);
 
         $response = $this->from('/login')->post('/login', [
@@ -477,7 +497,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHasErrors(['email']);
+        $response->assertSessionHasErrors(['email' => 'Pendaftaran perusahaan Anda masih dalam proses peninjauan oleh administrator.']);
         $this->assertGuest();
 
         // Also test JSON endpoint returns 403
@@ -503,7 +523,8 @@ class AuthenticationTest extends TestCase
             'email' => 'rejected.tenant@pagora.id',
             'password' => Hash::make('password123'),
             'tenant_id' => $tenant->id,
-            'is_active' => true,
+            'is_active' => false,
+            'email_verified_at' => now(),
         ]);
 
         $response = $this->from('/login')->post('/login', [
@@ -512,7 +533,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHasErrors(['email']);
+        $response->assertSessionHasErrors(['email' => 'Pendaftaran perusahaan Anda ditolak oleh administrator.']);
         $this->assertGuest();
 
         $jsonResponse = $this->postJson('/login', [
@@ -521,6 +542,36 @@ class AuthenticationTest extends TestCase
         ]);
 
         $jsonResponse->assertStatus(403);
+    }
+
+    public function test_blocked_vendor_shows_company_block_message_before_user_inactive_message(): void
+    {
+        $vendor = Vendor::create([
+            'company_name' => 'PT Vendor Diblokir',
+            'slug' => 'pt-vendor-diblokir-test',
+            'contact_email' => 'blocked@vendor.test',
+            'phone' => '081234567890',
+            'kategori_komoditas' => 'Beras',
+            'verification_status' => VerificationStatus::Approved,
+            'is_active' => false,
+        ]);
+
+        User::factory()->create([
+            'email' => 'blocked.vendor@pagora.id',
+            'password' => Hash::make('password123'),
+            'vendor_id' => $vendor->id,
+            'is_active' => false,
+            'email_verified_at' => now(),
+        ]);
+
+        $this->from('/login')->post('/login', [
+            'email' => 'blocked.vendor@pagora.id',
+            'password' => 'password123',
+        ])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['email' => 'Akun vendor Anda telah diblokir atau ditangguhkan secara global.']);
+
+        $this->assertGuest();
     }
 
     public function test_approved_tenant_can_login_successfully(): void
@@ -569,7 +620,10 @@ class AuthenticationTest extends TestCase
             'nama_perusahaan' => 'PT Perusahaan Pusat Cabang Surabaya',
             'nomor_npwp' => '01.234.567.8-901.000',
             'telepon' => '081234567890',
-            'alamat' => 'Jl. Pemuda No. 45, Surabaya',
+            'alamat' => 'Jl. Pemuda No. 45',
+            'kota' => 'Kota Surabaya',
+            'provinsi' => 'Jawa Timur',
+            'kode_pos' => '60271',
             'dokumen_npwp' => $file,
             'otp' => $otp,
         ]);
@@ -604,6 +658,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp' => '01.999.888.7-666.000',
             'telepon' => '081234567890',
             'alamat' => 'Jl. Lain No. 10',
+            'kota' => 'Kota Bandung',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '40111',
             'dokumen_npwp' => $file,
             'otp' => $otp,
         ]);
@@ -635,6 +692,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp' => '01.777.666.5-444.000',
             'telepon' => '081234567890',
             'alamat' => 'Jl. Terusan No. 5',
+            'kota' => 'Kota Bandung',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '40111',
             'dokumen_npwp' => $file,
             'otp' => $otp,
         ]);
@@ -812,7 +872,10 @@ class AuthenticationTest extends TestCase
                 'nama_perusahaan' => 'PT Google Solusi Tenant',
                 'nomor_npwp' => '01.234.567.8-999.000',
                 'telepon' => '081299998888',
-                'alamat' => 'Jl. Merdeka No. 100, Jakarta Pusat',
+                'alamat' => 'Jl. Merdeka No. 100',
+                'kota' => 'Jakarta Pusat',
+                'provinsi' => 'DKI Jakarta',
+                'kode_pos' => '10110',
                 'dokumen_npwp' => $file,
                 'is_google_registration' => true,
             ]);
@@ -856,6 +919,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp' => '02.345.678.9-012.000',
             'telepon' => '081234567899',
             'alamat' => 'Kawasan Industri Jababeka V, Cikarang',
+            'kota' => 'Kabupaten Bekasi',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '17530',
             'legal_documents' => [
                 [
                     'document_type' => 'npwp',
@@ -990,11 +1056,48 @@ class AuthenticationTest extends TestCase
 
     public function test_logout_invalidates_session_and_redirects(): void
     {
-        $user = User::factory()->create(['is_active' => true]);
+        $user = User::factory()->create([
+            'password' => Hash::make('password123'),
+            'is_active' => true,
+        ]);
 
-        $response = $this->actingAs($user)->post('/logout');
+        // Log in with remember me first
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password123',
+            'remember' => true,
+        ])->assertRedirect('/dashboard');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('auth.user.uuid', $user->uuid));
+
+        // Logout clears session, remember token, and allows guest routes (/login, /register) and guest Home
+        $response = $this->post('/logout');
 
         $response->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->remember_token);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertHeader('Pragma', 'no-cache')
+            ->assertInertia(fn ($page) => $page->where('auth.user', null));
+
+        $this->get('/login')->assertOk()->assertInertia(fn ($page) => $page->component('Auth/Login'));
+        $this->get('/register')->assertOk()->assertInertia(fn ($page) => $page->component('Auth/Register'));
+    }
+
+    public function test_inertia_logout_triggers_full_location_redirect_to_login(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+
+        $response = $this->actingAs($user)
+            ->withHeader('X-Inertia', 'true')
+            ->post('/logout');
+
+        $response->assertStatus(409);
+        $response->assertHeader('X-Inertia-Location', route('login'));
         $this->assertGuest();
     }
 
@@ -1018,7 +1121,10 @@ class AuthenticationTest extends TestCase
             'nomor_nib' => 'NIB-TENANT-998811',
             'nomor_ktp' => '3271012345670002',
             'telepon' => '081211112222',
-            'alamat' => 'Sudirman Central Business District, Jakarta',
+            'alamat' => 'Sudirman Central Business District',
+            'kota' => 'Jakarta Selatan',
+            'provinsi' => 'DKI Jakarta',
+            'kode_pos' => '12190',
             'dokumen_npwp' => $npwpFile,
             'dokumen_nib' => $nibFile,
             'dokumen_ktp' => $ktpFile,
@@ -1067,7 +1173,10 @@ class AuthenticationTest extends TestCase
                 'nama_perusahaan' => 'PT Manual Sukses Mandiri',
                 'nomor_npwp' => '07.678.901.2-345.000',
                 'telepon' => '081299998888',
-                'alamat' => 'Jl. Jenderal Sudirman No. 1, Jakarta',
+                'alamat' => 'Jl. Jenderal Sudirman No. 1',
+                'kota' => 'Jakarta Pusat',
+                'provinsi' => 'DKI Jakarta',
+                'kode_pos' => '10220',
                 'dokumen_npwp' => $npwpFile,
                 'google_id' => 'stale-google-id-12345',
                 'avatar' => 'https://lh3.googleusercontent.com/stale_avatar.jpg',

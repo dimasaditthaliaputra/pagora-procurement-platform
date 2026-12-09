@@ -115,7 +115,7 @@ Seluruh aktivitas selain registrasi, konfirmasi undangan, dan reset kata sandi w
   2. Guest mengisi nama, email bisnis, kata sandi, dan konfirmasi kata sandi, lalu konfirmasi lanjut (**atau** memilih "Daftar dengan Google").
   3. Pada alur manual, sistem mengirimkan kode OTP ke email bisnis dan memuat langkah 2 (**Verifikasi OTP**). Setelah kode OTP 6 digit diverifikasi, sistem memuat langkah 3 (**Form Perusahaan**).
   4. Pada alur **Daftar dengan Google**, identitas dan email pengguna otomatis tervalidasi via Google OAuth sehingga tidak memerlukan input kata sandi manual maupun verifikasi OTP. Sistem membuatkan kata sandi default unik yang dikirimkan ke Gmail pengguna, dan langsung mengarahkan pengguna ke langkah 3 (**Form Perusahaan**).
-  5. Guest mengisi nama perusahaan, NPWP, nomor telepon perusahaan, alamat, dan mengunggah dokumen legalitas (NPWP / Surat Izin Usaha berformat PDF maksimal 5 MB).
+  5. Guest mengisi nama perusahaan, NPWP, nomor telepon perusahaan, alamat lengkap terstruktur (**alamat jalan, kota/kabupaten, provinsi dari 38 provinsi resmi di Indonesia, dan kode pos 5 digit**), serta mengunggah dokumen legalitas (NPWP / NIB / KTP Penanggung Jawab berformat PDF maksimal 5 MB).
   6. Guest mengonfirmasi pendaftaran; sistem memvalidasi kelengkapan data & berkas.
   7. Sistem menyimpan profil ke `users` (role `owner`) dan perusahaan ke `tenants` dengan status **menunggu verifikasi**.
   8. Sistem mengarahkan ke halaman "Pendaftaran sukses".
@@ -129,7 +129,7 @@ Seluruh aktivitas selain registrasi, konfirmasi undangan, dan reset kata sandi w
   2. Guest mengisi nama penanggung jawab, email bisnis, kata sandi, dan konfirmasi kata sandi, lalu klik lanjut (**atau** memilih "Daftar dengan Google").
   3. Pada alur manual, sistem memvalidasi kelayakan akun & mengirimkan kode OTP 6 digit ke email bisnis tersebut, lalu memuat tab 2 (**Verifikasi OTP**). Setelah OTP terverifikasi, sistem memuat tab 3 (**Profil Perusahaan**).
   4. Pada alur **Daftar dengan Google**, identitas dan email bisnis vendor terverifikasi otomatis via Google OAuth tanpa perlu memasukkan kata sandi atau kode OTP manual. Sistem membuatkan kata sandi default unik yang dikirimkan ke akun Gmail vendor, dan langsung mengarahkan vendor ke tab 3 (**Profil Perusahaan**).
-  5. Guest memilih **Bentuk Badan Usaha** (PT, CV, Firma, Koperasi, atau Perorangan/UD), mengisi nama perusahaan, nomor telepon perusahaan, alamat lengkap, dan memilih **satu atau lebih kategori komoditas** yang dipasok. Field email perusahaan otomatis terisi sesuai email bisnis yang telah tervalidasi.
+  5. Guest memilih **Bentuk Badan Usaha** (PT, CV, Firma, Koperasi, atau Perorangan/UD), mengisi nama perusahaan, nomor telepon perusahaan, alamat lengkap terstruktur (**alamat jalan, kota/kabupaten, provinsi dari 38 provinsi resmi di Indonesia, dan kode pos 5 digit**), dan memilih **satu atau lebih kategori komoditas** yang dipasok. Field email perusahaan otomatis terisi sesuai email bisnis yang telah tervalidasi.
   6. Guest melanjutkan ke tab 4 (**Legalitas**), melengkapi nomor identitas dokumen dan berkas legalitas resmi berformat PDF (maksimal 5 MB per berkas):
      - **Dokumen Wajib Umum**: NPWP Perusahaan (nomor + berkas PDF), NIB Perusahaan (nomor + berkas PDF), dan KTP Direktur/Penanggung Jawab (nomor/NIK + berkas PDF). Berlaku mutlak bagi seluruh skala vendor.
      - **Status PKP & Dokumen SPPKP (Kondisional)**: Guest memilih status PKP perusahaan antara **PPN (PKP)** atau **Non PPN (Non-PKP)**. Bila memilih PPN, sistem memunculkan field dokumen SPPKP (Surat Pengukuhan Pengusaha Kena Pajak) dan menjadikannya **Wajib** diunggah untuk memvalidasi hak vendor menagih PPN 11% saat menerbitkan penawaran atau invoice. Bila memilih Non PPN, SPPKP disembunyikan / tidak diwajibkan.
@@ -190,14 +190,14 @@ Seluruh aktivitas selain registrasi, konfirmasi undangan, dan reset kata sandi w
 - **Hasil**: sesi berakhir.
 
 ### UC-07 Manajemen Perusahaan
-- **Aktor**: Owner. **Prasyarat**: login.
+- **Aktor**: Owner, Vendor. **Prasyarat**: login.
 - **Alur utama**:
-  1. Owner membuka menu "Manajemen Perusahaan"; sistem memuat detail perusahaan.
-  2. Owner klik "Ubah profil perusahaan", mengubah Nama / NPWP / Alamat, lalu "Simpan perubahan".
-  3. Sistem memvalidasi dan memperbarui `tenants`.
-  4. Sistem menampilkan "Edit data sukses".
-- **Alternatif/error**: 3a. Tidak valid (NPWP salah format, kolom kosong) → batal, detail dimuat ulang.
-- **Hasil**: profil Tenant diperbarui.
+  1. Owner/Vendor membuka menu "Profil Perusahaan"; sistem memuat detail perusahaan (atribut legal terverifikasi seperti NPWP/Bentuk Badan Usaha/Status PKP dikunci).
+  2. Owner/Vendor mengubah Nama Perusahaan, Nomor Telepon Perusahaan, Email Bisnis (khusus Vendor), serta Alamat terstruktur (**alamat jalan, kota/kabupaten, provinsi dari 38 provinsi resmi di Indonesia, dan kode pos 5 digit**), lalu klik "Simpan Perubahan".
+  3. Sistem memvalidasi dan memperbarui `tenants` atau `vendors`.
+  4. Sistem menampilkan notifikasi sukses.
+- **Alternatif/error**: 3a. Tidak valid (kolom wajib kosong, format telepon/kode pos/provinsi tidak valid) → batal, tampilkan error pada field terkait.
+- **Hasil**: profil perusahaan diperbarui.
 
 ### UC-08 Manajemen Anggota Perusahaan
 - **Aktor**: Owner. **Prasyarat**: login.
@@ -474,14 +474,14 @@ Prioritas: **Must** = Tinggi di SKPL / wajib menurut keputusan tim, **Should** =
 
 | ID | Kebutuhan | Aktor | Prioritas | UC | Ref |
 |---|---|---|---|---|---|
-| FR-01 | Registrasi Tenant bertahap: data Owner → verifikasi OTP email bisnis → profil perusahaan (nama, NPWP, telepon, alamat) + unggah legalitas; status menunggu verifikasi | Guest | Must | UC-01 | REQ-AUTH-01 |
-| FR-02 | Registrasi Vendor bertahap (mandiri / via undangan): data individu → verifikasi OTP email bisnis → profil perusahaan (pilihan Bentuk Badan Usaha: PT/CV/Firma/Koperasi/Perorangan, nama, alamat, telepon, **≥ 1 kategori komoditas**) → legalitas (wajib: NPWP, NIB, KTP; status PKP: PPN/Non-PPN + wajib SPPKP bila PKP; Akta Pendirian & SK Kemenkumham terpisah: wajib bagi PT/CV/Firma/Koperasi, disembunyikan bagi Perorangan/UD); status pending | Guest | Must | UC-02 | REQ-AUTH-02 |
+| FR-01 | Registrasi Tenant bertahap: data Owner → verifikasi OTP email bisnis → profil perusahaan (nama, telepon, **alamat jalan, kota/kabupaten, provinsi, kode pos**) + unggah legalitas (NPWP, NIB, KTP); status menunggu verifikasi | Guest | Must | UC-01 | REQ-AUTH-01 |
+| FR-02 | Registrasi Vendor bertahap (mandiri / via undangan): data individu → verifikasi OTP email bisnis → profil perusahaan (pilihan Bentuk Badan Usaha: PT/CV/Firma/Koperasi/Perorangan, nama, telepon, **alamat jalan, kota/kabupaten, provinsi, kode pos**, **≥ 1 kategori komoditas**) → legalitas (wajib: NPWP, NIB, KTP; status PKP: PPN/Non-PPN + wajib SPPKP bila PKP; Akta Pendirian & SK Kemenkumham terpisah: wajib bagi PT/CV/Firma/Koperasi, disembunyikan bagi Perorangan/UD); status pending | Guest | Must | UC-02 | REQ-AUTH-02 |
 | FR-03 | Email undangan bergabung ke Tenant; konfirmasi via tautan (ke login / registrasi bila belum punya akun) | Guest, Owner | Must | UC-03 | REQ-AUTH-03 |
 | FR-04 | Login email + kata sandi atau Google; opsi **Ingat Saya**; validasi status aktif; buat sesi; redirect sesuai role | User | Must | UC-04 | REQ-AUTH-04 |
 | FR-05 | Lihat & perbarui profil akun pribadi (username, email, password) | User | Should | UC-05 | REQ-AUTH-05 |
 | FR-06 | Logout aman, kembali ke halaman Login | User | Must | UC-06 | REQ-AUTH-06 |
 | FR-07 | Search kata kunci + filter (status / rentang tanggal / kategori / role) di setiap tabel data | User | Must | banyak UC | REQ-GEN-01 |
-| FR-08 | Owner melihat & mengubah profil Tenant (nama, NPWP, alamat) | Owner | Must | UC-07 | REQ-TEN-01 |
+| FR-08 | Owner & Vendor melihat & mengubah profil perusahaan (nama, telepon, email bisnis khusus Vendor, **alamat jalan, kota/kabupaten, provinsi, kode pos**; NPWP & legalitas terverifikasi terkunci) | Owner, Vendor | Must | UC-07 | REQ-TEN-01 |
 | FR-09 | Owner mengelola pegawai: tambah (Manajemen / Purchasing-Finance / QC Gudang, password default via email), ubah, nonaktifkan (soft delete) | Owner | Must | UC-08 | REQ-TEN-02 |
 | FR-10 | Owner memiliki akses penuh ke seluruh aktivitas internal Tenant | Owner | Must | UC internal | REQ-TEN-03 |
 | FR-11 | CRUD **kategori komoditas** & master komoditas **global** (nama, kategori, satuan, toleransi susut default, kode referensi API, status); hapus = soft delete | Superadmin | Must | UC-09 | REQ-PART-01 (diubah) |
@@ -551,8 +551,8 @@ Semua tabel memakai `id` (PK) + `uuid` (UK) + `created_at`/`updated_at` kecuali 
 |---|---|
 | `roles` | `name` (`superadmin`, `owner`, `manajemen`, `purchasing`, `qc_gudang`, `vendor`), `description` |
 | `users` | `name`, `email` (UK), `password`, `role_id`, `tenant_id` (nullable), `vendor_id` (nullable), `is_active`, `google_id`, `remember_token`, `deleted_at` |
-| `tenants` | `company_name`, `tax_number` (NPWP, UK), `phone`, `legal_document_path`, `address`, `verification_status` (`pending`/`approved`/`rejected`), `is_active`, `verified_by`, `verified_at` |
-| `vendors` | `slug` (UK), `company_name`, `tax_number` (NPWP), `contact_email` (UK), `phone`, `address`, `verification_status`, `is_active` (blokir **global**), `block_reason`, `blocked_by`, `blocked_at` |
+| `tenants` | `company_name`, `tax_number` (NPWP), `phone`, `legal_document_path`, `address` (alamat jalan), `city`, `province`, `postal_code`, `verification_status` (`pending`/`approved`/`rejected`), `is_active`, `verified_by`, `verified_at` |
+| `vendors` | `slug` (UK), `company_name`, `business_entity`, `tax_number` (NPWP), `is_pkp`, `contact_email` (UK), `phone`, `address` (alamat jalan), `city`, `province`, `postal_code`, `verification_status`, `is_active` (blokir **global**), `block_reason`, `blocked_by`, `blocked_at` |
 | `vendor_commodity_categories` | `vendor_id`, `commodity_category_id` (M:N) |
 | `vendor_legal_documents` | `vendor_id`, `document_type`, `document_number`, `file_path`, `verification_status`, `rejection_reason`, `verified_by` (Superadmin), `verified_at` |
 | `vendor_invitations` | `email`, `company_name`, `commodity_category_id` (nullable), `message`, `token` (UK), `status` (`pending`/`accepted`/`expired`/`cancelled`), `invited_by`, `expires_at`, `registered_at` |

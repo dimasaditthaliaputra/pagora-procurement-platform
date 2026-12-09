@@ -15,10 +15,11 @@ import { Combobox } from '@/Components/combobox';
 import { LoadingButton } from '@/Components/loading-button';
 import { MailPlus, Info } from 'lucide-react';
 import { notify } from '@/lib/notify';
-import { cn } from '@/lib/utils';
+import { cn, sortCategoriesWithLainnyaLast } from '@/lib/utils';
 import { isEmail } from '@/lib/validators';
 
 export function UndangVendorDialog({ open, onOpenChange, kategoriOptions = [], actionUrl }) {
+    const sortedKategoriOptions = sortCategoriesWithLainnyaLast(kategoriOptions);
     const { data, setData, post, processing, errors, setError, clearErrors, reset } = useForm({
         company_name: '',
         email: '',
@@ -113,14 +114,15 @@ export function UndangVendorDialog({ open, onOpenChange, kategoriOptions = [], a
                         {/* Nama Perusahaan */}
                         <div className="space-y-1.5">
                             <Label htmlFor="undang_company_name" className="text-xs font-semibold">
-                                Nama Perusahaan / Rekanan <span className="text-destructive">*</span>
+                                Nama Perusahaan <span className="text-destructive">*</span>
                             </Label>
                             <Input
                                 id="undang_company_name"
                                 type="text"
+                                maxLength={200}
                                 value={data.company_name}
                                 onChange={(e) => {
-                                    setData('company_name', e.target.value);
+                                    setData('company_name', e.target.value.slice(0, 200));
                                     clearErrors('company_name');
                                 }}
                                 disabled={processing}
@@ -146,13 +148,14 @@ export function UndangVendorDialog({ open, onOpenChange, kategoriOptions = [], a
                             <Input
                                 id="undang_email"
                                 type="email"
+                                maxLength={150}
                                 value={data.email}
                                 onChange={(e) => {
-                                    setData('email', e.target.value);
+                                    setData('email', e.target.value.slice(0, 150));
                                     clearErrors('email');
                                 }}
                                 disabled={processing}
-                                placeholder="vendor@perusahaan.co.id"
+                                placeholder="Contoh: vendor@perusahaan.co.id"
                                 aria-invalid={Boolean(errors.email)}
                                 className={cn(
                                     'h-9 text-sm',
@@ -172,7 +175,7 @@ export function UndangVendorDialog({ open, onOpenChange, kategoriOptions = [], a
                                 Kategori Komoditas yang Diajukan (Opsional)
                             </Label>
                             <Combobox
-                                options={kategoriOptions}
+                                options={sortedKategoriOptions}
                                 value={data.kategori_komoditas}
                                 onChange={(val) => {
                                     setData('kategori_komoditas', val);
@@ -191,16 +194,17 @@ export function UndangVendorDialog({ open, onOpenChange, kategoriOptions = [], a
                             )}
                         </div>
 
-                        {/* Catatan / Pesan Undangan */}
+                        {/* Pesan Undangan */}
                         <div className="space-y-1.5">
                             <Label htmlFor="undang_pesan" className="text-xs font-semibold">
-                                Catatan / Pesan Undangan Khusus (Opsional)
+                                Pesan Undangan (Opsional)
                             </Label>
                             <Textarea
                                 id="undang_pesan"
+                                maxLength={1000}
                                 value={data.message}
                                 onChange={(e) => {
-                                    setData('message', e.target.value);
+                                    setData('message', e.target.value.slice(0, 1000));
                                     clearErrors('message');
                                 }}
                                 disabled={processing}
@@ -237,7 +241,7 @@ export function UndangVendorDialog({ open, onOpenChange, kategoriOptions = [], a
                             className="bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
                         >
                             <MailPlus className="size-4 mr-2" />
-                            Kirim Undangan Email
+                            Kirim Undangan
                         </LoadingButton>
                     </DialogFooter>
                 </form>

@@ -430,6 +430,19 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
 
             Route::post('/undang', 'undang')->name('undang');
 
+            Route::get('/dokumen/{uuid}', 'downloadDocument')
+                ->whereUuid('uuid')
+                ->can('viewAny', Vendor::class)
+                ->name('dokumen.download');
+
+            Route::post('/{uuid}/kemitraan/respon', 'respondPartnership')
+                ->whereUuid('uuid')
+                ->name('kemitraan.respon');
+
+            Route::post('/{uuid}/kemitraan/akhiri', 'endPartnership')
+                ->whereUuid('uuid')
+                ->name('kemitraan.akhiri');
+
             Route::post('/{uuid}/blokir', 'blokir')
                 ->whereUuid('uuid')
                 ->name('blokir');

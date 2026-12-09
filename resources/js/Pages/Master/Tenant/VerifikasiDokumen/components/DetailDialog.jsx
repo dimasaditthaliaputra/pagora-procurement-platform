@@ -118,7 +118,7 @@ export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }
                             <VerificationStatusBadge status={tenant.verification_status} />
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1 border-t">
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs pt-1.5 border-t">
                             <div>
                                 <span className="text-muted-foreground">Telepon Perusahaan: </span>
                                 <span className="font-medium text-foreground">
@@ -154,7 +154,7 @@ export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }
                             <UserIcon className="size-3.5" />
                             Data Pemilik &amp; Akun Pendaftar
                         </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs">
                             <div>
                                 <span className="text-muted-foreground">Nama: </span>
                                 <span className="font-medium text-foreground">

@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\StatusKerjaSama;
+use App\Enums\StatusPurchaseOrder;
+use App\Enums\StatusSengketa;
 use App\Enums\StatusUndanganVendor;
+use App\Enums\VerificationStatus;
 use App\Mail\UndanganVendorMail;
+use App\Models\DokumenLegalitasVendor;
+use App\Models\KerjaSama;
+use App\Models\PurchaseOrder;
+use App\Models\Sengketa;
 use App\Models\UndanganVendor;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Repositories\Contracts\KerjaSamaRepositoryInterface;
 use App\Repositories\Contracts\UndanganVendorRepositoryInterface;
 use App\Repositories\Contracts\VendorRepositoryInterface;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -24,7 +33,9 @@ class VendorService
 {
     public function __construct(
         protected VendorRepositoryInterface $vendorRepository,
-        protected UndanganVendorRepositoryInterface $undanganRepository
+        protected UndanganVendorRepositoryInterface $undanganRepository,
+        protected KerjaSamaRepositoryInterface $kerjaSamaRepository,
+        protected NotificationService $notificationService
     ) {}
 
     /**
@@ -45,6 +56,183 @@ class VendorService
     public function getStatusCounts(): array
     {
         return $this->vendorRepository->getStatusCounts();
+    }
+
+    /**
+     * Get partnership summary statistics for a tenant.
+     *
+     * @return array{total: int, agreed: int, pending: int, terminated: int}
+     */
+    public function getTenantPartnerStats(?int $tenantId): array
+    {
+        return $this->vendorRepository->getTenantPartnerStats($tenantId);
+    }
+
+    /**
+     * Resolve private storage path of a vendor legal document for authorized viewers.
+     *
+     * @throws ModelNotFoundException
+     * @throws AuthorizationException
+     */
+    public function getDownloadableDocumentPath(string $documentUuid, User $actor): string
+    {
+        Gate::forUser($actor)->authorize('viewAny', Vendor::class);
+
+        $document = DokumenLegalitasVendor::query()
+            ->with('vendor')
+            ->where('uuid', $documentUuid)
+            ->firstOrFail();
+
+        $vendor = $document->vendor;
+        if (! $actor->isSuperadmin()) {
+            if (! $vendor || ! $vendor->is_active || $vendor->verification_status !== VerificationStatus::Approved) {
+                throw new AuthorizationException('Dokumen legalitas vendor tidak dapat diakses.');
+            }
+
+            if (in_array(strtolower((string) $document->document_type), ['ktp', 'ktp_penanggung_jawab'], true)) {
+                throw new AuthorizationException('Dokumen identitas pribadi tidak tersedia untuk diakses oleh Tenant.');
+            }
+        }
+
+        return (string) $document->file_path;
+    }
+
+    /**
+     * Accept or reject an incoming partnership request from a vendor.
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     * @throws ValidationException
+     */
+    public function respondPartnership(
+        string $vendorUuid,
+        User $actor,
+        string $action,
+        ?string $rejectionReason = null
+    ): KerjaSama {
+        Gate::forUser($actor)->authorize('invite', Vendor::class);
+
+        if ($actor->tenant_id === null) {
+            throw new AuthorizationException('Hanya akun Tenant berizin yang dapat merespons kemitraan.');
+        }
+
+        $vendor = $this->findByUuid($vendorUuid);
+        if (! $vendor->is_active || $vendor->verification_status !== VerificationStatus::Approved) {
+            throw new ModelNotFoundException('Data vendor aktif tidak ditemukan.');
+        }
+
+        if (! in_array($action, ['accept', 'reject'], true)) {
+            throw ValidationException::withMessages([
+                'action' => 'Tindakan kemitraan tidak valid.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($vendor, $actor, $action, $rejectionReason): KerjaSama {
+            $partnership = $this->kerjaSamaRepository->findByTenantAndVendor((int) $actor->tenant_id, $vendor->id);
+
+            if (! $partnership || $partnership->status !== StatusKerjaSama::Pending || $partnership->requested_by !== 'vendor') {
+                throw ValidationException::withMessages([
+                    'partnership' => 'Tidak ada pengajuan kemitraan vendor yang menunggu tanggapan.',
+                ]);
+            }
+
+            $status = $action === 'accept' ? StatusKerjaSama::Agreed : StatusKerjaSama::Rejected;
+            $updated = $this->kerjaSamaRepository->update($partnership, [
+                'status' => $status,
+                'rejection_reason' => $action === 'reject' ? trim((string) $rejectionReason) : null,
+            ]);
+
+            $vendorUsers = $vendor->users()->where('is_active', true)->get();
+            $tenantName = $actor->perusahaanBuyer?->company_name ?? 'Perusahaan Pembeli';
+
+            $this->notificationService->sendToMany(
+                $vendorUsers,
+                'partnership',
+                $action === 'accept' ? 'Kemitraan Disetujui' : 'Pengajuan Kemitraan Ditolak',
+                $action === 'accept'
+                    ? "{$tenantName} menyetujui pengajuan kemitraan Anda."
+                    : "{$tenantName} menolak pengajuan kemitraan Anda.",
+                '/kerja-sama/calon-mitra',
+                [
+                    'partnership_uuid' => $updated->uuid,
+                    'status' => $updated->status->value,
+                ]
+            );
+
+            return $updated;
+        });
+    }
+
+    /**
+     * End an active partnership when no active POs or open disputes remain (BR-19).
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     * @throws ValidationException
+     */
+    public function endPartnership(string $vendorUuid, User $actor): KerjaSama
+    {
+        Gate::forUser($actor)->authorize('invite', Vendor::class);
+
+        if ($actor->tenant_id === null) {
+            throw new AuthorizationException('Hanya akun Tenant berizin yang dapat mengakhiri kemitraan.');
+        }
+
+        $vendor = $this->findByUuid($vendorUuid);
+        $tenantId = (int) $actor->tenant_id;
+
+        $hasActivePo = PurchaseOrder::query()
+            ->where('perusahaan_buyer_id', $tenantId)
+            ->where('vendor_id', $vendor->id)
+            ->whereNotIn('status', [
+                StatusPurchaseOrder::Lunas->value,
+                StatusPurchaseOrder::Dibatalkan->value,
+            ])
+            ->exists();
+
+        $hasOpenDispute = Sengketa::query()
+            ->whereHas('purchaseOrder', fn ($q) => $q
+                ->where('perusahaan_buyer_id', $tenantId)
+                ->where('vendor_id', $vendor->id))
+            ->where('status', '!=', StatusSengketa::Resolved->value)
+            ->exists();
+
+        if ($hasActivePo || $hasOpenDispute) {
+            throw ValidationException::withMessages([
+                'partnership' => 'Tidak dapat mengakhiri kemitraan karena masih terdapat transaksi aktif atau sengketa terbuka.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($vendor, $tenantId, $actor): KerjaSama {
+            $partnership = $this->kerjaSamaRepository->findByTenantAndVendor($tenantId, $vendor->id);
+
+            if (! $partnership || $partnership->status !== StatusKerjaSama::Agreed) {
+                throw ValidationException::withMessages([
+                    'partnership' => 'Kemitraan aktif dengan vendor ini tidak ditemukan.',
+                ]);
+            }
+
+            $updated = $this->kerjaSamaRepository->update($partnership, [
+                'status' => StatusKerjaSama::Cancelled,
+            ]);
+
+            $vendorUsers = $vendor->users()->where('is_active', true)->get();
+            $tenantName = $actor->perusahaanBuyer?->company_name ?? 'Perusahaan Pembeli';
+
+            $this->notificationService->sendToMany(
+                $vendorUsers,
+                'partnership',
+                'Kemitraan Diakhiri',
+                "{$tenantName} telah mengakhiri status kemitraan dengan perusahaan Anda.",
+                '/kerja-sama/calon-mitra',
+                [
+                    'partnership_uuid' => $updated->uuid,
+                    'status' => $updated->status->value,
+                ]
+            );
+
+            return $updated;
+        });
     }
 
     /**

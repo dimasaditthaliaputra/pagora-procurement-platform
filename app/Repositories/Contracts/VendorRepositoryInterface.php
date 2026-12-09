@@ -54,4 +54,11 @@ interface VendorRepositoryInterface
      * @return array{total_vendors: int, active_vendors: int, blocked_vendors: int, pending_review_vendors: int}
      */
     public function getStatusCounts(): array;
+
+    /**
+     * Get partnership summary counts for active and approved vendors from a tenant perspective.
+     *
+     * @return array{total: int, agreed: int, pending: int, terminated: int}
+     */
+    public function getTenantPartnerStats(?int $tenantId): array;
 }

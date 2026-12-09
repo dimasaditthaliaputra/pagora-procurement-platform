@@ -20,16 +20,32 @@ class VendorResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $categoryNames = $this->relationLoaded('commodityCategories') && $this->commodityCategories->isNotEmpty()
+            ? $this->commodityCategories->pluck('name')->filter()->values()->all()
+            : collect(explode(',', (string) $this->kategori_komoditas))
+                ->map(fn (string $item) => trim($item))
+                ->filter()
+                ->values()
+                ->all();
+
+        $pureTaxNumber = null;
+        if (filled($this->tax_number)) {
+            $digits = (string) preg_replace('/\D/', '', (string) $this->tax_number);
+            $pureTaxNumber = $digits !== '' ? $digits : $this->tax_number;
+        }
+
         return [
             'uuid' => $this->uuid,
             'slug' => $this->slug,
             'company_name' => $this->company_name,
-            'tax_number' => $this->tax_number,
+            'business_entity' => $this->business_entity ? strtolower((string) $this->business_entity) : null,
+            'tax_number' => $pureTaxNumber,
             'is_pkp' => (bool) $this->is_pkp,
             'contact_email' => $this->contact_email,
             'phone' => $this->phone,
             'address' => $this->address,
-            'kategori_komoditas' => $this->kategori_komoditas,
+            'commodity_categories' => $categoryNames,
+            'kategori_komoditas' => $categoryNames !== [] ? implode(', ', $categoryNames) : $this->kategori_komoditas,
             'verification_status' => $this->verification_status->value,
             'is_active' => (bool) $this->is_active,
             'block_reason' => $this->block_reason,
@@ -41,11 +57,40 @@ class VendorResource extends JsonResource
             ] : null,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
+            'documents' => $this->whenLoaded('legalDocuments', function () use ($request) {
+                $isSuperadmin = $request->user()?->isSuperadmin() ?? false;
+
+                return $this->legalDocuments
+                    ->when(! $isSuperadmin, fn ($docs) => $docs->reject(
+                        fn ($doc): bool => in_array(strtolower((string) $doc->document_type), ['ktp', 'ktp_penanggung_jawab'], true)
+                    ))
+                    ->map(function ($doc): array {
+                        $docNumber = $doc->document_number;
+                        if ($doc->document_type === 'npwp' && filled($docNumber)) {
+                            $digits = (string) preg_replace('/\D/', '', (string) $docNumber);
+                            $docNumber = $digits !== '' ? $digits : $docNumber;
+                        }
+
+                        return [
+                            'uuid' => $doc->uuid,
+                            'document_type' => $doc->document_type,
+                            'document_number' => $docNumber,
+                            'verification_status' => $doc->verification_status?->value ?? (string) $doc->verification_status,
+                            'file_url' => filled($doc->file_path)
+                                ? route('master.vendor.dokumen.download', $doc->uuid)
+                                : null,
+                        ];
+                    })
+                    ->values()
+                    ->all();
+            }),
             'partnership' => $this->relationLoaded('partnerships') && $this->partnerships->isNotEmpty() ? [
                 'uuid' => $this->partnerships->first()->uuid,
                 'status' => $this->partnerships->first()->status->value,
                 'status_label' => $this->partnerships->first()->status->label(),
                 'requested_by' => $this->partnerships->first()->requested_by,
+                'rejection_reason' => $this->partnerships->first()->rejection_reason,
+                'block_reason' => $this->partnerships->first()->block_reason,
             ] : null,
         ];
     }

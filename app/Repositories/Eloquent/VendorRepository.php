@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\StatusKerjaSama;
 use App\Enums\VerificationStatus;
 use App\Models\Vendor;
 use App\Repositories\Contracts\VendorRepositoryInterface;
@@ -43,10 +44,11 @@ class VendorRepository implements VendorRepositoryInterface
             : 'desc';
 
         $query = $this->model->newQuery()
-            ->with(['blockedByUser']);
+            ->with(['blockedByUser', 'legalDocuments', 'commodityCategories']);
 
-        if (! empty($filters['tenant_id'])) {
-            $tenantId = (int) $filters['tenant_id'];
+        $tenantId = ! empty($filters['tenant_id']) ? (int) $filters['tenant_id'] : null;
+
+        if ($tenantId !== null) {
             $query->with([
                 'partnerships' => fn ($q) => $q->where('tenant_id', $tenantId),
             ]);
@@ -59,9 +61,48 @@ class VendorRepository implements VendorRepositoryInterface
                     $subQuery->where('company_name', 'like', "%{$trimmed}%")
                         ->orWhere('contact_email', 'like', "%{$trimmed}%")
                         ->orWhere('phone', 'like', "%{$trimmed}%")
-                        ->orWhere('kategori_komoditas', 'like', "%{$trimmed}%");
+                        ->orWhere('kategori_komoditas', 'like', "%{$trimmed}%")
+                        ->orWhereHas('commodityCategories', fn (Builder $catQuery) => $catQuery->where('name', 'like', "%{$trimmed}%"));
                 });
             })
+            ->when(
+                ! empty($filters['category']) && $filters['category'] !== 'all',
+                function (Builder $query) use ($filters): void {
+                    $category = trim((string) $filters['category']);
+                    $query->where(function (Builder $subQuery) use ($category): void {
+                        $subQuery->whereHas('commodityCategories', fn (Builder $catQuery) => $catQuery->where('name', $category))
+                            ->orWhere('kategori_komoditas', 'like', "%{$category}%");
+                    });
+                }
+            )
+            ->when(
+                $tenantId !== null && ! empty($filters['partnership_status']) && $filters['partnership_status'] !== 'all',
+                function (Builder $query) use ($tenantId, $filters): void {
+                    $status = (string) $filters['partnership_status'];
+
+                    if ($status === 'none') {
+                        $query->whereDoesntHave('partnerships', fn (Builder $pQuery) => $pQuery->where('tenant_id', $tenantId));
+
+                        return;
+                    }
+
+                    if ($status === 'terminated') {
+                        $query->whereHas('partnerships', fn (Builder $pQuery) => $pQuery
+                            ->where('tenant_id', $tenantId)
+                            ->whereIn('status', [
+                                StatusKerjaSama::Rejected,
+                                StatusKerjaSama::Cancelled,
+                                StatusKerjaSama::Blocked,
+                            ]));
+
+                        return;
+                    }
+
+                    $query->whereHas('partnerships', fn (Builder $pQuery) => $pQuery
+                        ->where('tenant_id', $tenantId)
+                        ->where('status', $status));
+                }
+            )
             ->when(
                 isset($filters['is_active']) && $filters['is_active'] !== '' && $filters['is_active'] !== 'all',
                 function (Builder $query) use ($filters): void {
@@ -144,6 +185,46 @@ class VendorRepository implements VendorRepositoryInterface
             'active_vendors' => $this->model->newQuery()->where('is_active', true)->count(),
             'blocked_vendors' => $this->model->newQuery()->where('is_active', false)->count(),
             'pending_review_vendors' => $this->model->newQuery()->where('verification_status', VerificationStatus::Pending)->count(),
+        ];
+    }
+
+    /**
+     * Get partnership summary counts for active and approved vendors from a tenant perspective.
+     *
+     * @return array{total: int, agreed: int, pending: int, terminated: int}
+     */
+    public function getTenantPartnerStats(?int $tenantId): array
+    {
+        $baseQuery = $this->model->newQuery()
+            ->where('is_active', true)
+            ->where('verification_status', VerificationStatus::Approved);
+
+        $total = (clone $baseQuery)->count();
+
+        if ($tenantId === null) {
+            return [
+                'total' => $total,
+                'agreed' => 0,
+                'pending' => 0,
+                'terminated' => 0,
+            ];
+        }
+
+        return [
+            'total' => $total,
+            'agreed' => (clone $baseQuery)
+                ->whereHas('partnerships', fn (Builder $q) => $q->where('tenant_id', $tenantId)->where('status', StatusKerjaSama::Agreed))
+                ->count(),
+            'pending' => (clone $baseQuery)
+                ->whereHas('partnerships', fn (Builder $q) => $q->where('tenant_id', $tenantId)->where('status', StatusKerjaSama::Pending))
+                ->count(),
+            'terminated' => (clone $baseQuery)
+                ->whereHas('partnerships', fn (Builder $q) => $q->where('tenant_id', $tenantId)->whereIn('status', [
+                    StatusKerjaSama::Rejected,
+                    StatusKerjaSama::Cancelled,
+                    StatusKerjaSama::Blocked,
+                ]))
+                ->count(),
         ];
     }
 }

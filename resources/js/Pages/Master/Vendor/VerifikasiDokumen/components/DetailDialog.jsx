@@ -122,14 +122,14 @@ export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject, 
                             </div>
                             <VerificationStatusBadge status={vendor.verification_status} isActive={vendor.is_active ?? true} />
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-muted-foreground pt-1 border-t">
-                            <div className="flex items-center gap-1.5">
-                                <Mail className="size-3.5" />
-                                <span className="truncate">{vendor.contact_email || '-'}</span>
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs text-muted-foreground pt-1.5 border-t">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <Mail className="size-3.5 shrink-0" />
+                                <span className="truncate text-foreground">{vendor.contact_email || '-'}</span>
                             </div>
-                            <div className="flex items-center gap-1.5">
-                                <Phone className="size-3.5" />
-                                <span>{vendor.phone || '-'}</span>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <Phone className="size-3.5 shrink-0" />
+                                <span className="text-foreground">{vendor.phone || '-'}</span>
                             </div>
                         </div>
                         {vendor.kategori_komoditas && (

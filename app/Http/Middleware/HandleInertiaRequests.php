@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\VerificationStatus;
 use App\Models\DokumenLegalitasVendor;
 use App\Models\Invoice;
 use App\Models\Komoditas;
@@ -50,16 +51,18 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $this->resolveAuthenticatedUser($request);
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
-                'role' => fn () => $this->rolePayload($request->user()),
-                'company' => fn () => $this->companyPayload($request->user()),
-                'can' => fn () => $this->navigationPermissions($request->user()),
+                'user' => $user,
+                'role' => fn () => $this->rolePayload($user),
+                'company' => fn () => $this->companyPayload($user),
+                'can' => fn () => $this->navigationPermissions($user),
             ],
-            'user' => $request->user(),
-            'unread_notifications_count' => fn () => $request->user() ? app(NotificationRepositoryInterface::class)->countUnreadForUser($request->user()) : 0,
+            'user' => $user,
+            'unread_notifications_count' => fn () => $user ? app(NotificationRepositoryInterface::class)->countUnreadForUser($user) : 0,
             'aplikasi' => fn () => app(PengaturanService::class)->profilPublik(),
             'status' => fn () => $request->session()->get('status'),
             'flash' => [
@@ -69,6 +72,34 @@ class HandleInertiaRequests extends Middleware
                 'info' => fn () => $request->session()->get('info'),
             ],
         ];
+    }
+
+    /**
+     * Only treat the session as authenticated when the user and associated company are active & approved.
+     */
+    private function resolveAuthenticatedUser(Request $request): ?User
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User || ! $user->is_active) {
+            return null;
+        }
+
+        if ($user->tenant_id !== null) {
+            $tenant = $user->perusahaanBuyer;
+            if ($tenant && (! $tenant->is_active || $tenant->verification_status !== VerificationStatus::Approved)) {
+                return null;
+            }
+        }
+
+        if ($user->vendor_id !== null) {
+            $vendor = $user->vendor;
+            if ($vendor && (! $vendor->is_active || $vendor->verification_status !== VerificationStatus::Approved)) {
+                return null;
+            }
+        }
+
+        return $user;
     }
 
     /**

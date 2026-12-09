@@ -100,6 +100,9 @@ class RoleAccessTest extends TestCase
             ]],
             'manajemen' => [RoleName::Manajemen, [
                 ...$none,
+                'purchase_order.view_any' => true,
+                'harga_pagu.view_any' => true,
+                'pengiriman.view_any' => true,
                 'penerimaan_barang.view_any' => true,
                 'sengketa.view_any' => true,
                 'vendor.view_any' => true,
@@ -125,7 +128,6 @@ class RoleAccessTest extends TestCase
                 'penerimaan_barang.view_any' => true,
                 'sengketa.view_any' => true,
                 'perusahaan.view' => true,
-                'pengguna.view_any' => true,
                 'kerja-sama.calon-mitra.view' => true,
             ]],
         ];
@@ -172,11 +174,12 @@ class RoleAccessTest extends TestCase
             'purchasing opens manajemen perusahaan' => [RoleName::Purchasing, '/manajemen/perusahaan'],
             'superadmin opens manajemen perusahaan' => [RoleName::Superadmin, '/manajemen/perusahaan'],
             'superadmin opens pengiriman' => [RoleName::Superadmin, '/pengiriman'],
-            'manajemen opens pengiriman' => [RoleName::Manajemen, '/pengiriman'],
+            'manajemen opens create pengiriman' => [RoleName::Manajemen, '/pengiriman/create'],
             'purchasing opens create pengiriman' => [RoleName::Purchasing, '/pengiriman/create'],
             'owner opens create pengiriman' => [RoleName::Owner, '/pengiriman/create'],
             'qc opens create pengiriman' => [RoleName::QcGudang, '/pengiriman/create'],
             'superadmin opens inspeksi qc' => [RoleName::Superadmin, '/inspeksi-qc'],
+            'owner opens create inspeksi qc' => [RoleName::Owner, '/inspeksi-qc/create'],
             'purchasing opens create inspeksi qc' => [RoleName::Purchasing, '/inspeksi-qc/create'],
             'manajemen opens create inspeksi qc' => [RoleName::Manajemen, '/inspeksi-qc/create'],
             'vendor opens create inspeksi qc' => [RoleName::Vendor, '/inspeksi-qc/create'],
@@ -327,7 +330,8 @@ class RoleAccessTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Manajemen/RoleAkses/Index')
                 ->has('roles.data', 6)
-                ->where('roles.data', fn ($roles) => collect($roles)->firstWhere('name', 'owner')['users_count'] === 1)
+                ->where('roles.data', fn ($roles) => collect($roles)->firstWhere('name', 'owner')['users_count'] === 1
+                    && collect($roles)->firstWhere('name', 'superadmin')['can']['update'] === false)
                 ->has('permission_groups', 12)
             );
     }
@@ -384,14 +388,24 @@ class RoleAccessTest extends TestCase
             ->assertSessionHasErrors('permissions');
     }
 
-    public function test_superadmin_cannot_revoke_own_role_management_access(): void
+    public function test_superadmin_role_is_permanently_locked_and_cannot_be_updated(): void
     {
         $superadmin = $this->userWithRole(RoleName::Superadmin);
+        $superadminRole = Role::where('name', 'superadmin')->firstOrFail();
+        $originalDescription = $superadminRole->description;
 
         $this->actingAs($superadmin)->put('/manajemen/role-akses/superadmin', [
+            'description' => 'Deskripsi diubah',
             'permissions' => ['komoditas.view_any'],
-        ])->assertSessionHasErrors('permissions');
+        ])->assertSessionHasErrors('role');
 
+        $this->actingAs($superadmin)->putJson('/manajemen/role-akses/superadmin', [
+            'description' => 'Deskripsi diubah',
+            'permissions' => ['komoditas.view_any'],
+        ])->assertUnprocessable();
+
+        $this->assertSame($originalDescription, $superadminRole->fresh()->description);
+        $this->assertTrue($superadminRole->fresh()->hasPermission('role.update'));
         $this->actingAs($superadmin->fresh())->get('/manajemen/role-akses')->assertOk();
     }
 

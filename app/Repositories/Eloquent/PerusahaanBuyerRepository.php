@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\StatusKerjaSama;
+use App\Helpers\LocationHelper;
 use App\Models\PerusahaanBuyer;
 use App\Repositories\Contracts\PerusahaanBuyerRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -79,6 +81,9 @@ class PerusahaanBuyerRepository implements PerusahaanBuyerRepositoryInterface
                     $sub->where('company_name', $op, "%{$search}%")
                         ->orWhere('tax_number', $op, "%{$search}%")
                         ->orWhere('address', $op, "%{$search}%")
+                        ->orWhere('city', $op, "%{$search}%")
+                        ->orWhere('province', $op, "%{$search}%")
+                        ->orWhere('postal_code', $op, "%{$search}%")
                         ->orWhereHas('users', function ($userSub) use ($search, $op) {
                             $userSub->where('name', $op, "%{$search}%")
                                 ->orWhere('email', $op, "%{$search}%");
@@ -119,14 +124,15 @@ class PerusahaanBuyerRepository implements PerusahaanBuyerRepositoryInterface
     }
 
     /**
-     * Paginate active, verified tenants that do NOT yet have any partnership with the given vendor.
+     * Paginate active, verified tenants along with their partnership state for the given vendor.
      *
-     * @param  array<string, mixed>  $filters  Keys: search, lokasi, sort, direction
+     * @param  array<string, mixed>  $filters  Keys: search, lokasi, partnership_status, sort, direction
      */
-    public function paginateCalonMitra(int $vendorId, array $filters, int $perPage = 12): LengthAwarePaginator
+    public function paginateCalonMitra(int $vendorId, array $filters, int $perPage = 10): LengthAwarePaginator
     {
         $search = isset($filters['search']) ? trim((string) $filters['search']) : '';
         $lokasi = isset($filters['lokasi']) ? trim((string) $filters['lokasi']) : '';
+        $partnershipStatus = isset($filters['partnership_status']) ? trim((string) $filters['partnership_status']) : 'all';
 
         $allowedSorts = ['company_name', 'address', 'created_at'];
         $sort = in_array($filters['sort'] ?? '', $allowedSorts, true) ? $filters['sort'] : 'company_name';
@@ -136,20 +142,113 @@ class PerusahaanBuyerRepository implements PerusahaanBuyerRepositoryInterface
         $op = $driver === 'pgsql' ? 'ilike' : 'like';
 
         $query = $this->model->newQuery()
+            ->with([
+                'users' => fn ($q) => $q->whereHas('role', fn ($roleQuery) => $roleQuery->where('name', 'owner')),
+                'kerjaSama' => fn ($q) => $q->where('vendor_id', $vendorId),
+            ])
             ->where('is_active', true)
             ->where('verification_status', 'approved')
-            ->whereDoesntHave('kerjaSama', fn ($q) => $q->where('vendor_id', $vendorId))
             ->when($search !== '', function ($q) use ($search, $op) {
                 $q->where(function ($sub) use ($search, $op) {
                     $sub->where('company_name', $op, "%{$search}%")
-                        ->orWhere('address', $op, "%{$search}%");
+                        ->orWhere('phone', $op, "%{$search}%")
+                        ->orWhere('address', $op, "%{$search}%")
+                        ->orWhere('city', $op, "%{$search}%")
+                        ->orWhere('province', $op, "%{$search}%")
+                        ->orWhere('postal_code', $op, "%{$search}%")
+                        ->orWhereHas('users', function ($userSub) use ($search, $op) {
+                            $userSub->whereHas('role', fn ($roleQuery) => $roleQuery->where('name', 'owner'))
+                                ->where('email', $op, "%{$search}%");
+                        });
                 });
             })
-            ->when($lokasi !== '', function ($q) use ($lokasi, $op) {
-                $q->where('address', $op, "%{$lokasi}%");
+            ->when($lokasi !== '' && $lokasi !== 'all', function ($q) use ($lokasi) {
+                LocationHelper::applyProvinceFilter($q, $lokasi);
+            })
+            ->when($partnershipStatus !== '' && $partnershipStatus !== 'all', function ($q) use ($vendorId, $partnershipStatus) {
+                if ($partnershipStatus === 'agreed') {
+                    $q->whereHas('kerjaSama', fn ($p) => $p->where('vendor_id', $vendorId)->where('status', StatusKerjaSama::Agreed));
+
+                    return;
+                }
+
+                if ($partnershipStatus === 'incoming_invitation') {
+                    $q->whereHas('kerjaSama', fn ($p) => $p
+                        ->where('vendor_id', $vendorId)
+                        ->where('status', StatusKerjaSama::Pending)
+                        ->where('requested_by', 'tenant'));
+
+                    return;
+                }
+
+                if ($partnershipStatus === 'outgoing_pending') {
+                    $q->whereHas('kerjaSama', fn ($p) => $p
+                        ->where('vendor_id', $vendorId)
+                        ->where('status', StatusKerjaSama::Pending)
+                        ->where('requested_by', 'vendor'));
+
+                    return;
+                }
+
+                if ($partnershipStatus === 'none') {
+                    $q->whereDoesntHave('kerjaSama', fn ($p) => $p->where('vendor_id', $vendorId));
+
+                    return;
+                }
+
+                if ($partnershipStatus === 'terminated') {
+                    $q->whereHas('kerjaSama', fn ($p) => $p
+                        ->where('vendor_id', $vendorId)
+                        ->whereIn('status', [
+                            StatusKerjaSama::Rejected,
+                            StatusKerjaSama::Cancelled,
+                            StatusKerjaSama::Blocked,
+                        ]));
+                }
             })
             ->orderBy($sort, $direction);
 
         return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Get partnership summary counts for active and approved tenants from a vendor perspective.
+     *
+     * @return array{total: int, agreed: int, incoming_invitation: int, outgoing_pending: int}
+     */
+    public function getCalonMitraStats(int $vendorId): array
+    {
+        $baseQuery = $this->model->newQuery()
+            ->where('is_active', true)
+            ->where('verification_status', 'approved');
+
+        return [
+            'total' => (clone $baseQuery)->count(),
+            'agreed' => (clone $baseQuery)
+                ->whereHas('kerjaSama', fn ($q) => $q->where('vendor_id', $vendorId)->where('status', StatusKerjaSama::Agreed))
+                ->count(),
+            'incoming_invitation' => (clone $baseQuery)
+                ->whereHas('kerjaSama', fn ($q) => $q
+                    ->where('vendor_id', $vendorId)
+                    ->where('status', StatusKerjaSama::Pending)
+                    ->where('requested_by', 'tenant'))
+                ->count(),
+            'outgoing_pending' => (clone $baseQuery)
+                ->whereHas('kerjaSama', fn ($q) => $q
+                    ->where('vendor_id', $vendorId)
+                    ->where('status', StatusKerjaSama::Pending)
+                    ->where('requested_by', 'vendor'))
+                ->count(),
+        ];
+    }
+
+    /**
+     * Get the 38 official Indonesian provinces for location filtering.
+     *
+     * @return list<string>
+     */
+    public function getAvailableProvincesForVendor(): array
+    {
+        return LocationHelper::getOfficialProvinces();
     }
 }

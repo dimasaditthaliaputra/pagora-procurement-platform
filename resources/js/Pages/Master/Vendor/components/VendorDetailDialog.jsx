@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { router } from '@inertiajs/react';
 import {
     Dialog,
     DialogContent,
@@ -6,167 +8,492 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/Components/ui/dialog';
-import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Label } from '@/Components/ui/label';
+import { Textarea } from '@/Components/ui/textarea';
+import { LoadingButton } from '@/Components/loading-button';
+import { notify } from '@/lib/notify';
+import { cn } from '@/lib/utils';
+import { limitNpwpInput } from '@/lib/validators';
 import {
+    AlertCircle,
     Building2,
     CheckCircle2,
-    Clock,
+    Download,
     FileText,
     Mail,
     MapPin,
     Phone,
     ShieldAlert,
-    ShieldCheck,
-    Tag,
-    UserCheck,
     XCircle,
 } from 'lucide-react';
+import { PartnershipStatusBadge } from '../columns';
 
-export function VendorDetailDialog({ vendor, open, onOpenChange, onBlock, onUnblock, canManage }) {
+const VENDOR_DOCUMENT_LABELS = {
+    npwp: 'NPWP Perusahaan',
+    nib: 'NIB',
+    ktp: 'KTP Penanggung Jawab',
+    ktp_penanggung_jawab: 'KTP Penanggung Jawab',
+    sppkp: 'SPPKP',
+    dokumen_sppkp: 'SPPKP',
+    siup: 'SIUP',
+    akta: 'Akta Pendirian',
+    akta_pendirian: 'Akta Pendirian',
+    sk_kemenkumham: 'SK Kemenkumham',
+};
+
+const BUSINESS_ENTITY_LABELS = {
+    pt: 'Perseroan Terbatas (PT)',
+    cv: 'Commanditaire Vennootschap (CV)',
+    firma: 'Firma',
+    koperasi: 'Koperasi',
+    perorangan: 'Perorangan',
+    ud: 'Usaha Dagang (UD)',
+};
+
+function formatDocumentLabel(type) {
+    if (!type) return 'Dokumen';
+    const normalized = String(type).toLowerCase().trim();
+    if (VENDOR_DOCUMENT_LABELS[normalized]) {
+        return VENDOR_DOCUMENT_LABELS[normalized];
+    }
+
+    return normalized
+        .split('_')
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+}
+
+export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = false }) {
+    const [mode, setMode] = useState('view'); // 'view' | 'reject' | 'end'
+    const [rejectionReason, setRejectionReason] = useState('');
+    const [rejectionError, setRejectionError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (!open) {
+            setMode('view');
+            setRejectionReason('');
+            setRejectionError('');
+            setSubmitting(false);
+        }
+    }, [open, vendor?.uuid]);
+
     if (!vendor) return null;
 
-    const isBlocked = !vendor.is_active;
+    const documents = (vendor.documents ?? []).filter(
+        (doc) => !['ktp', 'ktp_penanggung_jawab'].includes(String(doc.document_type ?? '').toLowerCase())
+    );
+    const partnership = vendor.partnership ?? null;
+    const isIncomingPending =
+        partnership?.status === 'pending' && partnership?.requested_by === 'vendor';
+    const isOutgoingPending =
+        partnership?.status === 'pending' && partnership?.requested_by === 'tenant';
+    const isAgreed = partnership?.status === 'agreed';
+    const businessEntityLabel = vendor.business_entity
+        ? BUSINESS_ENTITY_LABELS[String(vendor.business_entity).toLowerCase()] ||
+          String(vendor.business_entity).toUpperCase()
+        : null;
+
+    const handleOpenChange = (nextOpen) => {
+        if (submitting) return;
+        onOpenChange(nextOpen);
+    };
+
+    const handleAccept = () => {
+        setSubmitting(true);
+        router.post(
+            `/master/vendor/${vendor.uuid}/kemitraan/respon`,
+            { action: 'accept' },
+            {
+                preserveScroll: true,
+                onSuccess: () => onOpenChange(false),
+                onError: () => notify.validationFailed(),
+                onFinish: () => setSubmitting(false),
+            }
+        );
+    };
+
+    const handleConfirmReject = (e) => {
+        e.preventDefault();
+        const trimmed = rejectionReason.trim();
+        if (!trimmed) {
+            setRejectionError('Alasan penolakan kemitraan wajib diisi.');
+            notify.validationFailed();
+            return;
+        }
+        if (trimmed.length > 1000) {
+            setRejectionError('Alasan penolakan maksimal 1000 karakter.');
+            notify.validationFailed();
+            return;
+        }
+
+        setSubmitting(true);
+        router.post(
+            `/master/vendor/${vendor.uuid}/kemitraan/respon`,
+            { action: 'reject', rejection_reason: trimmed },
+            {
+                preserveScroll: true,
+                onSuccess: () => onOpenChange(false),
+                onError: (errs) => {
+                    if (errs?.rejection_reason) {
+                        setRejectionError(errs.rejection_reason);
+                    }
+                    notify.validationFailed();
+                },
+                onFinish: () => setSubmitting(false),
+            }
+        );
+    };
+
+    const handleConfirmEndPartnership = () => {
+        setSubmitting(true);
+        router.post(
+            `/master/vendor/${vendor.uuid}/kemitraan/akhiri`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => onOpenChange(false),
+                onFinish: () => setSubmitting(false),
+            }
+        );
+    };
+
+    const hasFooterActions = canManage && mode === 'view' && (isIncomingPending || isAgreed);
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-xl">
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogContent
+                className="sm:max-w-2xl max-h-[90vh] overflow-y-auto"
+                onPointerDownOutside={(e) => submitting && e.preventDefault()}
+                onEscapeKeyDown={(e) => submitting && e.preventDefault()}
+            >
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Building2 className="size-5 text-emerald-600" />
-                        Detail Informasi Rekanan Vendor
+                        <FileText className="size-5 text-emerald-600" />
+                        Detail Rekanan Vendor
                     </DialogTitle>
                     <DialogDescription>
-                        Profil lengkap rekanan pengadaan barang dan komoditas.
+                        Profil rekanan vendor terverifikasi, dokumen legalitas, dan status kemitraan.
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4 py-2 text-sm">
-                    {/* Header Box */}
-                    <div className="rounded-lg border bg-muted/40 p-4 space-y-3">
+                    {/* Profil Vendor */}
+                    <div className="rounded-lg border bg-muted/30 p-3.5 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 font-semibold text-foreground min-w-0">
+                                <Building2 className="size-4 text-emerald-600 shrink-0" />
+                                <span className="truncate">{vendor.company_name}</span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <Badge
+                                    variant="outline"
+                                    className="bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25 font-medium inline-flex items-center gap-1"
+                                >
+                                    <CheckCircle2 className="size-3.5" />
+                                    Terverifikasi
+                                </Badge>
+                                <PartnershipStatusBadge partnership={partnership} />
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs text-muted-foreground pt-2 border-t">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <Mail className="size-3.5 shrink-0" />
+                                <span className="truncate text-foreground">{vendor.contact_email || '-'}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <Phone className="size-3.5 shrink-0" />
+                                <span className="text-foreground">{vendor.phone || '-'}</span>
+                            </div>
+                        </div>
+
+                        {vendor.kategori_komoditas && (
+                            <div className="text-xs">
+                                <span className="text-muted-foreground">Komoditas: </span>
+                                <span className="font-medium text-foreground">
+                                    {vendor.kategori_komoditas}
+                                </span>
+                            </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs pt-2 border-t">
+                            {businessEntityLabel && (
+                                <div>
+                                    <span className="text-muted-foreground">Bentuk Usaha: </span>
+                                    <span className="font-medium text-foreground">{businessEntityLabel}</span>
+                                </div>
+                            )}
                             <div>
-                                <h3 className="font-semibold text-lg text-foreground">
-                                    {vendor.company_name}
-                                </h3>
-                                <p className="text-xs text-muted-foreground">
-                                    Slug: <code className="bg-muted px-1.5 py-0.5 rounded text-xs">{vendor.slug}</code>
+                                <span className="text-muted-foreground">Status PKP: </span>
+                                <span
+                                    className={cn(
+                                        'inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium',
+                                        vendor.is_pkp
+                                            ? 'bg-primary/10 text-primary'
+                                            : 'bg-muted text-muted-foreground'
+                                    )}
+                                >
+                                    {vendor.is_pkp ? 'PKP (PPN)' : 'Non-PKP (Non PPN)'}
+                                </span>
+                            </div>
+                        </div>
+
+                        {vendor.address && (
+                            <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                                <MapPin className="size-3.5 shrink-0 mt-0.5" />
+                                <span>{vendor.address}</span>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Status Banner / Catatan Kemitraan */}
+                    {isIncomingPending && (
+                        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
+                            <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                            <span>
+                                Vendor ini mengajukan permohonan kemitraan ke perusahaan Anda. Tinjau berkas legalitas sebelum menerima atau menolak pengajuan.
+                            </span>
+                        </div>
+                    )}
+
+                    {isOutgoingPending && (
+                        <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground flex items-start gap-2">
+                            <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                            <span>
+                                Undangan kemitraan telah dikirim ke vendor dan sedang menunggu tanggapan.
+                            </span>
+                        </div>
+                    )}
+
+                    {partnership?.status === 'rejected' && partnership?.rejection_reason && (
+                        <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-xs space-y-1">
+                            <div className="flex items-center gap-1.5 font-semibold text-destructive">
+                                <XCircle className="size-3.5" />
+                                <span>Alasan Penolakan Kemitraan:</span>
+                            </div>
+                            <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+                                {partnership.rejection_reason}
+                            </p>
+                        </div>
+                    )}
+
+                    {partnership?.status === 'blocked' && partnership?.block_reason && (
+                        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs space-y-1">
+                            <div className="flex items-center gap-1.5 font-semibold text-destructive">
+                                <ShieldAlert className="size-3.5" />
+                                <span>Alasan Pemblokiran Kemitraan:</span>
+                            </div>
+                            <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+                                {partnership.block_reason}
+                            </p>
+                        </div>
+                    )}
+
+                    {/* Berkas Legalitas */}
+                    <div className="rounded-lg border p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                <FileText className="size-3.5" />
+                                Berkas Legalitas
+                            </h4>
+                            <span className="text-xs text-muted-foreground">
+                                {documents.length} Dokumen
+                            </span>
+                        </div>
+
+                        {documents.length > 0 ? (
+                            <div className="space-y-2">
+                                {documents.map((doc) => {
+                                    const docLabel = formatDocumentLabel(doc.document_type);
+                                    const docNumber =
+                                        doc.document_type === 'npwp' && doc.document_number
+                                            ? limitNpwpInput(doc.document_number)
+                                            : doc.document_number;
+
+                                    return (
+                                        <div
+                                            key={doc.uuid}
+                                            className="rounded-md border bg-muted/30 p-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                                        >
+                                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                                <FileText className="size-4 text-emerald-600 shrink-0" />
+                                                <div className="min-w-0 flex-1 space-y-0.5">
+                                                    <p className="text-xs font-medium text-foreground truncate">
+                                                        {docLabel}
+                                                    </p>
+                                                    <p className="font-mono text-[11px] text-muted-foreground truncate">
+                                                        {docNumber ? `No: ${docNumber}` : 'Nomor dokumen tidak dicantumkan'}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            {doc.file_url && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    asChild
+                                                    className="h-7 gap-1.5 px-2.5 text-xs shrink-0"
+                                                >
+                                                    <a href={doc.file_url} target="_blank" rel="noreferrer">
+                                                        <Download className="size-3.5" />
+                                                        Unduh Berkas
+                                                    </a>
+                                                </Button>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <p className="text-xs text-muted-foreground italic">
+                                Belum ada berkas legalitas tersimpan.
+                            </p>
+                        )}
+                    </div>
+
+                    {/* Inline Form: Konfirmasi Penolakan Kemitraan */}
+                    {mode === 'reject' && (
+                        <form
+                            onSubmit={handleConfirmReject}
+                            noValidate
+                            className="rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 space-y-3"
+                        >
+                            <div className="space-y-1.5">
+                                <Label htmlFor="partnership_rejection_reason" className="text-xs font-semibold text-destructive">
+                                    Alasan Penolakan Kemitraan <span className="text-destructive">*</span>
+                                </Label>
+                                <Textarea
+                                    id="partnership_rejection_reason"
+                                    rows={3}
+                                    maxLength={1000}
+                                    value={rejectionReason}
+                                    onChange={(e) => {
+                                        setRejectionReason(e.target.value.slice(0, 1000));
+                                        if (rejectionError) setRejectionError('');
+                                    }}
+                                    disabled={submitting}
+                                    placeholder="Tuliskan alasan penolakan pengajuan kemitraan untuk diinformasikan ke vendor..."
+                                    aria-invalid={Boolean(rejectionError)}
+                                    className={cn(
+                                        'text-sm resize-none bg-background',
+                                        rejectionError && 'border-destructive focus-visible:ring-destructive'
+                                    )}
+                                />
+                                {rejectionError && (
+                                    <p className="text-xs font-medium text-destructive">{rejectionError}</p>
+                                )}
+                            </div>
+                            <div className="flex items-center justify-end gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={submitting}
+                                    onClick={() => {
+                                        setMode('view');
+                                        setRejectionError('');
+                                    }}
+                                >
+                                    Batal
+                                </Button>
+                                <LoadingButton
+                                    type="submit"
+                                    variant="destructive"
+                                    size="sm"
+                                    loading={submitting}
+                                    loadingText="Menolak..."
+                                >
+                                    Konfirmasi Penolakan
+                                </LoadingButton>
+                            </div>
+                        </form>
+                    )}
+
+                    {/* Inline Form: Konfirmasi Akhiri Kemitraan */}
+                    {mode === 'end' && (
+                        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 space-y-3">
+                            <div className="space-y-1 text-xs">
+                                <p className="font-semibold text-destructive flex items-center gap-1.5">
+                                    <ShieldAlert className="size-4 shrink-0" />
+                                    Akhiri Kemitraan dengan {vendor.company_name}?
+                                </p>
+                                <p className="text-muted-foreground leading-relaxed">
+                                    Setelah kemitraan diakhiri, pembuatan Purchase Order baru dengan vendor ini akan dihentikan. Aksi hanya dapat dilanjutkan apabila tidak ada PO aktif atau sengketa terbuka.
                                 </p>
                             </div>
-                            <div className="flex items-center gap-2">
-                                {isBlocked ? (
-                                    <Badge variant="destructive" className="flex items-center gap-1 font-semibold">
-                                        <ShieldAlert className="size-3.5" />
-                                        DIBLOKIR
-                                    </Badge>
-                                ) : (
-                                    <Badge className="bg-emerald-500 hover:bg-emerald-600 text-white flex items-center gap-1">
-                                        <CheckCircle2 className="size-3.5" />
-                                        Aktif
-                                    </Badge>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs border-t pt-3">
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <Mail className="size-4 shrink-0 text-foreground" />
-                                <span className="text-foreground font-medium">{vendor.contact_email || '-'}</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <Phone className="size-4 shrink-0 text-foreground" />
-                                <span className="text-foreground font-medium">{vendor.phone || '-'}</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-muted-foreground sm:col-span-2">
-                                <MapPin className="size-4 shrink-0 text-foreground" />
-                                <span className="text-foreground">{vendor.address || 'Alamat belum dilengkapi'}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Kategori & Status Verifikasi */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="rounded-md border p-3 bg-card">
-                            <span className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5">
-                                <Tag className="size-3.5" /> Kategori Komoditas
-                            </span>
-                            <p className="font-medium text-foreground text-sm">
-                                {vendor.kategori_komoditas || 'Umum'}
-                            </p>
-                        </div>
-                        <div className="rounded-md border p-3 bg-card">
-                            <span className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5">
-                                <FileText className="size-3.5" /> Verifikasi Dokumen Legalitas
-                            </span>
-                            <div>
-                                {vendor.verification_status === 'approved' ? (
-                                    <Badge className="bg-emerald-600 text-white">Terverifikasi</Badge>
-                                ) : vendor.verification_status === 'rejected' ? (
-                                    <Badge variant="destructive">Ditolak</Badge>
-                                ) : (
-                                    <Badge variant="outline" className="text-amber-600 border-amber-300 bg-amber-50 dark:bg-amber-950/40">
-                                        Pending Review
-                                    </Badge>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Catatan Pemblokiran jika Vendor Diblokir */}
-                    {isBlocked && (
-                        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 space-y-2">
-                            <div className="flex items-center gap-2 text-destructive font-semibold text-xs">
-                                <ShieldAlert className="size-4" />
-                                <span>Informasi Pemblokiran Vendor</span>
-                            </div>
-                            <p className="text-sm font-medium text-foreground bg-background/60 p-2.5 rounded border border-destructive/20 italic">
-                                "{vendor.block_reason || 'Tidak ada catatan alasan pemblokiran.'}"
-                            </p>
-                            <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground pt-1">
-                                <span>
-                                    Eksekutor: <strong className="text-foreground">{vendor.blocked_by_user?.name ?? 'Manajemen'}</strong>
-                                </span>
-                                <span>
-                                    Waktu: {vendor.blocked_at ? new Date(vendor.blocked_at).toLocaleString('id-ID') : '-'}
-                                </span>
+                            <div className="flex items-center justify-end gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={submitting}
+                                    onClick={() => setMode('view')}
+                                >
+                                    Batal
+                                </Button>
+                                <LoadingButton
+                                    type="button"
+                                    variant="destructive"
+                                    size="sm"
+                                    loading={submitting}
+                                    loadingText="Memproses..."
+                                    onClick={handleConfirmEndPartnership}
+                                >
+                                    Ya, Akhiri Kemitraan
+                                </LoadingButton>
                             </div>
                         </div>
                     )}
                 </div>
 
-                <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between sm:space-x-2">
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
-                        Tutup
-                    </Button>
-
-                    {canManage && (
-                        <div>
-                            {isBlocked ? (
+                {hasFooterActions && (
+                    <DialogFooter className="flex items-center justify-end gap-2 pt-2">
+                        {isIncomingPending && (
+                            <>
                                 <Button
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                                    onClick={() => {
-                                        onOpenChange(false);
-                                        onUnblock?.(vendor);
-                                    }}
-                                >
-                                    <ShieldCheck className="size-4 mr-1.5" />
-                                    Buka Blokir Vendor
-                                </Button>
-                            ) : (
-                                <Button
+                                    type="button"
                                     variant="destructive"
-                                    onClick={() => {
-                                        onOpenChange(false);
-                                        onBlock?.(vendor);
-                                    }}
+                                    size="sm"
+                                    disabled={submitting}
+                                    className="gap-1.5 cursor-pointer"
+                                    onClick={() => setMode('reject')}
                                 >
-                                    <ShieldAlert className="size-4 mr-1.5" />
-                                    Blokir Rekanan Ini
+                                    <XCircle className="size-3.5" />
+                                    Tolak
                                 </Button>
-                            )}
-                        </div>
-                    )}
-                </DialogFooter>
+                                <LoadingButton
+                                    type="button"
+                                    size="sm"
+                                    loading={submitting}
+                                    loadingText="Menyetujui..."
+                                    className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                                    onClick={handleAccept}
+                                >
+                                    <CheckCircle2 className="size-3.5" />
+                                    Terima Kemitraan
+                                </LoadingButton>
+                            </>
+                        )}
+
+                        {isAgreed && (
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                disabled={submitting}
+                                className="gap-1.5 cursor-pointer"
+                                onClick={() => setMode('end')}
+                            >
+                                <XCircle className="size-3.5" />
+                                Akhiri Kemitraan
+                            </Button>
+                        )}
+                    </DialogFooter>
+                )}
             </DialogContent>
         </Dialog>
     );

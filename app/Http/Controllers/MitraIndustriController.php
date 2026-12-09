@@ -11,11 +11,9 @@ use App\Http\Requests\Vendor\BukaBlokirVendorRequest;
 use App\Http\Requests\Vendor\UndangVendorRequest;
 use App\Http\Requests\Verifikasi\VerifikasiDokumenRequest;
 use App\Http\Requests\Verifikasi\VerifikasiTenantRequest;
-use App\Http\Resources\VendorResource;
 use App\Http\Resources\VerifikasiTenantResource;
 use App\Http\Resources\VerifikasiVendorResource;
 use App\Models\User;
-use App\Services\VendorRegistrationService;
 use App\Services\VendorService;
 use App\Services\VerifikasiDokumenService;
 use App\Services\VerifikasiTenantService;
@@ -49,27 +47,19 @@ class MitraIndustriController extends Controller
                 $tab = 'tenant';
             }
 
-            $vendorSection = (string) $request->input('vendor_section', 'verifikasi');
-            if (! in_array($vendorSection, ['verifikasi', 'rekanan'], true)) {
-                $vendorSection = 'verifikasi';
-            }
-
             $search = trim((string) $request->input('search', ''));
             $status = (string) $request->input('status', 'all');
-            $statusAktif = (string) $request->input('is_active', 'all');
             $perPage = min(max((int) $request->input('per_page', 10), 5), 50);
 
             $pageData = [
                 'active_tab' => $tab,
-                'active_vendor_section' => $vendorSection,
                 'tenant_stats' => $this->tenantService->getStatusCounts(),
                 'vendor_stats' => $this->vendorService->getStatusCounts(),
+                'vendor_tab_stats' => $this->vendorDocService->getUnifiedStatusCounts(),
                 'filters' => [
                     'tab' => $tab,
-                    'vendor_section' => $vendorSection,
                     'search' => $search,
                     'status' => $status,
-                    'is_active' => $statusAktif,
                     'per_page' => $perPage,
                 ],
             ];
@@ -84,29 +74,13 @@ class MitraIndustriController extends Controller
 
                 $pageData['tenants'] = VerifikasiTenantResource::collection($tenants);
             } else {
-                // Tab Vendor
-                if ($vendorSection === 'verifikasi') {
-                    $docFilters = [
-                        'search' => $search ?: null,
-                        'verification_status' => $status !== 'all' ? $status : null,
-                        'per_page' => $perPage,
-                    ];
-                    $vendorDocs = $this->vendorDocService->paginate($docFilters, $perPage);
-                    $pageData['vendor_docs'] = VerifikasiVendorResource::collection($vendorDocs);
-                } else {
-                    $rekananFilters = [
-                        'search' => $search ?: null,
-                        'is_active' => $statusAktif !== 'all' ? $statusAktif : null,
-                        'verification_status' => $status !== 'all' ? $status : null,
-                        'sort' => (string) $request->input('sort', 'created_at'),
-                        'direction' => (string) $request->input('direction', 'desc'),
-                        'per_page' => $perPage,
-                    ];
-                    $vendorRekanan = $this->vendorService->paginate($rekananFilters, $perPage);
-                    $pageData['vendor_rekanan'] = VendorResource::collection($vendorRekanan);
-                    $pageData['kategori_options'] = VendorRegistrationService::KATEGORI_OPTIONS;
-                    $pageData['can_manage'] = true;
-                }
+                $vendorFilters = [
+                    'search' => $search ?: null,
+                    'status' => $status !== 'all' ? $status : null,
+                    'per_page' => $perPage,
+                ];
+                $vendors = $this->vendorDocService->paginateForMitra($vendorFilters, $perPage);
+                $pageData['vendor_docs'] = VerifikasiVendorResource::collection($vendors);
             }
 
             if ($request->expectsJson() && ! $request->header('X-Inertia')) {
@@ -125,8 +99,12 @@ class MitraIndustriController extends Controller
     public function verifyTenant(VerifikasiTenantRequest $request, string $uuid): JsonResponse|RedirectResponse
     {
         try {
-            /** @var User $user */
+            /** @var User|null $user */
             $user = $request->user();
+            if (! $user instanceof User) {
+                return ResponseHelper::forbidden('Sesi pengguna tidak valid.', null, $request);
+            }
+
             $validated = $request->validated();
 
             $tenant = $this->tenantService->verify(
@@ -187,15 +165,19 @@ class MitraIndustriController extends Controller
     public function verifyVendorDoc(VerifikasiDokumenRequest $request, string $uuid): JsonResponse|RedirectResponse
     {
         try {
-            /** @var User $user */
+            /** @var User|null $user */
             $user = $request->user();
+            if (! $user instanceof User) {
+                return ResponseHelper::forbidden('Sesi pengguna tidak valid.', null, $request);
+            }
+
             $validated = $request->validated();
 
             $doc = $this->vendorDocService->verify(
                 $uuid,
                 (string) ($validated['aksi'] ?? ''),
                 $user,
-                isset($validated['catatan']) ? (string) $validated['catatan'] : null
+                isset($validated['rejection_reason']) ? (string) $validated['rejection_reason'] : null
             );
 
             $msg = $doc->verification_status === VerificationStatus::Approved
@@ -205,7 +187,7 @@ class MitraIndustriController extends Controller
             return ResponseHelper::success(
                 $msg,
                 null,
-                route('manajemen.mitra-industri.index', ['tab' => 'vendor', 'vendor_section' => 'verifikasi']),
+                route('manajemen.mitra-industri.index', ['tab' => 'vendor']),
                 $request
             );
         } catch (ValidationException $e) {
@@ -221,7 +203,7 @@ class MitraIndustriController extends Controller
     public function downloadVendorDoc(Request $request, string $uuid): StreamedResponse|JsonResponse|RedirectResponse
     {
         try {
-            $document = $this->vendorDocService->findDocumentByUuid($uuid);
+            $document = $this->vendorDocService->findByUuid($uuid);
 
             /** @var FilesystemAdapter $disk */
             $disk = Storage::disk('local');
@@ -245,14 +227,17 @@ class MitraIndustriController extends Controller
     public function undangVendor(UndangVendorRequest $request): JsonResponse|RedirectResponse
     {
         try {
-            /** @var User $actor */
+            /** @var User|null $actor */
             $actor = $request->user();
+            if (! $actor instanceof User) {
+                return ResponseHelper::forbidden('Sesi pengguna tidak valid.', null, $request);
+            }
 
             $invitation = $this->vendorService->undang($request->validated(), $actor);
 
             return ResponseHelper::success(
                 "Undangan kemitraan berhasil dikirim ke {$invitation->email}.",
-                redirectTo: route('manajemen.mitra-industri.index', ['tab' => 'vendor', 'vendor_section' => 'rekanan']),
+                redirectTo: route('manajemen.mitra-industri.index', ['tab' => 'vendor']),
                 request: $request
             );
         } catch (ValidationException $e) {
@@ -268,14 +253,17 @@ class MitraIndustriController extends Controller
     public function blokirVendor(BlokirVendorRequest $request, string $uuid): JsonResponse|RedirectResponse
     {
         try {
-            /** @var User $actor */
+            /** @var User|null $actor */
             $actor = $request->user();
+            if (! $actor instanceof User) {
+                return ResponseHelper::forbidden('Sesi pengguna tidak valid.', null, $request);
+            }
 
-            $this->vendorService->blokir($uuid, $request->validated('block_reason'), $actor);
+            $this->vendorService->blokir($uuid, (string) $request->validated('block_reason'), $actor);
 
             return ResponseHelper::success(
                 'Vendor berhasil diblokir.',
-                redirectTo: route('manajemen.mitra-industri.index', ['tab' => 'vendor', 'vendor_section' => 'rekanan']),
+                redirectTo: route('manajemen.mitra-industri.index', ['tab' => 'vendor']),
                 request: $request
             );
         } catch (ValidationException $e) {
@@ -291,14 +279,17 @@ class MitraIndustriController extends Controller
     public function bukaBlokirVendor(BukaBlokirVendorRequest $request, string $uuid): JsonResponse|RedirectResponse
     {
         try {
-            /** @var User $actor */
+            /** @var User|null $actor */
             $actor = $request->user();
+            if (! $actor instanceof User) {
+                return ResponseHelper::forbidden('Sesi pengguna tidak valid.', null, $request);
+            }
 
             $this->vendorService->bukaBlokir($uuid, $actor);
 
             return ResponseHelper::success(
                 'Pemblokiran vendor berhasil dibuka.',
-                redirectTo: route('manajemen.mitra-industri.index', ['tab' => 'vendor', 'vendor_section' => 'rekanan']),
+                redirectTo: route('manajemen.mitra-industri.index', ['tab' => 'vendor']),
                 request: $request
             );
         } catch (Throwable $e) {

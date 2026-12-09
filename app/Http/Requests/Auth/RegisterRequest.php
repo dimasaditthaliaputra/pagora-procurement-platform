@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Auth;
 
+use App\Helpers\LocationHelper;
 use App\Helpers\NpwpHelper;
 use App\Helpers\PhoneHelper;
 use App\Rules\Npwp;
@@ -58,6 +59,48 @@ class RegisterRequest extends FormRequest
         if ($this->has('address') && ! $this->filled('alamat')) {
             $this->merge([
                 'alamat' => $this->input('address'),
+            ]);
+        }
+
+        if ($this->has('alamat') && $this->input('alamat') !== null) {
+            $this->merge([
+                'alamat' => trim((string) $this->input('alamat')),
+            ]);
+        }
+
+        if ($this->has('city') && ! $this->filled('kota')) {
+            $this->merge([
+                'kota' => $this->input('city'),
+            ]);
+        }
+
+        if ($this->has('kota') && $this->input('kota') !== null) {
+            $this->merge([
+                'kota' => trim((string) $this->input('kota')),
+            ]);
+        }
+
+        if ($this->has('province') && ! $this->filled('provinsi')) {
+            $this->merge([
+                'provinsi' => $this->input('province'),
+            ]);
+        }
+
+        if ($this->has('provinsi') && $this->input('provinsi') !== null) {
+            $this->merge([
+                'provinsi' => trim((string) $this->input('provinsi')),
+            ]);
+        }
+
+        if ($this->has('postal_code') && ! $this->filled('kode_pos')) {
+            $this->merge([
+                'kode_pos' => $this->input('postal_code'),
+            ]);
+        }
+
+        if ($this->has('kode_pos') && $this->input('kode_pos') !== null) {
+            $this->merge([
+                'kode_pos' => trim((string) $this->input('kode_pos')),
             ]);
         }
 
@@ -215,7 +258,10 @@ class RegisterRequest extends FormRequest
                 new Npwp,
             ],
             'telepon' => ['required', 'string', 'max:20', new PhoneNumber],
-            'alamat' => ['required', 'string', 'max:1000'],
+            'alamat' => ['required', 'string', 'min:5', 'max:1000'],
+            'kota' => ['required', 'string', 'min:2', 'max:100'],
+            'provinsi' => ['required', 'string', Rule::in(LocationHelper::OFFICIAL_PROVINCES)],
+            'kode_pos' => ['required', 'digits:5'],
             'dokumen_npwp' => [
                 'nullable',
                 'file',
@@ -365,9 +411,19 @@ class RegisterRequest extends FormRequest
             'telepon.required' => 'Nomor telepon perusahaan wajib diisi.',
             'telepon.string' => 'Nomor telepon perusahaan harus berupa teks.',
             'telepon.max' => 'Nomor telepon perusahaan tidak boleh lebih dari :max karakter.',
-            'alamat.required' => 'Alamat lengkap perusahaan wajib diisi.',
-            'alamat.string' => 'Alamat lengkap perusahaan harus berupa teks.',
-            'alamat.max' => 'Alamat perusahaan tidak boleh lebih dari :max karakter.',
+            'alamat.required' => 'Alamat jalan perusahaan wajib diisi.',
+            'alamat.string' => 'Alamat jalan perusahaan harus berupa teks.',
+            'alamat.min' => 'Alamat jalan perusahaan minimal :min karakter.',
+            'alamat.max' => 'Alamat jalan perusahaan tidak boleh lebih dari :max karakter.',
+            'kota.required' => 'Kota atau kabupaten wajib diisi.',
+            'kota.string' => 'Kota atau kabupaten harus berupa teks.',
+            'kota.min' => 'Kota atau kabupaten minimal :min karakter.',
+            'kota.max' => 'Kota atau kabupaten tidak boleh lebih dari :max karakter.',
+            'provinsi.required' => 'Provinsi wajib dipilih.',
+            'provinsi.string' => 'Provinsi harus berupa teks.',
+            'provinsi.in' => 'Provinsi harus dipilih dari 38 provinsi resmi di Indonesia.',
+            'kode_pos.required' => 'Kode pos wajib diisi.',
+            'kode_pos.digits' => 'Kode pos harus terdiri dari 5 digit angka.',
             'legal_documents.required' => 'Unggah minimal satu dokumen legalitas (NPWP/SIUP/NIB) berformat PDF.',
             'legal_documents.array' => 'Format daftar dokumen legalitas tidak valid.',
             'legal_documents.min' => 'Unggah minimal satu dokumen legalitas (NPWP/SIUP/NIB) berformat PDF.',
@@ -423,7 +479,10 @@ class RegisterRequest extends FormRequest
             'nomor_nib' => 'nomor NIB perusahaan',
             'nomor_ktp' => 'nomor KTP penanggung jawab',
             'telepon' => 'nomor telepon perusahaan',
-            'alamat' => 'alamat lengkap perusahaan',
+            'alamat' => 'alamat jalan perusahaan',
+            'kota' => 'kota atau kabupaten',
+            'provinsi' => 'provinsi',
+            'kode_pos' => 'kode pos',
             'dokumen_npwp' => 'dokumen NPWP perusahaan',
             'dokumen_nib' => 'dokumen NIB perusahaan',
             'dokumen_ktp' => 'dokumen KTP penanggung jawab',

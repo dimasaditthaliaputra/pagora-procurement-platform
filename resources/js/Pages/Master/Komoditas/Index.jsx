@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-table';
 import { Plus, Search, FilterX, Boxes } from 'lucide-react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
+import { sortCategoriesWithLainnyaLast } from '@/lib/utils';
 import { DataTable } from '@/Components/data-table/data-table';
 import { DataTablePagination } from '@/Components/data-table/data-table-pagination';
 import { getColumns } from '@/Pages/Master/Komoditas/columns';
@@ -157,7 +158,10 @@ export default function KomoditasIndex({
 
     const kategoriComboboxOptions = useMemo(() => [
         { value: 'all', label: 'Semua Kategori' },
-        ...category_options.map((category) => ({ value: category.uuid, label: category.name })),
+        ...sortCategoriesWithLainnyaLast(category_options).map((category) => ({
+            value: category.uuid,
+            label: category.name,
+        })),
     ], [category_options]);
 
     const columns = useMemo(

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\VerificationStatus;
 use App\Models\DokumenLegalitasVendor;
 use App\Models\Vendor;
 use App\Repositories\Contracts\DokumenLegalitasVendorRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class DokumenLegalitasVendorRepository implements DokumenLegalitasVendorRepositoryInterface
 {
@@ -44,6 +46,70 @@ class DokumenLegalitasVendorRepository implements DokumenLegalitasVendorReposito
             ->latest('created_at')
             ->paginate($perPage)
             ->withQueryString();
+    }
+
+    /**
+     * Get all vendors (with or without uploaded legal documents) for the unified Mitra Industri table.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginateAllVendorsForMitra(array $filters, int $perPage = 10): LengthAwarePaginator
+    {
+        $status = isset($filters['status']) ? trim((string) $filters['status']) : 'all';
+        $search = isset($filters['search']) ? trim((string) $filters['search']) : '';
+        $op = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
+        return Vendor::query()
+            ->with([
+                'legalDocuments' => fn ($query) => $query->orderBy('id'),
+                'legalDocuments.verifier',
+                'blockedByUser',
+            ])
+            ->when($status === 'blocked', fn ($query) => $query->where('is_active', false))
+            ->when(
+                in_array($status, ['pending', 'approved', 'rejected'], true),
+                fn ($query) => $query->where('is_active', true)->where('verification_status', $status)
+            )
+            ->when($search !== '', function ($query) use ($search, $op): void {
+                $term = "%{$search}%";
+                $query->where(function ($q) use ($term, $op): void {
+                    $q->where('company_name', $op, $term)
+                        ->orWhere('contact_email', $op, $term)
+                        ->orWhere('phone', $op, $term)
+                        ->orWhere('kategori_komoditas', $op, $term)
+                        ->orWhereHas('legalDocuments', fn ($dq) => $dq->where('document_number', $op, $term)
+                            ->orWhere('document_type', $op, $term));
+                });
+            })
+            ->orderByRaw("CASE WHEN verification_status = 'pending' THEN 0 WHEN verification_status = 'rejected' THEN 1 ELSE 2 END")
+            ->latest('created_at')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /**
+     * Get aggregate vendor counts grouped by verification and active status.
+     *
+     * @return array{total: int, approved: int, pending: int, rejected: int, blocked: int}
+     */
+    public function getUnifiedStatusCounts(): array
+    {
+        return [
+            'total' => Vendor::query()->count(),
+            'approved' => Vendor::query()
+                ->where('is_active', true)
+                ->where('verification_status', VerificationStatus::Approved)
+                ->count(),
+            'pending' => Vendor::query()
+                ->where('is_active', true)
+                ->where('verification_status', VerificationStatus::Pending)
+                ->count(),
+            'rejected' => Vendor::query()
+                ->where('is_active', true)
+                ->where('verification_status', VerificationStatus::Rejected)
+                ->count(),
+            'blocked' => Vendor::query()->where('is_active', false)->count(),
+        ];
     }
 
     /**

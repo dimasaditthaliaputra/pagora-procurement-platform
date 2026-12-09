@@ -128,6 +128,12 @@ class VerifikasiTenantService
                     : trim((string) $rejectionReason),
             ]);
 
+            if ($approved) {
+                $tenant->users()->whereNull('deleted_at')->update([
+                    'is_active' => true,
+                ]);
+            }
+
             return $tenant->fresh(['users', 'verifiedByUser']);
         });
 

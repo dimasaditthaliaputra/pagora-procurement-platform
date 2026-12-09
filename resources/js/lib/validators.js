@@ -226,3 +226,18 @@ export function normalizePhoneNumber(value) {
 export function isShrinkageTolerance(value) {
     return SHRINKAGE_TOLERANCE_PATTERN.test(String(value ?? '').trim());
 }
+
+/**
+ * Validasi kode pos Indonesia: tepat 5 digit angka.
+ */
+export function isPostalCode(value) {
+    return /^\d{5}$/.test(String(value ?? '').trim());
+}
+
+/**
+ * Pembatasan input kode pos (hanya digit angka 0-9, maksimal 5 digit).
+ */
+export function limitPostalCodeInput(value) {
+    if (!value) return '';
+    return String(value).replace(/\D/g, '').slice(0, 5);
+}

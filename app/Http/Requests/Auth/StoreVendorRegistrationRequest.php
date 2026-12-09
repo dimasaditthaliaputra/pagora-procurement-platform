@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Auth;
 
+use App\Helpers\LocationHelper;
 use App\Helpers\NpwpHelper;
 use App\Helpers\PhoneHelper;
 use App\Rules\Npwp;
@@ -34,6 +35,54 @@ class StoreVendorRegistrationRequest extends FormRequest
         if ($this->has('phone')) {
             $this->merge([
                 'phone' => PhoneHelper::normalize($this->string('phone')->toString()),
+            ]);
+        }
+
+        if ($this->has('alamat') && ! $this->filled('address')) {
+            $this->merge([
+                'address' => $this->input('alamat'),
+            ]);
+        }
+
+        if ($this->has('address') && $this->input('address') !== null) {
+            $this->merge([
+                'address' => trim((string) $this->input('address')),
+            ]);
+        }
+
+        if ($this->has('kota') && ! $this->filled('city')) {
+            $this->merge([
+                'city' => $this->input('kota'),
+            ]);
+        }
+
+        if ($this->has('city') && $this->input('city') !== null) {
+            $this->merge([
+                'city' => trim((string) $this->input('city')),
+            ]);
+        }
+
+        if ($this->has('provinsi') && ! $this->filled('province')) {
+            $this->merge([
+                'province' => $this->input('provinsi'),
+            ]);
+        }
+
+        if ($this->has('province') && $this->input('province') !== null) {
+            $this->merge([
+                'province' => trim((string) $this->input('province')),
+            ]);
+        }
+
+        if ($this->has('kode_pos') && ! $this->filled('postal_code')) {
+            $this->merge([
+                'postal_code' => $this->input('kode_pos'),
+            ]);
+        }
+
+        if ($this->has('postal_code') && $this->input('postal_code') !== null) {
+            $this->merge([
+                'postal_code' => trim((string) $this->input('postal_code')),
             ]);
         }
 
@@ -246,7 +295,10 @@ class StoreVendorRegistrationRequest extends FormRequest
                 Rule::unique('users', 'email')->whereNull('deleted_at'),
             ],
             'phone' => ['required', 'string', 'max:20', new PhoneNumber],
-            'address' => ['required', 'string', 'max:1000'],
+            'address' => ['required', 'string', 'min:5', 'max:1000'],
+            'city' => ['required', 'string', 'min:2', 'max:100'],
+            'province' => ['required', 'string', Rule::in(LocationHelper::OFFICIAL_PROVINCES)],
+            'postal_code' => ['required', 'digits:5'],
             'otp' => $isGoogleRegistration ? ['nullable', 'string'] : ['required', 'digits:6'],
             'commodity_category_uuids' => ['required', 'array', 'min:1'],
             'commodity_category_uuids.*' => [
@@ -519,9 +571,22 @@ class StoreVendorRegistrationRequest extends FormRequest
             'phone.string' => 'Nomor telepon harus berupa teks.',
             'phone.max' => 'Nomor telepon tidak boleh lebih dari 30 karakter.',
 
-            'address.required' => 'Alamat lengkap wajib diisi.',
-            'address.string' => 'Alamat lengkap harus berupa teks.',
-            'address.max' => 'Alamat lengkap tidak boleh lebih dari 1000 karakter.',
+            'address.required' => 'Alamat jalan perusahaan wajib diisi.',
+            'address.string' => 'Alamat jalan harus berupa teks.',
+            'address.min' => 'Alamat jalan minimal :min karakter.',
+            'address.max' => 'Alamat jalan tidak boleh lebih dari 1000 karakter.',
+
+            'city.required' => 'Kota atau kabupaten wajib diisi.',
+            'city.string' => 'Kota atau kabupaten harus berupa teks.',
+            'city.min' => 'Kota atau kabupaten minimal :min karakter.',
+            'city.max' => 'Kota atau kabupaten tidak boleh lebih dari 100 karakter.',
+
+            'province.required' => 'Provinsi wajib dipilih.',
+            'province.string' => 'Provinsi harus berupa teks.',
+            'province.in' => 'Provinsi harus dipilih dari 38 provinsi resmi di Indonesia.',
+
+            'postal_code.required' => 'Kode pos wajib diisi.',
+            'postal_code.digits' => 'Kode pos harus terdiri dari 5 digit angka.',
 
             'otp.required' => 'Kode OTP verifikasi email bisnis wajib diisi.',
             'otp.digits' => 'Kode OTP harus terdiri dari 6 digit angka.',
@@ -624,7 +689,10 @@ class StoreVendorRegistrationRequest extends FormRequest
             'nomor_akta' => 'nomor akta pendirian',
             'contact_email' => 'email bisnis perusahaan',
             'phone' => 'nomor telepon',
-            'address' => 'alamat lengkap',
+            'address' => 'alamat jalan perusahaan',
+            'city' => 'kota atau kabupaten',
+            'province' => 'provinsi',
+            'postal_code' => 'kode pos',
             'commodity_category_uuids' => 'kategori komoditas',
             'dokumen_npwp' => 'dokumen NPWP perusahaan',
             'dokumen_nib' => 'dokumen NIB perusahaan',

@@ -179,7 +179,10 @@ class ApplicationHelpersTest extends TestCase
                 'tax_number' => '01.234.567.8-901.000',
                 'contact_email' => 'uji@vendor.test',
                 'phone' => '081234567890',
-                'address' => 'Bekasi',
+                'address' => 'Jl. Industri No. 1',
+                'city' => 'Kabupaten Bekasi',
+                'province' => 'Jawa Barat',
+                'postal_code' => '17530',
                 'commodity_category_uuids' => [$category->uuid],
                 'otp' => '123456',
                 'legal_documents' => [
@@ -208,8 +211,11 @@ class ApplicationHelpersTest extends TestCase
             'company_name' => 'PT Uji',
             'contact_email' => 'uji@vendor.test',
             'phone' => 'nomor-saya',
-            'address' => 'Bekasi',
-            'kategori_komoditas' => 'Lainnya',
+            'address' => 'Jl. Industri No. 1',
+            'city' => 'Kabupaten Bekasi',
+            'province' => 'Jawa Barat',
+            'postal_code' => '17530',
+            'kategori_komoditas' => 'Pangan Pokok',
             'otp' => '123456',
         ])->assertSessionHasErrors(['phone' => 'Format nomor telepon tidak valid. Gunakan 8–15 digit angka, contoh: 081234567890.']);
     }

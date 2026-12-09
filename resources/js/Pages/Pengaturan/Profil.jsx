@@ -18,14 +18,14 @@ import {
 } from '@/Components/ui/card';
 import { PengaturanLayout } from '@/Pages/Pengaturan/components/PengaturanLayout';
 
-function Field({ id, label, required = false, error, className, children }) {
+function Field({ id, label, required = false, error, showErrorText = true, className, children }) {
     return (
         <div className={cn('grid grid-cols-1 gap-1.5 min-w-0', className)}>
             <Label htmlFor={id} className={cn('text-sm', error && 'text-destructive')}>
                 {label} {required && <span className="text-destructive">*</span>}
             </Label>
             {children}
-            {error && <p className="text-xs font-medium text-destructive">{error}</p>}
+            {showErrorText && error && <p className="text-xs font-medium text-destructive">{error}</p>}
         </div>
     );
 }
@@ -56,8 +56,22 @@ export default function PengaturanProfil({ pengaturan = {} }) {
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        if (!data.nama_aplikasi.trim()) {
+        let hasError = false;
+        const trimmedName = data.nama_aplikasi.trim();
+        if (!trimmedName) {
             setError('nama_aplikasi', 'Nama aplikasi wajib diisi.');
+            hasError = true;
+        } else if (trimmedName.length > 50) {
+            setError('nama_aplikasi', 'Nama aplikasi maksimal 50 karakter.');
+            hasError = true;
+        }
+
+        if (data.tagline && data.tagline.trim().length > 100) {
+            setError('tagline', 'Tagline maksimal 100 karakter.');
+            hasError = true;
+        }
+
+        if (hasError) {
             notify.validationFailed();
             return;
         }
@@ -84,14 +98,14 @@ export default function PengaturanProfil({ pengaturan = {} }) {
                     <CardContent className="p-5 space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <Field id="nama_aplikasi" label="Nama Aplikasi" required error={errors.nama_aplikasi}>
-                                <Input placeholder="Contoh: PAGORA" {...bind('nama_aplikasi')} />
+                                <Input maxLength={50} placeholder="Contoh: PAGORA" {...bind('nama_aplikasi')} />
                             </Field>
                             <Field id="tagline" label="Tagline" error={errors.tagline}>
-                                <Input placeholder="Contoh: E-Procurement" {...bind('tagline')} />
+                                <Input maxLength={100} placeholder="Contoh: E-Procurement" {...bind('tagline')} />
                             </Field>
                         </div>
 
-                        <Field id="logo" label="Logo Aplikasi" error={errors.logo}>
+                        <Field id="logo" label="Logo Aplikasi" error={errors.logo} showErrorText={false}>
                             <FileDropzone
                                 value={logoPreview}
                                 onChange={(file) => {
@@ -100,9 +114,12 @@ export default function PengaturanProfil({ pengaturan = {} }) {
                                         logo: file,
                                         hapus_logo: file === null && Boolean(pengaturan.logo_url),
                                     }));
-                                    if (errors.logo) clearErrors('logo');
+                                    clearErrors('logo');
                                 }}
-                                onError={(message) => setError('logo', message)}
+                                onError={(message) => {
+                                    setError('logo', message);
+                                    notify.validationFailed();
+                                }}
                                 error={errors.logo}
                                 accept={{
                                     'image/png': ['.png'],

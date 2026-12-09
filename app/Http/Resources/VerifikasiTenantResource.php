@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Helpers\LocationHelper;
 use App\Models\PerusahaanBuyer;
 use App\Services\RegistrationSecurityGuardService;
 use Illuminate\Http\Request;
@@ -32,7 +33,10 @@ class VerifikasiTenantResource extends JsonResource
             'company_name' => $this->company_name,
             'tax_number' => $this->tax_number,
             'phone' => $this->phone,
-            'address' => $this->address,
+            'city' => $this->city ?: LocationHelper::extractCity($this->address),
+            'province' => $this->province ?: LocationHelper::extractProvince($this->address),
+            'postal_code' => $this->postal_code ?: LocationHelper::extractPostalCode($this->address),
+            'address' => LocationHelper::formatFullAddress($this->address, $this->city, $this->province, $this->postal_code),
             'verification_status' => $this->verification_status->value,
             'verification_note' => $this->verification_note,
             'has_duplicate_documents' => count($duplicateWarnings) > 0,

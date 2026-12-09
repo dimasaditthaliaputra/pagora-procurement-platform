@@ -104,6 +104,14 @@ class RoleAksesService
             throw (new ModelNotFoundException('Role tidak ditemukan.'))->setModel(Role::class, [$roleName]);
         }
 
+        if ($roleEnum === RoleName::Superadmin) {
+            Gate::forUser($actor)->authorize('viewAny', Role::class);
+
+            throw ValidationException::withMessages([
+                'role' => 'Hak akses role Superadmin bersifat permanen dan tidak dapat diubah.',
+            ]);
+        }
+
         Gate::forUser($actor)->authorize('update', $role);
 
         $permissionNames = array_values(array_unique($permissionNames));

@@ -143,10 +143,16 @@ export function PegawaiFormModal({
         } else if (data.name.trim().length < 3) {
             setError('name', 'Nama lengkap minimal 3 karakter.');
             hasError = true;
+        } else if (data.name.trim().length > 150) {
+            setError('name', 'Nama lengkap maksimal 150 karakter.');
+            hasError = true;
         }
 
         if (!data.email.trim()) {
             setError('email', 'Email pegawai wajib diisi.');
+            hasError = true;
+        } else if (data.email.trim().length > 150) {
+            setError('email', 'Email maksimal 150 karakter.');
             hasError = true;
         } else if (!isEmail(data.email)) {
             setError('email', 'Format email tidak valid.');
@@ -267,6 +273,7 @@ export function PegawaiFormModal({
                             </Label>
                             <Input
                                 id="name"
+                                maxLength={150}
                                 placeholder="Masukkan nama lengkap"
                                 value={data.name}
                                 onChange={(e) => {
@@ -292,6 +299,7 @@ export function PegawaiFormModal({
                             <Input
                                 id="email"
                                 type="email"
+                                maxLength={150}
                                 placeholder="Masukkan alamat email bisnis"
                                 value={data.email}
                                 onChange={(e) => {

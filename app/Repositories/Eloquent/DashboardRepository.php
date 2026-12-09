@@ -13,6 +13,7 @@ use App\Enums\StatusPurchaseOrder;
 use App\Enums\StatusSengketa;
 use App\Enums\StatusUndanganVendor;
 use App\Enums\VerificationStatus;
+use App\Helpers\LocationHelper;
 use App\Models\CommodityCategory;
 use App\Models\DokumenLegalitasVendor;
 use App\Models\Invoice;
@@ -2029,16 +2030,20 @@ class DashboardRepository implements DashboardRepositoryInterface
                     StatusKerjaSama::Agreed->value,
                     StatusKerjaSama::Pending->value,
                 ])
-                ->with('perusahaanBuyer:id,uuid,company_name,address')
+                ->with('perusahaanBuyer:id,uuid,company_name,address,city,province,postal_code')
                 ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
                 ->orderByDesc('updated_at')
                 ->limit($limit)
                 ->get()
                 ->map(static function (KerjaSama $ks): array {
+                    $buyerCity = $ks->perusahaanBuyer?->city ?: LocationHelper::extractCity($ks->perusahaanBuyer?->address);
+                    $buyerProvince = $ks->perusahaanBuyer?->province ?: LocationHelper::extractProvince($ks->perusahaanBuyer?->address);
+                    $buyerLocation = LocationHelper::formatFullAddress(null, $buyerCity, $buyerProvince, null);
+
                     return [
                         'uuid' => $ks->uuid,
                         'buyer_name' => $ks->perusahaanBuyer?->company_name ?? 'Buyer',
-                        'buyer_city' => $ks->perusahaanBuyer?->address,
+                        'buyer_city' => $buyerLocation ?? $ks->perusahaanBuyer?->address,
                         'status' => $ks->status instanceof StatusKerjaSama ? $ks->status->value : (string) $ks->status,
                         'status_label' => $ks->status instanceof StatusKerjaSama ? $ks->status->label() : (string) $ks->status,
                         'agreed_at' => $ks->updated_at?->toISOString(),

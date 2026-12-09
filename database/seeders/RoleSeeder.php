@@ -21,7 +21,7 @@ class RoleSeeder extends Seeder
             [
                 'id' => 2,
                 'name' => 'purchasing',
-                'description' => 'Tim Purchasing / Finance: pantau Harga Pagu, kelola PO & negosiasi, verifikasi tagihan (3-Way Matching), pelunasan, dan buka sengketa.',
+                'description' => 'Tim Purchasing: pantau Harga Pagu, kelola PO & negosiasi, verifikasi tagihan (3-Way Matching), pelunasan, dan buka sengketa.',
             ],
             [
                 'id' => 3,

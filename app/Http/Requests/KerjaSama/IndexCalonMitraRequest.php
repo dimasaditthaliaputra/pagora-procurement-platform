@@ -33,9 +33,10 @@ class IndexCalonMitraRequest extends FormRequest
         return [
             'search' => ['nullable', 'string', 'max:100'],
             'lokasi' => ['nullable', 'string', 'max:100'],
+            'partnership_status' => ['nullable', 'string', 'in:all,agreed,incoming_invitation,outgoing_pending,none,terminated'],
             'sort' => ['nullable', 'string', 'in:company_name,address,created_at'],
             'direction' => ['nullable', 'string', 'in:asc,desc'],
-            'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
     }
 
@@ -49,9 +50,10 @@ class IndexCalonMitraRequest extends FormRequest
         return [
             'search.max' => 'Kata kunci pencarian maksimal 100 karakter.',
             'lokasi.max' => 'Filter lokasi maksimal 100 karakter.',
+            'partnership_status.in' => 'Filter status kemitraan tidak valid.',
             'sort.in' => 'Kolom pengurutan tidak valid.',
             'direction.in' => 'Arah pengurutan harus asc atau desc.',
-            'per_page.min' => 'Jumlah data per halaman minimal 5.',
+            'per_page.min' => 'Jumlah data per halaman minimal 1.',
             'per_page.max' => 'Jumlah data per halaman maksimal 100.',
         ];
     }

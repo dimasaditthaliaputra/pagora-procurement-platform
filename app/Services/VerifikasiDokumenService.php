@@ -37,6 +37,26 @@ class VerifikasiDokumenService
     }
 
     /**
+     * Get paginated vendors (with or without documents) for the unified Mitra Industri Vendor tab.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginateForMitra(array $filters, int $perPage = 10): LengthAwarePaginator
+    {
+        return $this->repository->paginateAllVendorsForMitra($filters, $perPage);
+    }
+
+    /**
+     * Get aggregate vendor counts for the unified Mitra Industri Vendor tab cards.
+     *
+     * @return array{total: int, approved: int, pending: int, rejected: int, blocked: int}
+     */
+    public function getUnifiedStatusCounts(): array
+    {
+        return $this->repository->getUnifiedStatusCounts();
+    }
+
+    /**
      * Find a legal document by UUID.
      */
     public function findByUuid(string $uuid): DokumenLegalitasVendor
@@ -174,6 +194,12 @@ class VerifikasiDokumenService
         }
 
         $vendor->save();
+
+        if ($vendor->verification_status === VerificationStatus::Approved && $vendor->is_active) {
+            $vendor->users()->whereNull('deleted_at')->update([
+                'is_active' => true,
+            ]);
+        }
 
         return $vendor->verification_status === VerificationStatus::Approved;
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Enums\NegotiationStatus;
+use App\Helpers\LocationHelper;
 use App\Models\PurchaseOrder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -120,14 +121,24 @@ class PurchaseOrderResource extends JsonResource
                 'uuid' => $this->tenant?->uuid,
                 'nama_perusahaan' => $this->tenant?->company_name ?? 'Tenant',
                 'tax_number' => $this->tenant?->tax_number,
-                'address' => $this->tenant?->address,
+                'address' => LocationHelper::formatFullAddress(
+                    $this->tenant?->address,
+                    $this->tenant?->city,
+                    $this->tenant?->province,
+                    $this->tenant?->postal_code,
+                ),
             ],
             'vendor' => [
                 'uuid' => $this->vendor?->uuid,
                 'nama_perusahaan' => $this->vendor?->company_name ?? 'Vendor',
                 'contact_email' => $this->vendor?->contact_email,
                 'phone' => $this->vendor?->phone,
-                'address' => $this->vendor?->address,
+                'address' => LocationHelper::formatFullAddress(
+                    $this->vendor?->address,
+                    $this->vendor?->city,
+                    $this->vendor?->province,
+                    $this->vendor?->postal_code,
+                ),
             ],
             'items' => $items->values()->all(),
             'shipments' => $shipments,

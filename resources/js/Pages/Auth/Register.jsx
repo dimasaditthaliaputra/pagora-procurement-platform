@@ -20,10 +20,11 @@ import { useUploadFeedback } from '@/hooks/use-upload-feedback';
 import { FileDropzone } from '@/Components/file-dropzone';
 import { OtpField, OTP_LENGTH } from '@/Components/otp-field';
 import { useCountdown } from '@/hooks/use-countdown';
+import { Combobox } from '@/Components/combobox';
 import { FlashHandler } from '@/Components/flash-handler';
 import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
-import { isEmail, isNpwp, isPhoneNumber, normalizePhoneNumber, limitNpwpInput, limitNibInput, limitKtpInput, limitPhoneInput } from '@/lib/validators';
+import { isEmail, isNpwp, isPhoneNumber, isPostalCode, normalizePhoneNumber, limitNpwpInput, limitNibInput, limitKtpInput, limitPhoneInput, limitPostalCodeInput } from '@/lib/validators';
 import {
     Building2,
     ArrowRight,
@@ -55,7 +56,7 @@ const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024;
 const MAX_LEGAL_DOCUMENTS = 10;
 const PDF_ACCEPT = { 'application/pdf': ['.pdf'] };
 
-export default function Register({ google_user = null, status = null, acceptance = null }) {
+export default function Register({ google_user = null, status = null, acceptance = null, province_options = [] }) {
     const isGoogle = Boolean(google_user?.email);
     const [step, setStep] = useState(() => (isGoogle ? 3 : 1));
     const [termsAccepted, setTermsAccepted] = useState(false);
@@ -97,6 +98,9 @@ export default function Register({ google_user = null, status = null, acceptance
         nomor_npwp: '',
         telepon: '',
         alamat: '',
+        kota: '',
+        provinsi: '',
+        kode_pos: '',
         dokumen_npwp: null,
         dokumen_nib: null,
         dokumen_ktp: null,
@@ -522,7 +526,7 @@ export default function Register({ google_user = null, status = null, acceptance
 
     const validateStep3 = () => {
         let hasError = false;
-        clearErrors('nama_perusahaan', 'telepon', 'alamat');
+        clearErrors('nama_perusahaan', 'telepon', 'alamat', 'kota', 'provinsi', 'kode_pos');
 
         const trimmedPerusahaan = data.nama_perusahaan.trim();
         if (!trimmedPerusahaan) {
@@ -547,7 +551,34 @@ export default function Register({ google_user = null, status = null, acceptance
 
         const trimmedAlamat = data.alamat.trim();
         if (!trimmedAlamat) {
-            setError('alamat', 'Alamat lengkap perusahaan wajib diisi.');
+            setError('alamat', 'Alamat jalan perusahaan wajib diisi.');
+            hasError = true;
+        } else if (trimmedAlamat.length < 5) {
+            setError('alamat', 'Alamat jalan perusahaan minimal 5 karakter.');
+            hasError = true;
+        }
+
+        const trimmedKota = (data.kota || '').trim();
+        if (!trimmedKota) {
+            setError('kota', 'Kota atau kabupaten wajib diisi.');
+            hasError = true;
+        } else if (trimmedKota.length < 2) {
+            setError('kota', 'Kota atau kabupaten minimal 2 karakter.');
+            hasError = true;
+        }
+
+        const trimmedProvinsi = (data.provinsi || '').trim();
+        if (!trimmedProvinsi) {
+            setError('provinsi', 'Provinsi wajib dipilih.');
+            hasError = true;
+        }
+
+        const trimmedKodePos = (data.kode_pos || '').trim();
+        if (!trimmedKodePos) {
+            setError('kode_pos', 'Kode pos wajib diisi.');
+            hasError = true;
+        } else if (!isPostalCode(trimmedKodePos)) {
+            setError('kode_pos', 'Kode pos harus terdiri dari 5 digit angka.');
             hasError = true;
         }
 
@@ -722,7 +753,14 @@ export default function Register({ google_user = null, status = null, acceptance
                     setIsOtpExpired(true);
                     setVerifiedOtpInfo(null);
                     setStep(2);
-                } else if (errs.nama_perusahaan || errs.telepon || errs.alamat) {
+                } else if (
+                    errs.nama_perusahaan ||
+                    errs.telepon ||
+                    errs.alamat ||
+                    errs.kota ||
+                    errs.provinsi ||
+                    errs.kode_pos
+                ) {
                     setStep(3);
                 } else {
                     setStep(4);
@@ -738,7 +776,14 @@ export default function Register({ google_user = null, status = null, acceptance
     const stepRawErrors = {
         1: !!(errors.name || errors.email || errors.password || errors.password_confirmation),
         2: !isGoogle && !!(errors.otp || isOtpExpired),
-        3: !!(errors.nama_perusahaan || errors.telepon || errors.alamat),
+        3: !!(
+            errors.nama_perusahaan ||
+            errors.telepon ||
+            errors.alamat ||
+            errors.kota ||
+            errors.provinsi ||
+            errors.kode_pos
+        ),
         4: hasLegalDocumentsError,
     };
 
@@ -1321,26 +1366,25 @@ export default function Register({ google_user = null, status = null, acceptance
                                         )}
                                     </div>
 
-                                    {/* Alamat Lengkap */}
+                                    {/* Alamat Jalan */}
                                     <div className="grid gap-1">
                                         <Label htmlFor="alamat" className={errors.alamat ? 'text-destructive text-xs' : 'text-xs'}>
-                                            Alamat Lengkap Perusahaan <span className="text-destructive">*</span>
+                                            Alamat Jalan <span className="text-destructive">*</span>
                                         </Label>
                                         <Textarea
                                             id="alamat"
                                             name="alamat"
-                                            rows={3}
-                                            maxLength={1000}
+                                            rows={2}
                                             value={data.alamat}
                                             onChange={(e) => {
                                                 setData('alamat', e.target.value.slice(0, 1000));
                                                 if (errors.alamat) clearErrors('alamat');
                                             }}
-                                            placeholder="Contoh: Jl. Industri Raya No. 45, Kawasan MM2100, Cikarang Barat, Bekasi"
+                                            placeholder="Contoh: Jl. Industri Raya No. 45, Cikarang Barat"
                                             aria-invalid={!!errors.alamat}
                                             disabled={processing}
                                             className={cn(
-                                                'text-sm resize-none',
+                                                'text-sm resize-none min-h-[60px]',
                                                 errors.alamat && 'border-destructive focus-visible:ring-destructive'
                                             )}
                                         />
@@ -1350,6 +1394,102 @@ export default function Register({ google_user = null, status = null, acceptance
                                                 <span>{errors.alamat}</span>
                                             </p>
                                         )}
+                                    </div>
+
+                                    {/* Kota atau Kabupaten */}
+                                    <div className="grid gap-1">
+                                        <Label htmlFor="kota" className={errors.kota ? 'text-destructive text-xs' : 'text-xs'}>
+                                            Kota atau Kabupaten <span className="text-destructive">*</span>
+                                        </Label>
+                                        <Input
+                                            id="kota"
+                                            type="text"
+                                            name="kota"
+                                            value={data.kota}
+                                            onChange={(e) => {
+                                                setData('kota', e.target.value.slice(0, 100));
+                                                if (errors.kota) clearErrors('kota');
+                                            }}
+                                            placeholder="Contoh: Kabupaten Bekasi"
+                                            aria-invalid={!!errors.kota}
+                                            disabled={processing}
+                                            className={cn(
+                                                'h-9 text-sm',
+                                                errors.kota && 'border-destructive focus-visible:ring-destructive'
+                                            )}
+                                        />
+                                        {errors.kota && (
+                                            <p className="text-xs font-medium text-destructive flex items-center gap-1.5 mt-1">
+                                                <AlertCircle className="size-3.5 shrink-0" />
+                                                <span>{errors.kota}</span>
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    {/* Provinsi & Kode Pos */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+                                        <div className="grid gap-1 sm:col-span-8 min-w-0">
+                                            <Label htmlFor="provinsi" className={errors.provinsi ? 'text-destructive text-xs' : 'text-xs'}>
+                                                Provinsi <span className="text-destructive">*</span>
+                                            </Label>
+                                            <Combobox
+                                                id="provinsi"
+                                                options={province_options}
+                                                value={data.provinsi}
+                                                onChange={(val) => {
+                                                    setData('provinsi', val);
+                                                    if (errors.provinsi) clearErrors('provinsi');
+                                                }}
+                                                placeholder="Pilih provinsi"
+                                                searchPlaceholder="Cari nama provinsi..."
+                                                emptyMessage="Provinsi tidak ditemukan."
+                                                error={errors.provinsi}
+                                                disabled={processing}
+                                                className="h-9 text-sm"
+                                            />
+                                            {errors.provinsi && (
+                                                <p className="text-xs font-medium text-destructive flex items-center gap-1.5 mt-1">
+                                                    <AlertCircle className="size-3.5 shrink-0" />
+                                                    <span>{errors.provinsi}</span>
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="grid gap-1 sm:col-span-4 min-w-0">
+                                            <Label htmlFor="kode_pos" className={errors.kode_pos ? 'text-destructive text-xs' : 'text-xs'}>
+                                                Kode Pos <span className="text-destructive">*</span>
+                                            </Label>
+                                            <Input
+                                                id="kode_pos"
+                                                type="text"
+                                                inputMode="numeric"
+                                                name="kode_pos"
+                                                value={data.kode_pos}
+                                                onPaste={(e) => {
+                                                    e.preventDefault();
+                                                    const val = limitPostalCodeInput(e.clipboardData.getData('text'));
+                                                    setData('kode_pos', val);
+                                                    if (errors.kode_pos) clearErrors('kode_pos');
+                                                }}
+                                                onChange={(e) => {
+                                                    setData('kode_pos', limitPostalCodeInput(e.target.value));
+                                                    if (errors.kode_pos) clearErrors('kode_pos');
+                                                }}
+                                                placeholder="17530"
+                                                aria-invalid={!!errors.kode_pos}
+                                                disabled={processing}
+                                                className={cn(
+                                                    'h-9 text-sm',
+                                                    errors.kode_pos && 'border-destructive focus-visible:ring-destructive'
+                                                )}
+                                            />
+                                            {errors.kode_pos && (
+                                                <p className="text-xs font-medium text-destructive flex items-center gap-1.5 mt-1">
+                                                    <AlertCircle className="size-3.5 shrink-0" />
+                                                    <span>{errors.kode_pos}</span>
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
 
                                     {/* Navigation Controls on Step 3: [ < ] and [ Lanjut > ] */}

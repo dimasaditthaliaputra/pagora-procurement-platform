@@ -39,7 +39,7 @@ export default function DashboardLayout({ children, breadcrumbs = [] }) {
             <FlashHandler />
             <SidebarProvider>
                 <AppSidebar />
-                <SidebarInset className="min-w-0 overflow-x-hidden">
+                <SidebarInset className="min-w-0 overflow-x-clip">
                     <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border/40 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
                         <div className="flex w-full items-center justify-between px-4">
                             <div className="flex items-center gap-2">

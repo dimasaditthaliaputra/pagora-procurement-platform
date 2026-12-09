@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Helpers\LocationHelper;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Auth\SendVendorOtpRequest;
 use App\Http\Requests\Auth\StoreVendorRegistrationRequest;
@@ -60,6 +61,7 @@ class VendorRegistrationController extends Controller
         return Inertia::render('Auth/RegisterVendor', [
             'commodity_categories' => $commodityCategories,
             'kategori_options' => VendorRegistrationService::KATEGORI_OPTIONS,
+            'province_options' => LocationHelper::getOfficialProvinces(),
             'status' => session('status'),
             'invitation' => $invitation,
             'invitation_error' => $invitationError,

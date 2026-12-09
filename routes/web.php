@@ -44,8 +44,10 @@ use App\Models\Vendor;
 use Illuminate\Support\Facades\Route;
 
 // Public Home & Legal Pages
-Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/syarat-dan-ketentuan', [HomeController::class, 'syaratKetentuan'])->name('syarat-ketentuan');
+Route::middleware('prevent-back-history')->group(function () {
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::get('/syarat-dan-ketentuan', [HomeController::class, 'syaratKetentuan'])->name('syarat-ketentuan');
+});
 
 // Public uploads (avatar, logo) served via the app domain; no session needed for static files.
 Route::get('/files/{path}', PublicFileController::class)
@@ -60,7 +62,7 @@ Route::post('/pembayaran/midtrans/notifikasi', [PembayaranController::class, 'no
     ->middleware('throttle:120,1')
     ->name('pembayaran.midtrans.notification');
 
-Route::middleware('guest')->group(function () {
+Route::middleware(['guest', 'prevent-back-history'])->group(function () {
     Route::get('/login', [AuthController::class, 'login'])->name('login');
     Route::post('/login', [AuthController::class, 'storeAuth'])->name('login.store');
 
@@ -138,7 +140,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated Routes
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'prevent-back-history'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
 
@@ -373,6 +375,7 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/', 'index')->name('index');
             Route::put('/', 'update')->name('update');
+            Route::get('/dokumen/{uuid}', 'downloadDocument')->whereUuid('uuid')->name('dokumen.download');
         });
 
     // Manajemen Pengguna
@@ -426,6 +429,19 @@ Route::middleware('auth')->group(function () {
                 ->name('index');
 
             Route::post('/undang', 'undang')->name('undang');
+
+            Route::get('/dokumen/{uuid}', 'downloadDocument')
+                ->whereUuid('uuid')
+                ->can('viewAny', Vendor::class)
+                ->name('dokumen.download');
+
+            Route::post('/{uuid}/kemitraan/respon', 'respondPartnership')
+                ->whereUuid('uuid')
+                ->name('kemitraan.respon');
+
+            Route::post('/{uuid}/kemitraan/akhiri', 'endPartnership')
+                ->whereUuid('uuid')
+                ->name('kemitraan.akhiri');
 
             Route::post('/{uuid}/blokir', 'blokir')
                 ->whereUuid('uuid')
@@ -510,23 +526,6 @@ Route::middleware('auth')->group(function () {
 
     Route::redirect('/superadmin/verifikasi-dokumen', '/master/vendor/verifikasi-dokumen');
 
-    // Kerja Sama Vendor Routes
-    Route::controller(KerjaSamaController::class)
-        ->prefix('kerja-sama')
-        ->name('kerja-sama.')
-        ->group(function () {
-            Route::get('/calon-mitra', 'calonMitraIndex')
-                ->name('calon-mitra.index');
-
-            Route::get('/calon-mitra/{uuid}', 'calonMitraShow')
-                ->whereUuid('uuid')
-                ->name('calon-mitra.show');
-
-            Route::post('/calon-mitra/{uuid}/ajukan', 'ajukanKerjaSama')
-                ->whereUuid('uuid')
-                ->name('calon-mitra.ajukan');
-        });
-
     // Pengaturan Aplikasi Routes
     Route::middleware([
         'superadmin',
@@ -573,6 +572,18 @@ Route::middleware('auth')->group(function () {
             Route::post('/calon-mitra/{uuid}/ajukan', 'ajukanKerjaSama')
                 ->whereUuid('uuid')
                 ->name('calon-mitra.ajukan');
+
+            Route::post('/calon-mitra/{uuid}/tanggapi', 'tanggapiUndangan')
+                ->whereUuid('uuid')
+                ->name('calon-mitra.tanggapi');
+
+            Route::post('/calon-mitra/{uuid}/batalkan', 'batalkanPengajuan')
+                ->whereUuid('uuid')
+                ->name('calon-mitra.batalkan');
+
+            Route::post('/calon-mitra/{uuid}/akhiri', 'akhiriKerjaSama')
+                ->whereUuid('uuid')
+                ->name('calon-mitra.akhiri');
 
             Route::get('/undangan-masuk', 'incomingInvitations')
                 ->name('undangan-masuk.index');

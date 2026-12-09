@@ -25,6 +25,9 @@ class IndexVendorRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:100'],
+            'lokasi' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'partnership_status' => ['nullable', 'string', 'in:all,agreed,pending,none,terminated,rejected,cancelled,blocked'],
             'is_active' => ['nullable', 'string', 'in:all,0,1,true,false'],
             'verification_status' => ['nullable', 'string', 'in:all,pending,approved,rejected'],
             'sort' => ['nullable', 'string', 'in:company_name,contact_email,kategori_komoditas,verification_status,is_active,created_at,blocked_at'],
@@ -40,6 +43,8 @@ class IndexVendorRequest extends FormRequest
     {
         return [
             'search.max' => 'Pencarian maksimal 100 karakter.',
+            'category.max' => 'Kategori maksimal 100 karakter.',
+            'partnership_status.in' => 'Status kemitraan tidak valid.',
             'is_active.in' => 'Status aktif tidak valid.',
             'verification_status.in' => 'Status verifikasi tidak valid.',
             'sort.in' => 'Kolom pengurutan tidak valid.',

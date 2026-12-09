@@ -15,7 +15,7 @@ class CommodityCategoryRepository implements CommodityCategoryRepositoryInterfac
     ) {}
 
     /**
-     * Get active categories ordered by name.
+     * Get active categories ordered alphabetically A-Z.
      *
      * @return Collection<int, CommodityCategory>
      */

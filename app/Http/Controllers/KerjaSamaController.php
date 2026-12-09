@@ -11,6 +11,7 @@ use App\Models\KerjaSama;
 use App\Models\User;
 use App\Services\CalonMitraService;
 use App\Services\VendorInvitationService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class KerjaSamaController extends Controller
     ) {}
 
     /**
-     * Display the list of potential partner companies for the authenticated Vendor.
+     * Display the list of verified buyer companies and partnership states for the authenticated Vendor.
      */
     public function calonMitraIndex(IndexCalonMitraRequest $request): Response|JsonResponse
     {
@@ -37,23 +38,27 @@ class KerjaSamaController extends Controller
 
         try {
             $filters = $request->validated();
-            $perPage = (int) ($filters['per_page'] ?? 12);
+            $perPage = (int) ($filters['per_page'] ?? 10);
+            $vendorId = (int) $user->vendor_id;
 
             $tenants = $this->service->paginate(
-                $user->vendor_id,
+                $vendorId,
                 $filters,
                 $perPage
             );
 
             return Inertia::render('KerjaSama/CalonMitra/Index', [
                 'tenants' => CalonMitraResource::collection($tenants),
-                'filters' => $request->only(
-                    'search',
-                    'sort',
-                    'direction',
-                    'per_page',
-                    'lokasi'
-                ),
+                'partner_stats' => $this->service->getStats($vendorId),
+                'province_options' => $this->service->getAvailableProvinces(),
+                'filters' => [
+                    'search' => $filters['search'] ?? '',
+                    'lokasi' => $filters['lokasi'] ?? 'all',
+                    'partnership_status' => $filters['partnership_status'] ?? 'all',
+                    'sort' => $filters['sort'] ?? 'company_name',
+                    'direction' => $filters['direction'] ?? 'asc',
+                    'per_page' => $perPage,
+                ],
             ]);
         } catch (Throwable $e) {
             return ResponseHelper::serverError(
@@ -109,10 +114,17 @@ class KerjaSamaController extends Controller
             abort(403, 'Hanya Vendor yang dapat mengajukan kerja sama.');
         }
 
+        $validated = $request->validate([
+            'message' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'message.max' => 'Pesan pengantar maksimal 1000 karakter.',
+        ]);
+
         try {
             $this->service->submitPartnership(
-                $user->vendor_id,
-                $uuid
+                (int) $user->vendor_id,
+                $uuid,
+                $validated['message'] ?? null
             );
 
             return redirect()
@@ -125,6 +137,104 @@ class KerjaSamaController extends Controller
                 'Gagal mengajukan kerja sama.',
                 $e
             );
+        }
+    }
+
+    /**
+     * Respond to an incoming partnership invitation from a Buyer company via Calon Mitra modal.
+     */
+    public function tanggapiUndangan(Request $request, string $uuid): RedirectResponse|JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->isVendor() || ! $user->vendor_id) {
+            abort(403, 'Hanya Vendor yang dapat menanggapi undangan kerja sama.');
+        }
+
+        $validated = $request->validate([
+            'action' => ['required', 'in:accept,reject'],
+            'rejection_reason' => ['nullable', 'string', 'max:1000', 'required_if:action,reject'],
+        ], [
+            'action.required' => 'Tindakan wajib dipilih.',
+            'action.in' => 'Tindakan tidak valid.',
+            'rejection_reason.required_if' => 'Alasan penolakan wajib diisi.',
+            'rejection_reason.max' => 'Alasan penolakan maksimal 1000 karakter.',
+        ]);
+
+        try {
+            $this->service->respondIncomingInvitationByTenantUuid(
+                $user,
+                $uuid,
+                (string) $validated['action'],
+                $validated['rejection_reason'] ?? null
+            );
+
+            return redirect()
+                ->route('kerja-sama.calon-mitra.index')
+                ->with('success', $validated['action'] === 'accept'
+                    ? 'Undangan kemitraan berhasil diterima.'
+                    : 'Undangan kemitraan telah ditolak.');
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (ModelNotFoundException) {
+            return ResponseHelper::notFound('Undangan kerja sama tidak ditemukan.', null, $request);
+        } catch (Throwable $e) {
+            return ResponseHelper::serverError('Gagal memproses respons undangan.', $e, $request);
+        }
+    }
+
+    /**
+     * Cancel an outgoing pending partnership request submitted by the Vendor.
+     */
+    public function batalkanPengajuan(Request $request, string $uuid): RedirectResponse|JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->isVendor() || ! $user->vendor_id) {
+            abort(403, 'Hanya Vendor yang dapat membatalkan pengajuan kerja sama.');
+        }
+
+        try {
+            $this->service->cancelOutgoingRequest($user, $uuid);
+
+            return redirect()
+                ->route('kerja-sama.calon-mitra.index')
+                ->with('success', 'Pengajuan kerja sama berhasil dibatalkan.');
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (ModelNotFoundException) {
+            return ResponseHelper::notFound('Pengajuan kerja sama tidak ditemukan.', null, $request);
+        } catch (Throwable $e) {
+            return ResponseHelper::serverError('Gagal membatalkan pengajuan kerja sama.', $e, $request);
+        }
+    }
+
+    /**
+     * End an active partnership from the Vendor side when no active transactions remain.
+     */
+    public function akhiriKerjaSama(Request $request, string $uuid): RedirectResponse|JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->isVendor() || ! $user->vendor_id) {
+            abort(403, 'Hanya Vendor yang dapat mengakhiri kemitraan.');
+        }
+
+        try {
+            $this->service->endPartnership($user, $uuid);
+
+            return redirect()
+                ->route('kerja-sama.calon-mitra.index')
+                ->with('success', 'Kemitraan dengan perusahaan telah diakhiri.');
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (ModelNotFoundException) {
+            return ResponseHelper::notFound('Kemitraan tidak ditemukan.', null, $request);
+        } catch (Throwable $e) {
+            return ResponseHelper::serverError('Gagal mengakhiri kemitraan.', $e, $request);
         }
     }
 

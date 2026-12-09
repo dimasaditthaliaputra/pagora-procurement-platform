@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\CommodityCategory;
 use App\Models\Komoditas;
 use App\Models\User;
+use Database\Seeders\CommodityCategorySeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -255,7 +256,7 @@ class KomoditasTest extends TestCase
     {
         $payload = [
             'name' => 'Gula Pasir Kristal 50kg',
-            'unit' => 'karung',
+            'unit' => 'kuintal',
             'sku' => 'GLA-50',
             'default_shrinkage_tolerance' => '2.75',
         ];
@@ -323,5 +324,79 @@ class KomoditasTest extends TestCase
             ->has('category_options', 1)
             ->where('category_options.0.name', 'Aktif')
         );
+    }
+
+    public function test_seeded_category_options_are_sorted_alphabetically_without_lainnya(): void
+    {
+        CommodityCategory::create(['name' => 'Lainnya', 'is_active' => true]);
+        CommodityCategory::create(['name' => 'Tepung & Olahan', 'is_active' => true]);
+
+        $this->seed(CommodityCategorySeeder::class);
+
+        $expectedOrder = [
+            'Bahan Minuman',
+            'Bumbu & Rempah',
+            'Daging & Unggas',
+            'Gula & Pemanis',
+            'Ikan & Hasil Laut',
+            'Kacang-kacangan & Biji-bijian',
+            'Minyak & Lemak',
+            'Pangan Pokok',
+            'Produk Olahan & Beku',
+            'Saus & Kondimen',
+            'Sayuran & Buah',
+            'Telur & Produk Susu',
+            'Tepung & Bahan Kue',
+        ];
+
+        $this->actingAs($this->user)
+            ->get('/master/komoditas/create')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('category_options', 13)
+                ->where('category_options', fn ($options) => collect($options)->pluck('name')->all() === $expectedOrder)
+            );
+    }
+
+    public function test_satuan_options_include_weight_and_volume_units_and_reject_removed_synonym(): void
+    {
+        $expectedUnits = [
+            'kg',
+            'gram',
+            'mg',
+            'ons',
+            'kuintal',
+            'ton',
+            'liter',
+            'ml',
+            'galon',
+            'jerigen',
+            'sak',
+        ];
+
+        $this->actingAs($this->user)
+            ->get('/master/komoditas/create')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('satuan_options', $expectedUnits)
+            );
+
+        // Synonymous unit 'karung' (duplicate of 'sak') should be rejected
+        $this->actingAs($this->user)
+            ->post('/master/komoditas', [
+                'name' => 'Garam Dapur',
+                'unit' => 'karung',
+            ])
+            ->assertSessionHasErrors(['unit']);
+
+        // New weight & volume units should be accepted
+        foreach (['mg', 'ons', 'kuintal', 'ml', 'galon', 'jerigen'] as $index => $unit) {
+            $this->actingAs($this->user)
+                ->post('/master/komoditas', [
+                    'name' => "Komoditas Uji {$index}",
+                    'unit' => $unit,
+                ])
+                ->assertRedirect('/master/komoditas');
+        }
     }
 }

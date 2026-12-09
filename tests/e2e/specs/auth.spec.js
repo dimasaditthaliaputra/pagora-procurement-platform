@@ -57,10 +57,20 @@ test.describe('Autentikasi: login', () => {
     });
 
     test('[AUTH-11] akun dinonaktifkan ditolak (PRD UC-04 3c)', async ({ page }) => {
-        await login(page, ACCOUNTS.inactive.email);
+        const email = `nonaktif.${Date.now().toString(36)}@pagora.test`;
+        fixture('user', { email, role: 'purchasing', active: false, verified: true });
+
+        await login(page, email);
 
         await expect(page.getByText('Akun Anda dinonaktifkan. Silakan hubungi administrator.')).toBeVisible();
         await expect(page).toHaveURL(/\/login$/);
+    });
+
+    test('[AUTH-11b] akun nonaktif milik vendor yang belum terverifikasi tetap ditolak', async ({ page }) => {
+        await login(page, ACCOUNTS.inactive.email);
+
+        await expect(page).toHaveURL(/\/login$/);
+        await expect(page.locator('p.text-destructive').first()).toBeVisible();
     });
 
     test('[AUTH-12] tombol mata menampilkan dan menyembunyikan kata sandi', async ({ page }) => {

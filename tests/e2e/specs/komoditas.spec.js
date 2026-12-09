@@ -8,7 +8,7 @@ test.describe('Master Komoditas (UC-09) sebagai Superadmin', () => {
 
     /** Filter the table and wait until the debounced reload has replaced the rows. */
     async function search(page, text) {
-        await page.getByPlaceholder('Cari nama, SKU, atau ref API...').fill(text);
+        await page.getByPlaceholder('Cari nama atau SKU komoditas...').fill(text);
         await expect(page.getByRole('row').filter({ hasText: 'Beras Premium' })).toHaveCount(0);
         await expect(page.getByRole('row').filter({ hasText: text })).toBeVisible();
     }
@@ -33,7 +33,7 @@ test.describe('Master Komoditas (UC-09) sebagai Superadmin', () => {
         await page.getByRole('button', { name: 'Simpan Komoditas' }).click();
 
         await expect(page).toHaveURL(/\/master\/komoditas$/);
-        await page.getByPlaceholder('Cari nama, SKU, atau ref API...').fill(name);
+        await page.getByPlaceholder('Cari nama atau SKU komoditas...').fill(name);
         await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible();
     });
 
@@ -77,7 +77,7 @@ test.describe('Master Komoditas (UC-09) sebagai Superadmin', () => {
 
     test('[KOM-09] pencarian memfilter daftar sesuai kata kunci', async ({ page }) => {
         await page.goto('/master/komoditas');
-        await page.getByPlaceholder('Cari nama, SKU, atau ref API...').fill('Bawang Merah');
+        await page.getByPlaceholder('Cari nama atau SKU komoditas...').fill('Bawang Merah');
 
         await expect(page.getByRole('row').filter({ hasText: 'Bawang Merah' })).toBeVisible();
         await expect(page.getByRole('row').filter({ hasText: 'Beras Premium' })).toHaveCount(0);
@@ -85,7 +85,7 @@ test.describe('Master Komoditas (UC-09) sebagai Superadmin', () => {
 
     test('[KOM-10] pencarian tanpa hasil menampilkan keadaan kosong', async ({ page }) => {
         await page.goto('/master/komoditas');
-        await page.getByPlaceholder('Cari nama, SKU, atau ref API...').fill('zzz-tidak-ada-zzz');
+        await page.getByPlaceholder('Cari nama atau SKU komoditas...').fill('zzz-tidak-ada-zzz');
 
         await expect(page.getByRole('row').filter({ hasText: 'Beras Premium' })).toHaveCount(0);
         await expect(page.getByText(/tidak ditemukan|tidak ada data|belum ada/i).first()).toBeVisible();
@@ -102,13 +102,13 @@ test.describe('Master Komoditas (UC-09) sebagai Superadmin', () => {
 
         await search(page, original);
         await openRowMenu(page, original);
-        await page.getByRole('menuitem', { name: 'Ubah Data' }).click();
+        await page.getByRole('menuitem', { name: 'Ubah Komoditas' }).click();
 
         await page.locator('#name').fill(renamed);
         await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
 
         await expect(page).toHaveURL(/\/master\/komoditas$/);
-        await page.getByPlaceholder('Cari nama, SKU, atau ref API...').fill(renamed);
+        await page.getByPlaceholder('Cari nama atau SKU komoditas...').fill(renamed);
         await expect(page.getByRole('row').filter({ hasText: renamed })).toBeVisible();
     });
 

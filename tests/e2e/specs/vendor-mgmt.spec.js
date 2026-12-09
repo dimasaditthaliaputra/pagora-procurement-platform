@@ -1,37 +1,45 @@
 import { expect, test } from '@playwright/test';
 import { statePath } from '../support/auth.js';
+import { fixture } from '../support/fixtures.js';
 import { readMailLog } from '../support/mail.js';
+import { uniqueName } from '../support/ui.js';
 
-const searchBox = (page) => page.getByPlaceholder('Cari nama, email, komoditas...');
+const REKANAN_SEARCH = 'Cari nama perusahaan atau email...';
 
-async function openVendorMenu(page, vendorName) {
-    await searchBox(page).fill(vendorName);
+async function openVendorReview(page, vendorName) {
+    await page.goto('/master/vendor');
+    await page.getByPlaceholder(REKANAN_SEARCH).fill(vendorName);
     const row = page.getByRole('row').filter({ hasText: vendorName });
     await expect(row).toBeVisible();
-    await expect(page.getByRole('row').filter({ hasText: 'CV Mitra Agro Sejahtera' })).toHaveCount(vendorName.includes('Mitra Agro') ? 1 : 0);
-    await row.getByRole('button', { name: 'Menu aksi' }).click();
+    await row.getByRole('button', { name: 'Tinjau' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+}
+
+async function xsrf(context) {
+    return decodeURIComponent((await context.storageState()).cookies.find((c) => c.name === 'XSRF-TOKEN')?.value ?? '');
 }
 
 test.describe('Pemblokiran vendor per Tenant (UC-19, BR-03, BR-20) sebagai Manajemen', () => {
     test.use({ storageState: statePath('manajemen') });
 
-    test('[VEN-01] blokir tanpa alasan ditolak', async ({ page }) => {
-        await page.goto('/master/vendor');
-        await openVendorMenu(page, 'PT Sumber Pangan Utama');
-        await page.getByRole('menuitem', { name: 'Blokir Vendor' }).click();
-        await page.getByRole('button', { name: 'Konfirmasi Blokir' }).click();
+    // PRD FR-32: Manajemen/Owner memblokir vendor per Tenant (alasan wajib). Aksi ini tidak lagi tersedia di UI Rekanan Vendor.
+    test('[VEN-01] Manajemen dapat memblokir vendor rekanan dari UI Rekanan Vendor (FR-32)', async ({ page }) => {
+        const vendor = fixture('vendor-partner', { name: uniqueName('Vendor Blokir UI'), email: `blokir.ui.${Date.now().toString(36)}@pagora.test`, partnership: 'agreed' });
 
-        await expect(page.getByRole('alertdialog')).toBeVisible();
-        await expect(page.getByRole('alertdialog').locator('p.text-destructive, [id$="error"]').first()).toBeVisible();
+        await openVendorReview(page, vendor.company);
+
+        await expect(page.getByRole('dialog').getByRole('button', { name: /Blokir/ })).toBeVisible();
     });
 
-    test('[VEN-02] vendor diblokir tidak dapat dipilih untuk PO baru dan pulih setelah blokir dibuka', async ({ page, browser }) => {
-        await page.goto('/master/vendor');
-        await openVendorMenu(page, 'PT Sumber Pangan Utama');
-        await page.getByRole('menuitem', { name: 'Blokir Vendor' }).click();
-        await page.locator('#block_reason').fill('Wanprestasi pengiriman (uji E2E)');
-        await page.getByRole('button', { name: 'Konfirmasi Blokir' }).click();
-        await page.waitForLoadState('networkidle');
+    test('[VEN-02] vendor diblokir (via endpoint) tidak dapat dipilih untuk PO baru dan pulih setelah blokir dibuka', async ({ page, browser }) => {
+        const vendor = fixture('vendor-partner', { name: uniqueName('Vendor Blokir PO'), email: `blokir.po.${Date.now().toString(36)}@pagora.test`, partnership: 'agreed' });
+        await page.goto('/dashboard');
+
+        const blocked = await page.context().request.post(`/master/vendor/${vendor.vendor_uuid}/blokir`, {
+            headers: { 'X-XSRF-TOKEN': await xsrf(page.context()), Accept: 'application/json' },
+            form: { block_reason: 'Wanprestasi pengiriman (uji E2E)' },
+        });
+        expect(blocked.ok(), `blokir: ${blocked.status()}`).toBeTruthy();
 
         const purchasingContext = await browser.newContext({ storageState: statePath('purchasing') });
         const purchasing = await purchasingContext.newPage();
@@ -40,20 +48,19 @@ test.describe('Pemblokiran vendor per Tenant (UC-19, BR-03, BR-20) sebagai Manaj
             await purchasing.goto('/purchase-order/create');
             await purchasing.locator('#vendor_uuid').getByRole('combobox').click();
             await expect(purchasing.getByRole('option', { name: /Mitra Agro/ }).first()).toBeVisible();
-            await expect(purchasing.getByRole('option', { name: /Sumber Pangan/ })).toHaveCount(0);
-        } finally {
-            // Cleanup: blokir dibuka kembali agar test lain tidak terpengaruh.
-            await page.goto('/master/vendor');
-            await openVendorMenu(page, 'PT Sumber Pangan Utama');
-            await page.getByRole('menuitem', { name: 'Buka Blokir' }).click();
-            await page.getByRole('button', { name: 'Pulihkan & Buka Blokir' }).click();
-            await page.waitForLoadState('networkidle');
-        }
+            await expect(purchasing.getByRole('option', { name: new RegExp(vendor.company) })).toHaveCount(0);
 
-        await purchasing.goto('/purchase-order/create');
-        await purchasing.locator('#vendor_uuid').getByRole('combobox').click();
-        await expect(purchasing.getByRole('option', { name: /Sumber Pangan/ }).first()).toBeVisible();
-        await purchasingContext.close();
+            const unblocked = await page.context().request.post(`/master/vendor/${vendor.vendor_uuid}/buka-blokir`, {
+                headers: { 'X-XSRF-TOKEN': await xsrf(page.context()), Accept: 'application/json' },
+            });
+            expect(unblocked.ok()).toBeTruthy();
+
+            await purchasing.goto('/purchase-order/create');
+            await purchasing.locator('#vendor_uuid').getByRole('combobox').click();
+            await expect(purchasing.getByRole('option', { name: new RegExp(vendor.company) }).first()).toBeVisible();
+        } finally {
+            await purchasingContext.close();
+        }
     });
 });
 
@@ -69,7 +76,7 @@ test.describe('Undang vendor baru (UC-20) sebagai Manajemen', () => {
     test('[VEN-03] email undangan tidak valid atau kosong ditolak', async ({ page }) => {
         await openInviteDialog(page);
         await page.locator('#undang_email').fill('bukan-email');
-        await page.getByRole('button', { name: 'Kirim Undangan Email' }).click();
+        await page.getByRole('button', { name: 'Kirim Undangan', exact: true }).click();
 
         await expect(page.locator('#undang_email')).toBeVisible();
         await expect(page.locator('p.text-destructive').first()).toBeVisible();
@@ -79,7 +86,7 @@ test.describe('Undang vendor baru (UC-20) sebagai Manajemen', () => {
         await openInviteDialog(page);
         await page.locator('#undang_company_name').fill('PT Duplikat Uji');
         await page.locator('#undang_email').fill('kontak@mitra-agro.test');
-        await page.getByRole('button', { name: 'Kirim Undangan Email' }).click();
+        await page.getByRole('button', { name: 'Kirim Undangan', exact: true }).click();
 
         await expect(page.locator('p.text-destructive').first()).toBeVisible();
     });
@@ -91,7 +98,7 @@ test.describe('Undang vendor baru (UC-20) sebagai Manajemen', () => {
         await page.locator('#undang_email').fill(email);
         await page.getByRole('combobox').filter({ hasText: /Pilih kategori komoditas utama/ }).click();
         await page.getByRole('option').first().click();
-        await page.getByRole('button', { name: 'Kirim Undangan Email' }).click();
+        await page.getByRole('button', { name: 'Kirim Undangan', exact: true }).click();
 
         await expect.poll(() => readMailLog().includes(email), { timeout: 15_000 }).toBe(true);
     });

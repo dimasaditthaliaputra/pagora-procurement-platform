@@ -50,10 +50,16 @@ test.describe('Registrasi Tenant (UC-01)', () => {
 });
 
 test.describe.serial('Registrasi Tenant → verifikasi Superadmin → login (UC-01, UC-21, BR-21)', () => {
+    test.describe.configure({ retries: 1 });
     const email = `tenant.${Date.now().toString(36)}@perusahaan-baru.test`;
     const companyName = `PT Tenant Baru ${Date.now().toString(36)}`;
 
-    test('[REG-05] pendaftaran lengkap 4 langkah (akun, OTP, perusahaan, legalitas) berhasil', async ({ page }) => {
+    test('[REG-05] pendaftaran lengkap 4 langkah (akun, OTP, perusahaan, legalitas) berhasil', async ({ page }, testInfo) => {
+        test.setTimeout(150_000);
+        if (testInfo.retry > 0) {
+            // Kirim OTP dibatasi 6x/menit per IP; tunggu jendela throttle reset.
+            await page.waitForTimeout(62_000);
+        }
         await fillAccountStep(page, { name: 'Owner Tenant Baru', email });
         await next(page).click();
 
@@ -63,7 +69,11 @@ test.describe.serial('Registrasi Tenant → verifikasi Superadmin → login (UC-
 
         await page.locator('#nama_perusahaan').fill(companyName);
         await page.locator('#telepon').fill('081234500123');
-        await page.locator('#alamat').fill('Jl. Uji E2E No. 1, Jakarta');
+        await page.locator('#alamat').fill('Jl. Uji E2E No. 1');
+        await page.locator('#kota').fill('Jakarta Selatan');
+        await page.locator('#provinsi').click();
+        await page.getByRole('option', { name: /DKI Jakarta/i }).click();
+        await page.locator('#kode_pos').fill('12940');
         await next(page).click();
 
         await page.locator('#nomor_npwp').fill('02.345.678.9-123.000');
@@ -85,7 +95,7 @@ test.describe.serial('Registrasi Tenant → verifikasi Superadmin → login (UC-
         await page.getByRole('button', { name: 'Masuk ke Dashboard' }).click();
 
         await expect(page).toHaveURL(/\/login$/);
-        await expect(page.locator('p.text-destructive').first()).toContainText(/menunggu verifikasi|ditangguhkan|diaktifkan/i);
+        await expect(page.locator('p.text-destructive').first()).toContainText(/peninjauan|menunggu verifikasi|ditangguhkan|diaktifkan/i);
     });
 
     test('[REG-07] Superadmin menyetujui tenant lalu pemilik dapat login', async ({ browser }) => {
@@ -97,8 +107,8 @@ test.describe.serial('Registrasi Tenant → verifikasi Superadmin → login (UC-
             await admin.getByPlaceholder('Cari nama perusahaan, NPWP, email...').fill(companyName);
             const row = admin.getByRole('row').filter({ hasText: companyName });
             await expect(row).toBeVisible();
-            await row.getByRole('button', { name: 'Aksi lainnya' }).click();
-            await admin.getByRole('menuitem', { name: 'Setujui' }).click();
+            await row.getByRole('button', { name: 'Tinjau' }).click();
+            await admin.getByRole('dialog').getByRole('button', { name: 'Setujui', exact: true }).click();
             await admin.getByRole('button', { name: 'Ya, Setujui Tenant' }).click();
             await admin.waitForLoadState('networkidle');
         } finally {

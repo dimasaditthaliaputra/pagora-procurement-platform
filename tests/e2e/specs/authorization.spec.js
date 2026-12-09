@@ -92,19 +92,20 @@ test.describe('Otorisasi: akses tanpa sesi', () => {
 });
 
 test.describe('Otorisasi: isolasi data antar pihak (NFR-02)', () => {
-    test('[AUTHZ-ISO-01] Vendor hanya melihat akun vendornya sendiri di Manajemen Pengguna', async ({ browser }) => {
-        const context = await browser.newContext({ storageState: statePath('vendor') });
-        const page = await context.newPage();
+    // Perubahan di main: Vendor tidak lagi punya akses Manajemen Pengguna (PRD UC-08 hanya menyebut Owner).
+    test('[AUTHZ-ISO-01] Vendor tidak dapat membuka Manajemen Pengguna dan tidak ada akun yang bocor', async () => {
+        const vendor = await playwrightRequest.newContext({ baseURL: BASE_URL, storageState: statePath('vendor') });
 
         try {
-            await page.goto('/manajemen/pengguna');
+            const response = await vendor.get('/manajemen/pengguna', { maxRedirects: 0 });
+            const body = await response.text();
 
-            await expect(page.getByText('vendor1@pagora.test').first()).toBeVisible();
-            for (const foreign of ['owner@pagora.test', 'buyer@pagora.test', 'superadmin@pagora.test', 'vendor2@pagora.test']) {
-                await expect(page.getByText(foreign)).toHaveCount(0);
+            expect(response.status()).toBe(403);
+            for (const account of ['owner@pagora.test', 'buyer@pagora.test', 'superadmin@pagora.test', 'vendor2@pagora.test']) {
+                expect(body).not.toContain(account);
             }
         } finally {
-            await context.close();
+            await vendor.dispose();
         }
     });
 

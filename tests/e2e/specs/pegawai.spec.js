@@ -10,8 +10,8 @@ test.describe('Manajemen Anggota Perusahaan (UC-08) sebagai Owner', () => {
 
     async function openAddModal(page) {
         await page.goto('/manajemen/pengguna');
-        await page.getByRole('button', { name: /Tambah Pengguna Baru/ }).click();
-        await expect(page.getByRole('heading', { name: 'Tambah Pengguna Baru' })).toBeVisible();
+        await page.getByRole('button', { name: 'Tambah Pengguna', exact: true }).click();
+        await expect(page.getByRole('heading', { name: 'Tambah Pengguna', exact: true })).toBeVisible();
     }
 
     async function pickRole(page, label) {
@@ -26,7 +26,7 @@ test.describe('Manajemen Anggota Perusahaan (UC-08) sebagai Owner', () => {
         await pickRole(page, role);
         await page.getByRole('button', { name: 'Simpan Pengguna' }).click();
         if (expectSuccess) {
-            await expect(page.getByRole('heading', { name: 'Tambah Pengguna Baru' })).toBeHidden();
+            await expect(page.getByRole('heading', { name: 'Tambah Pengguna', exact: true })).toBeHidden();
             await page.waitForLoadState('networkidle');
         }
     }
@@ -34,7 +34,7 @@ test.describe('Manajemen Anggota Perusahaan (UC-08) sebagai Owner', () => {
     test('[PEG-01] Owner menambah pegawai: akun terbuat dan kata sandi sementara terkirim ke email', async ({ page }) => {
         const email = `${uniqueName('pegawai').replace(/\s/g, '.')}@pagora.test`.toLowerCase();
 
-        await addEmployee(page, { name: 'Pegawai Baru Uji', email, role: 'Purchasing / Finance' });
+        await addEmployee(page, { name: 'Pegawai Baru Uji', email, role: 'Purchasing' });
 
         await searchBox(page).fill(email);
         await expect(page.getByRole('row').filter({ hasText: email })).toBeVisible();
@@ -100,14 +100,14 @@ test.describe('Manajemen Anggota Perusahaan (UC-08) sebagai Owner', () => {
         await openAddModal(page);
         await page.getByRole('button', { name: 'Simpan Pengguna' }).click();
 
-        await expect(page.getByRole('heading', { name: 'Tambah Pengguna Baru' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Tambah Pengguna', exact: true })).toBeVisible();
         await expect(page.locator('p.text-destructive').first()).toBeVisible();
     });
 
     test('[PEG-05] email yang sudah terdaftar ditolak', async ({ page }) => {
         await addEmployee(page, { name: 'Pegawai Duplikat', email: 'buyer@pagora.test', role: 'Manajemen' }, { expectSuccess: false });
 
-        await expect(page.getByRole('heading', { name: 'Tambah Pengguna Baru' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Tambah Pengguna', exact: true })).toBeVisible();
         await expect(page.locator('p.text-destructive').filter({ hasText: /email/i }).first()).toBeVisible();
     });
 
@@ -132,7 +132,7 @@ test.describe('Manajemen Anggota Perusahaan (UC-08) sebagai Owner', () => {
         await searchBox(page).fill(email);
         await expect(page.getByRole('row').filter({ hasText: 'buyer@pagora.test' })).toHaveCount(0);
         await openRowMenu(page, email);
-        await page.getByRole('menuitem', { name: 'Hapus Akun' }).click();
+        await page.getByRole('menuitem', { name: 'Hapus Pengguna' }).click();
         await page.getByRole('button', { name: 'Ya, Hapus Akun' }).click();
 
         await expect(page.getByRole('row').filter({ hasText: email })).toHaveCount(0);
@@ -144,6 +144,6 @@ test.describe('Manajemen Anggota Perusahaan (UC-08) sebagai Owner', () => {
         await expect(page.getByRole('row').filter({ hasText: 'buyer@pagora.test' })).toHaveCount(0);
         await openRowMenu(page, 'owner@pagora.test');
 
-        await expect(page.getByRole('menuitem', { name: 'Hapus Akun' })).toHaveCount(0);
+        await expect(page.getByRole('menuitem', { name: 'Hapus Pengguna' })).toHaveCount(0);
     });
 });

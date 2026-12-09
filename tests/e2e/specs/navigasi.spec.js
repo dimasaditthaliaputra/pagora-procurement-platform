@@ -41,11 +41,11 @@ test.describe('Halaman publik & routing', () => {
 
 // Menu sidebar mengikuti hak akses role (PRD §3). Hanya menu yang tegas dinyatakan PRD yang diuji.
 const SIDEBAR = [
-    ['NAV-05', 'superadmin', { visible: ['Komoditas', 'Mitra Industri', 'Role & Akses', 'Pengaturan'], hidden: ['Pengadaan', 'Verifikasi Tagihan', 'Invoice'] }],
-    ['NAV-06', 'owner', { visible: ['Pengadaan', 'Verifikasi Tagihan', 'Pengguna', 'Profil Perusahaan'], hidden: ['Mitra Industri', 'Pengaturan', 'Invoice'] }],
-    ['NAV-07', 'purchasing', { visible: ['Pengadaan', 'Verifikasi Tagihan'], hidden: ['Pengguna', 'Mitra Industri', 'Pengaturan', 'Invoice'] }],
+    ['NAV-05', 'superadmin', { visible: ['Komoditas', 'Mitra Industri', 'Role & Akses', 'Pengaturan'], hidden: ['Purchase Order', 'Verifikasi Tagihan', 'Invoice'] }],
+    ['NAV-06', 'owner', { visible: ['Purchase Order', 'Verifikasi Tagihan', 'Pengguna'], hidden: ['Mitra Industri', 'Pengaturan', 'Invoice'] }],
+    ['NAV-07', 'purchasing', { visible: ['Purchase Order', 'Verifikasi Tagihan'], hidden: ['Pengguna', 'Mitra Industri', 'Pengaturan', 'Invoice'] }],
     ['NAV-08', 'qc', { visible: ['Inspeksi QC'], hidden: ['Verifikasi Tagihan', 'Pengguna', 'Mitra Industri', 'Invoice'] }],
-    ['NAV-09', 'vendor', { visible: ['Pengadaan', 'Pengiriman', 'Invoice', 'Calon Mitra'], hidden: ['Verifikasi Tagihan', 'Mitra Industri', 'Pengaturan', 'Rekanan Vendor'] }],
+    ['NAV-09', 'vendor', { visible: ['Purchase Order', 'Pengiriman', 'Invoice', 'Calon Mitra'], hidden: ['Verifikasi Tagihan', 'Mitra Industri', 'Pengaturan', 'Rekanan Vendor', 'Pengguna'] }],
 ];
 
 test.describe('Sidebar per role', () => {
@@ -87,13 +87,25 @@ test.describe('Notifikasi (UC-23)', () => {
         await page.goto('/notifikasi');
         const markAll = page.getByRole('button', { name: /Tandai Semua Terbaca/ });
 
-        if (await markAll.count()) {
-            await markAll.click();
-            await expect(markAll).toHaveCount(0);
-        }
+        await expect
+            .poll(
+                async () => {
+                    const response = await page.request.get('/notifications/unread-count', { headers: { Accept: 'application/json' } });
+                    const body = JSON.stringify(await response.json());
 
-        const response = await page.request.get('/notifications/unread-count', { headers: { Accept: 'application/json' } });
-        expect(JSON.stringify(await response.json())).toMatch(/:\s*0\b|"count":0|"unread[^"]*":0/);
+                    if (/:\s*0\b/.test(body)) {
+                        return true;
+                    }
+
+                    if (await markAll.count()) {
+                        await markAll.click().catch(() => {});
+                    }
+
+                    return false;
+                },
+                { timeout: 20_000 },
+            )
+            .toBe(true);
     });
 
     test('[NOTIF-03] pengguna tidak dapat menandai notifikasi milik pengguna lain', async () => {
@@ -111,6 +123,37 @@ test.describe('Notifikasi (UC-23)', () => {
             expect([403, 404]).toContain(response.status());
         } finally {
             await api.dispose();
+        }
+    });
+});
+
+test.describe('Menu akun', () => {
+    test('[NAV-10] Owner membuka Profil Perusahaan dari menu akun di sidebar', async ({ browser }) => {
+        const context = await browser.newContext({ storageState: statePath('owner') });
+        const page = await context.newPage();
+
+        try {
+            await page.goto('/dashboard');
+            await page.locator('[data-sidebar="sidebar"]').first().getByRole('button', { name: /owner@pagora\.test/ }).click();
+            await page.getByRole('menuitem', { name: 'Profil Perusahaan' }).click();
+
+            await expect(page).toHaveURL(/\/manajemen\/perusahaan$/);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('[NAV-11] peran selain Owner tidak melihat Profil Perusahaan di menu akun', async ({ browser }) => {
+        const context = await browser.newContext({ storageState: statePath('purchasing') });
+        const page = await context.newPage();
+
+        try {
+            await page.goto('/dashboard');
+            await page.locator('[data-sidebar="sidebar"]').first().getByRole('button', { name: /buyer@pagora\.test/ }).click();
+
+            await expect(page.getByRole('menuitem', { name: 'Profil Perusahaan' })).toHaveCount(0);
+        } finally {
+            await context.close();
         }
     });
 });

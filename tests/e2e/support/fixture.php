@@ -11,16 +11,25 @@ declare(strict_types=1);
 use App\Enums\NegotiationStatus;
 use App\Enums\StatusPurchaseOrder;
 use App\Models\CommodityCategory;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\KerjaSama;
 use App\Models\Komoditas;
+use App\Models\LogSengketa;
+use App\Models\PenerimaanBarang;
+use App\Models\PenerimaanBarangItem;
 use App\Models\Pengiriman;
 use App\Models\PerusahaanBuyer;
 use App\Models\PoItem;
-use App\Models\Role;
 use App\Models\PurchaseOrder;
+use App\Models\Role;
+use App\Models\Sengketa;
 use App\Models\TenantCommodity;
 use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 require __DIR__.'/../../../vendor/autoload.php';
 
@@ -45,7 +54,7 @@ $commodity = function (string $name, string $unit = 'kg') use ($tenant): Komodit
         ['name' => $name],
         Komoditas::factory()->make([
             'name' => $name,
-            'slug' => Illuminate\Support\Str::slug($name),
+            'slug' => Str::slug($name),
             'unit' => $unit,
             'commodity_category_id' => $category->id,
             'default_shrinkage_tolerance' => 2,
@@ -74,7 +83,7 @@ $result = match ($scenario) {
         $user = User::factory()->create([
             'name' => $options['name'] ?? 'Akun Uji E2E',
             'email' => $options['email'],
-            'password' => Illuminate\Support\Facades\Hash::make($options['password'] ?? 'password'),
+            'password' => Hash::make($options['password'] ?? 'password'),
             'role_id' => $role->id,
             'tenant_id' => $vendor ? null : $tenant->id,
             'vendor_id' => $vendor?->id,
@@ -138,6 +147,108 @@ $result = match ($scenario) {
         }
 
         return ['uuid' => $po->uuid, 'number' => $po->nomor_po, 'plate' => 'B 4321 QC', 'items' => $items];
+    })(),
+
+    // A fresh approved vendor with its own login. Option `partnership`: pending-tenant (invitation), pending-vendor (vendor's request) or agreed.
+    'vendor-partner' => (function () use ($tenant, $options): array {
+        $vendorFactory = ($options['unverified'] ?? false) ? Vendor::factory()->pending() : Vendor::factory();
+        $vendor = $vendorFactory->create(['company_name' => $options['name']]);
+        $role = Role::where('name', 'vendor')->firstOrFail();
+
+        $user = User::factory()->create([
+            'name' => 'Pengguna '.$vendor->company_name,
+            'email' => $options['email'],
+            'password' => Hash::make('password'),
+            'role_id' => $role->id,
+            'tenant_id' => null,
+            'vendor_id' => $vendor->id,
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $partnership = $options['partnership'] ?? (($options['invited'] ?? false) ? 'pending-tenant' : null);
+        if ($partnership !== null) {
+            KerjaSama::create([
+                'tenant_id' => $tenant->id,
+                'vendor_id' => $vendor->id,
+                'requested_by' => $partnership === 'pending-vendor' ? 'vendor' : 'tenant',
+                'status' => $partnership === 'agreed' ? 'agreed' : 'pending',
+            ]);
+        }
+
+        return ['company' => $vendor->company_name, 'email' => $user->email, 'vendor_uuid' => $vendor->uuid];
+    })(),
+
+    // A dispute in mediation on an invoiced PO of the demo tenant and vendor1 (amount mismatch).
+    'dispute' => (function () use ($tenant): array {
+        $vendor = Vendor::where('contact_email', 'kontak@mitra-agro.test')->firstOrFail();
+        $buyer = User::where('email', 'buyer@pagora.test')->firstOrFail();
+
+        $po = PurchaseOrder::factory()->create([
+            'perusahaan_buyer_id' => $tenant->id,
+            'vendor_id' => $vendor->id,
+            'created_by' => $buyer->id,
+            'status' => StatusPurchaseOrder::Ditagih,
+            'locked_at' => now(),
+        ]);
+        $invoice = Invoice::factory()->create(['purchase_order_id' => $po->id, 'vendor_id' => $vendor->id]);
+
+        $sengketa = Sengketa::factory()->inMediation()->create([
+            'purchase_order_id' => $po->id,
+            'invoice_id' => $invoice->id,
+            'trigger_type' => 'amount_mismatch',
+            'reason' => 'Nominal invoice tidak sesuai dengan barang yang diterima (fixture E2E).',
+            'opened_by' => $buyer->id,
+        ]);
+        LogSengketa::create([
+            'dispute_id' => $sengketa->id,
+            'user_id' => $buyer->id,
+            'type' => 'status_change',
+            'message' => 'Buyer membuka sengketa (fixture E2E).',
+            'attachment_path' => null,
+        ]);
+
+        return ['uuid' => $sengketa->uuid, 'number' => $po->nomor_po];
+    })(),
+
+    // An invoiced PO whose invoice price (12000) is above the agreed PO price (10000): 3-way matching must flag a mismatch.
+    'mismatch-invoice' => (function () use ($commodity, $tenant): array {
+        $vendor = Vendor::where('contact_email', 'kontak@mitra-agro.test')->firstOrFail();
+        $buyer = User::where('email', 'buyer@pagora.test')->firstOrFail();
+        $qc = User::where('email', 'qc@pagora.test')->firstOrFail();
+
+        $po = PurchaseOrder::factory()->create([
+            'perusahaan_buyer_id' => $tenant->id,
+            'vendor_id' => $vendor->id,
+            'created_by' => $buyer->id,
+            'status' => StatusPurchaseOrder::Ditagih,
+            'locked_at' => now(),
+        ]);
+        $poItem = PoItem::factory()->create([
+            'purchase_order_id' => $po->id,
+            'komoditas_id' => $commodity('Beras Premium')->id,
+            'jumlah_pesanan' => 100,
+            'estimated_unit_price' => 10000,
+            'harga_satuan_po' => 10000,
+            'subtotal' => 1000000,
+            'status_item' => NegotiationStatus::Agreed,
+        ]);
+
+        $shipment = Pengiriman::factory()->create(['purchase_order_id' => $po->id, 'reported_by' => User::where('email', 'vendor1@pagora.test')->value('id')]);
+        $receipt = PenerimaanBarang::factory()->create(['purchase_order_id' => $po->id, 'shipment_id' => $shipment->id, 'inspected_by' => $qc->id]);
+        PenerimaanBarangItem::factory()->create(['goods_receipt_id' => $receipt->id, 'purchase_order_item_id' => $poItem->id, 'received_quantity' => 100]);
+
+        $invoice = Invoice::factory()->create(['purchase_order_id' => $po->id, 'vendor_id' => $vendor->id, 'jumlah_tagihan' => 1200000]);
+        InvoiceItem::create([
+            'uuid' => (string) Str::uuid(),
+            'invoice_id' => $invoice->id,
+            'purchase_order_item_id' => $poItem->id,
+            'quantity' => 100,
+            'unit_price' => 12000,
+            'subtotal' => 1200000,
+        ]);
+
+        return ['uuid' => $invoice->uuid, 'po_number' => $po->nomor_po, 'number' => $invoice->nomor_invoice_vendor];
     })(),
 
     default => (function () use ($scenario): never {

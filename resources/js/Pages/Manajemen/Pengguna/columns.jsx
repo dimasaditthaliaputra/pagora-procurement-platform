@@ -247,7 +247,7 @@ export function getColumns({
                                     className="cursor-pointer"
                                 >
                                     <Edit className="mr-2 size-4 text-muted-foreground" />
-                                    Ubah Kredensial
+                                    Ubah Pengguna
                                 </DropdownMenuItem>
                             )}
                             {allowDelete && (
@@ -258,7 +258,7 @@ export function getColumns({
                                         className="text-destructive focus:text-destructive cursor-pointer"
                                     >
                                         <Trash2 className="mr-2 size-4" />
-                                        Hapus Akun
+                                        Hapus Pengguna
                                     </DropdownMenuItem>
                                 </>
                             )}

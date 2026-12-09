@@ -29,6 +29,10 @@ export function getColumns({ onSortChange }) {
     return [
         {
             accessorKey: 'sku',
+            meta: {
+                headClassName: 'w-20',
+                cellClassName: 'w-20 whitespace-nowrap',
+            },
             header: ({ column }) => (
                 <DataTableColumnHeader
                     column={column}
@@ -49,6 +53,10 @@ export function getColumns({ onSortChange }) {
         },
         {
             accessorKey: 'name',
+            meta: {
+                headClassName: 'min-w-[180px]',
+                cellClassName: 'min-w-[180px]',
+            },
             header: ({ column }) => (
                 <DataTableColumnHeader
                     column={column}
@@ -65,6 +73,10 @@ export function getColumns({ onSortChange }) {
         },
         {
             accessorKey: 'category_name',
+            meta: {
+                headClassName: 'w-44 whitespace-nowrap',
+                cellClassName: 'w-44 whitespace-nowrap',
+            },
             header: 'Kategori',
             cell: ({ row }) => {
                 const kategori = row.getValue('category_name');
@@ -79,6 +91,10 @@ export function getColumns({ onSortChange }) {
         },
         {
             accessorKey: 'unit',
+            meta: {
+                headClassName: 'w-24 whitespace-nowrap',
+                cellClassName: 'w-24 whitespace-nowrap',
+            },
             header: ({ column }) => (
                 <DataTableColumnHeader
                     column={column}
@@ -93,21 +109,11 @@ export function getColumns({ onSortChange }) {
             ),
         },
         {
-            accessorKey: 'api_reference_code',
-            header: 'Ref. API Pangan',
-            cell: ({ row }) => {
-                const ref = row.getValue('api_reference_code');
-                return ref ? (
-                    <Badge variant="secondary" className="font-mono text-xs">
-                        ID: {ref}
-                    </Badge>
-                ) : (
-                    <span className="text-xs text-muted-foreground italic">Manual (Tanpa API)</span>
-                );
-            },
-        },
-        {
             accessorKey: 'is_active',
+            meta: {
+                headClassName: 'w-24 whitespace-nowrap',
+                cellClassName: 'w-24 whitespace-nowrap',
+            },
             header: ({ column }) => (
                 <DataTableColumnHeader
                     column={column}
@@ -130,6 +136,10 @@ export function getColumns({ onSortChange }) {
         },
         {
             id: 'actions',
+            meta: {
+                headClassName: 'w-14 text-right',
+                cellClassName: 'w-14 text-right',
+            },
             header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => <ActionCell komoditas={row.original} />,
         },
@@ -178,7 +188,7 @@ function ActionCell({ komoditas }) {
                         <DropdownMenuItem asChild>
                             <Link href={`/master/komoditas/${komoditas.uuid}/edit`}>
                                 <Edit className="mr-2 size-4" />
-                                Ubah Data
+                                Ubah Komoditas
                             </Link>
                         </DropdownMenuItem>
                     )}
@@ -201,8 +211,7 @@ function ActionCell({ komoditas }) {
                         <AlertDialogTitle>Hapus Komoditas</AlertDialogTitle>
                         <AlertDialogDescription>
                             Apakah Anda yakin ingin menghapus komoditas{' '}
-                            <strong>{komoditas.name}</strong>? Tindakan ini dapat
-                            dibatalkan kembali melalui arsip data.
+                            <strong>{komoditas.name}</strong>?
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

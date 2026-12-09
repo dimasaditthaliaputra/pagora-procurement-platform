@@ -6,7 +6,7 @@ export const STATUS_PO = {
     disepakati: { label: 'Disepakati', variant: 'green' },
     dalam_pengiriman: { label: 'Dalam Pengiriman', variant: 'sky' },
     partially_received: { label: 'Diterima Sebagian', variant: 'warning' },
-    diterima_gudang: { label: 'Diterima Gudang', variant: 'sky' },
+    diterima_gudang: { label: 'Diterima Lengkap', variant: 'sky' },
     ditagih: { label: 'Ditagih', variant: 'warning' },
     lunas: { label: 'Lunas', variant: 'green' },
     dibatalkan: { label: 'Dibatalkan', variant: 'destructive' },

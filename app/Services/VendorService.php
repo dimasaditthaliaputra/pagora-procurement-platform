@@ -292,6 +292,13 @@ class VendorService
                 'is_active' => false,
             ]);
 
+            // FR-37: cut every active session of the blocked vendor's users.
+            if (config('session.driver') === 'database') {
+                DB::table(config('session.table', 'sessions'))
+                    ->whereIn('user_id', $vendor->users()->pluck('id'))
+                    ->delete();
+            }
+
             return $vendor->fresh(['blockedByUser']);
         });
     }

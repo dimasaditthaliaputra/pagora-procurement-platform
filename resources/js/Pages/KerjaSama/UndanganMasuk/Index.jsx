@@ -7,7 +7,8 @@ export default function Index({ invitations }) {
     const getBuyerName = (invitation) => {
         const buyer = invitation.perusahaan_buyer ?? {};
 
-        return buyer.nama_perusahaan
+        return buyer.company_name
+            ?? buyer.nama_perusahaan
             ?? buyer.name
             ?? buyer.nama
             ?? 'Perusahaan Buyer';

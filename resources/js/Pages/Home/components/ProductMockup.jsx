@@ -126,7 +126,7 @@ function ShippingMockup() {
     const steps = [
         ['Disepakati', true],
         ['Dalam Pengiriman', true],
-        ['Diterima Gudang', false],
+        ['Diterima Lengkap', false],
     ];
 
     return (

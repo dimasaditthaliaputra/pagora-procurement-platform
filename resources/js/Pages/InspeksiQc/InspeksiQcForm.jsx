@@ -1238,7 +1238,7 @@ export function InspeksiQcForm({
                                         </strong>{' '}
                                         dinyatakan sesuai. Hasil inspeksi akan disimpan secara
                                         permanen dan status Purchase Order diperbarui menjadi{' '}
-                                        <strong className="text-foreground">Diterima Gudang</strong>
+                                        <strong className="text-foreground">Diterima Lengkap</strong>
                                         .
                                     </p>
                                 )}

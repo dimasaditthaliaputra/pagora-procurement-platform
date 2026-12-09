@@ -127,7 +127,7 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                         <AlertTitle>Seluruh Item Disetujui dengan Status Sesuai</AlertTitle>
                         <AlertDescription>
                             Seluruh <strong>{receipt?.accepted_count ?? 0} item</strong> pada pengiriman ini telah diperiksa dan disetujui oleh QC Gudang. Status Purchase Order saat ini:{' '}
-                            <strong>{po?.status_label ?? 'Diterima Gudang'}</strong>.
+                            <strong>{po?.status_label ?? 'Diterima Lengkap'}</strong>.
                         </AlertDescription>
                     </Alert>
                 )}

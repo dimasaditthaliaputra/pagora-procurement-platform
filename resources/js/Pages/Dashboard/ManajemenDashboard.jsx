@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import {
     AlertTriangle,
+    ArrowRight,
     ArrowUpRight,
     Boxes,
     ClipboardCheck,
@@ -117,9 +118,9 @@ export default function ManajemenDashboard({ userName, dashboard }) {
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
                 <div className="min-w-0 flex-1 space-y-1.5">
                     <h1 className="text-2xl font-bold tracking-tight">
-                        Selamat Datang Kembali, {userName || 'Manajemen'}!
+                        Selamat Datang Kembali, {userName || 'Admin Manajemen'}!
                     </h1>
-                    <p className="text-sm leading-relaxed text-muted-foreground text-justify">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
                         Semoga hari Anda menyenangkan dalam menjaga kelancaran operasional dan
                         kemitraan perusahaan. Gunakan ringkasan ini untuk meninjau mediasi kendala
                         pada Log Sengketa, mengelola relasi kerja sama rekanan pemasok, serta
@@ -153,8 +154,8 @@ export default function ManajemenDashboard({ userName, dashboard }) {
             {/* 4 Kartu Ringkasan Utama Manajemen (2 Kolom x 2 Baris: KPI + Maks 3 Data Terbaru) */}
             <div className="grid gap-4 md:grid-cols-2">
                 {/* Kartu 1: Kendala & Log Sengketa (UC-18) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Kendala &amp; Log Sengketa
                         </CardTitle>
@@ -162,19 +163,24 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                             <Scale className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {disputesStats.total}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {disputesStats.total}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Kasus
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
                                     Total kasus sengketa tercatat
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 pt-2 border-t text-[11px]">
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Terbuka
                                     </span>
@@ -182,7 +188,7 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                         {disputesStats.open}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Mediasi
                                     </span>
@@ -190,7 +196,7 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                         {disputesStats.in_mediation}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Selesai
                                     </span>
@@ -216,11 +222,11 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                                 <Link
                                                     key={dispute.uuid}
                                                     href={`/log-sengketa/${dispute.uuid}`}
-                                                    className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                                    className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                                 >
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="flex items-center gap-1.5">
-                                                            <span className="font-semibold text-foreground truncate">
+                                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                                            <span className="font-semibold text-foreground shrink-0">
                                                                 {dispute.po_number}
                                                             </span>
                                                             <Badge
@@ -239,8 +245,9 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                                             {dispute.trigger_type_label}
                                                         </span>
                                                     </div>
-                                                    <span className="text-[11px] font-semibold text-primary shrink-0">
-                                                        Tinjau →
+                                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary shrink-0 whitespace-nowrap">
+                                                        <span>Tinjau</span>
+                                                        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                                                     </span>
                                                 </Link>
                                             );
@@ -250,19 +257,21 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
-                        <Link
-                            href="/log-sengketa"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Tinjau &amp; Mediasi Sengketa</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/log-sengketa"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* Kartu 2: Kemitraan & Rekanan Vendor (UC-10, UC-19, UC-20) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Mitra Rekanan Vendor
                         </CardTitle>
@@ -270,11 +279,16 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                             <Handshake className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {partnershipsStats.total}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {partnershipsStats.total}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Mitra
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
                                     Relasi mitra • {partnershipsStats.invitations_pending} undangan
@@ -282,8 +296,8 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 pt-2 border-t text-[11px]">
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Sepakat
                                     </span>
@@ -291,7 +305,7 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                         {partnershipsStats.agreed}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Menunggu
                                     </span>
@@ -299,7 +313,7 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                         {pendingPartnershipsCount}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Diblokir
                                     </span>
@@ -325,11 +339,12 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                             const isAgreed = partner.status === 'agreed';
 
                                             return (
-                                                <div
+                                                <Link
                                                     key={partner.uuid}
-                                                    className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs"
+                                                    href="/master/vendor"
+                                                    className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                                 >
-                                                    <div className="min-w-0 flex-1">
+                                                    <div className="min-w-0 flex-1 space-y-0.5">
                                                         <span className="font-semibold text-foreground truncate block">
                                                             {partner.vendor_name}
                                                         </span>
@@ -337,20 +352,23 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                                             {partner.vendor_email || '-'}
                                                         </span>
                                                     </div>
-                                                    <Badge
-                                                        className={cn(
-                                                            'text-[10px] px-1.5 py-0 shrink-0',
-                                                            isAgreed &&
-                                                                'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
-                                                            isPending &&
-                                                                'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
-                                                            isBlocked &&
-                                                                'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30',
-                                                        )}
-                                                    >
-                                                        {partner.status_label}
-                                                    </Badge>
-                                                </div>
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <Badge
+                                                            className={cn(
+                                                                'text-[10px] px-1.5 py-0',
+                                                                isAgreed &&
+                                                                    'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
+                                                                isPending &&
+                                                                    'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+                                                                isBlocked &&
+                                                                    'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30',
+                                                            )}
+                                                        >
+                                                            {partner.status_label}
+                                                        </Badge>
+                                                        <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                                    </div>
+                                                </Link>
                                             );
                                         })}
                                     </div>
@@ -358,19 +376,21 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
-                        <Link
-                            href="/master/vendor"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Kelola Rekanan &amp; Undangan</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/master/vendor"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* Kartu 3: Inspeksi QC Gudang & Laporan Kerusakan (UC-15) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Inspeksi Fisik QC
                         </CardTitle>
@@ -378,19 +398,24 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                             <ClipboardCheck className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {qcStats.total_receipts}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {qcStats.total_receipts}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Berita Acara
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
                                     Total berita acara pemeriksaan QC
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 pt-2 border-t text-[11px]">
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Lolos
                                     </span>
@@ -398,7 +423,7 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                         {qcStats.accepted_items}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Ditolak
                                     </span>
@@ -406,7 +431,7 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                         {qcStats.rejected_items}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Transit
                                     </span>
@@ -430,9 +455,9 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                             <Link
                                                 key={item.uuid}
                                                 href={`/inspeksi-qc/laporan-kerusakan/${item.uuid}`}
-                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                                className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                             >
-                                                <div className="min-w-0 flex-1">
+                                                <div className="min-w-0 flex-1 space-y-0.5">
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="font-semibold text-foreground truncate">
                                                             {item.commodity_name}
@@ -452,8 +477,9 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                                         )}
                                                     </span>
                                                 </div>
-                                                <span className="text-[11px] font-semibold text-primary shrink-0">
-                                                    Bukti →
+                                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary shrink-0 whitespace-nowrap">
+                                                    <span>Bukti</span>
+                                                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                                                 </span>
                                             </Link>
                                         ))}
@@ -462,19 +488,21 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
-                        <Link
-                            href="/inspeksi-qc"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Lihat Riwayat Inspeksi QC</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/inspeksi-qc"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* Kartu 4: Komoditas & Toleransi Susut Tenant (UC-09, FR-35) */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Komoditas &amp; Toleransi Susut
                         </CardTitle>
@@ -482,19 +510,24 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                             <Boxes className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {commoditiesStats.tenant_active}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {commoditiesStats.tenant_active}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Komoditas
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
                                     Komoditas aktif untuk pengadaan PO
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 pt-2 border-t text-[11px]">
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Katalog
                                     </span>
@@ -502,7 +535,7 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                         {commoditiesStats.global_active_total}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Khusus
                                     </span>
@@ -510,7 +543,7 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                         {commoditiesStats.custom_tolerance_count}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Standar
                                     </span>
@@ -534,47 +567,60 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                     </div>
                                 ) : (
                                     <div className="space-y-1.5">
-                                        {tenantCommodities.slice(0, 3).map((com) => (
-                                            <div
-                                                key={com.uuid}
-                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs"
-                                            >
-                                                <div className="min-w-0 flex-1">
-                                                    <span className="font-semibold text-foreground truncate block">
-                                                        {com.name} ({com.sku})
-                                                    </span>
-                                                    <span className="text-[11px] text-muted-foreground truncate block">
-                                                        Toleransi susut:{' '}
-                                                        {com.effective_shrinkage_tolerance}% •{' '}
-                                                        {com.category_name}
-                                                    </span>
-                                                </div>
-                                                <Badge
-                                                    className={cn(
-                                                        'text-[10px] px-1.5 py-0 shrink-0',
-                                                        com.is_active_for_tenant
-                                                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
-                                                            : 'bg-muted text-muted-foreground border-border',
-                                                    )}
+                                        {tenantCommodities.slice(0, 3).map((com) => {
+                                            const skuText = com.sku ? String(com.sku).trim() : '';
+                                            const toleranceVal = Number(
+                                                com.effective_shrinkage_tolerance ?? 0,
+                                            );
+
+                                            return (
+                                                <Link
+                                                    key={com.uuid}
+                                                    href="/master/komoditas"
+                                                    className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                                 >
-                                                    {com.is_active_for_tenant
-                                                        ? 'Aktif'
-                                                        : 'Nonaktif'}
-                                                </Badge>
-                                            </div>
-                                        ))}
+                                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                                        <span className="font-semibold text-foreground truncate block">
+                                                            {com.name}
+                                                            {skuText ? ` (${skuText})` : ''}
+                                                        </span>
+                                                        <span className="text-[11px] text-muted-foreground truncate block">
+                                                            Toleransi susut: {toleranceVal}% •{' '}
+                                                            {com.category_name}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <Badge
+                                                            className={cn(
+                                                                'text-[10px] px-1.5 py-0',
+                                                                com.is_active_for_tenant
+                                                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                                                                    : 'bg-muted text-muted-foreground border-border',
+                                                            )}
+                                                        >
+                                                            {com.is_active_for_tenant
+                                                                ? 'Aktif'
+                                                                : 'Nonaktif'}
+                                                        </Badge>
+                                                        <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                                    </div>
+                                                </Link>
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </div>
                         </div>
 
-                        <Link
-                            href="/master/komoditas"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Kelola Komoditas &amp; Toleransi</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/master/komoditas"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
             </div>
@@ -607,7 +653,7 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                     </div>
                 </CardHeader>
                 <CardContent className="pt-4">
-                    <div className="grid grid-cols-6 gap-2 sm:gap-4 items-end h-[200px] pt-6 pb-2 px-2 rounded-xl border bg-muted/15">
+                    <div className="grid grid-cols-6 gap-2 sm:gap-4 items-end h-[215px] pt-6 pb-3 px-3 rounded-xl border bg-muted/15">
                         {monthlyTrend.map((item) => {
                             const poPct = Math.round(
                                 ((item.purchase_orders_count ?? 0) / maxMonthlyVal) * 100,
@@ -624,44 +670,50 @@ export default function ManajemenDashboard({ userName, dashboard }) {
                                     key={item.month_key}
                                     className="flex flex-col items-center h-full justify-end gap-2"
                                 >
-                                    <div className="flex items-end justify-center gap-1 sm:gap-1.5 w-full h-[130px]">
-                                        <div className="flex flex-col items-center justify-end h-full w-3 sm:w-4">
-                                            <span className="text-[10px] font-medium text-muted-foreground mb-1">
+                                    <div className="flex items-end justify-center gap-1.5 sm:gap-2 w-full h-[145px]">
+                                        <div className="flex flex-col items-center justify-end h-full w-3.5 sm:w-4">
+                                            <span className="text-[10px] font-medium leading-none tabular-nums text-muted-foreground mb-1.5 shrink-0">
                                                 {item.purchase_orders_count || 0}
                                             </span>
-                                            <div
-                                                style={{
-                                                    height: `${Math.max(6, poPct)}%`,
-                                                }}
-                                                title={`Purchase Order: ${item.purchase_orders_count}`}
-                                                className="w-full rounded-t-sm bg-emerald-500 transition-all"
-                                            />
+                                            <div className="w-full flex-1 flex items-end">
+                                                <div
+                                                    style={{
+                                                        height: `${Math.max(6, poPct)}%`,
+                                                    }}
+                                                    title={`Purchase Order: ${item.purchase_orders_count}`}
+                                                    className="w-full rounded-t-sm bg-emerald-500 transition-all"
+                                                />
+                                            </div>
                                         </div>
 
-                                        <div className="flex flex-col items-center justify-end h-full w-3 sm:w-4">
-                                            <span className="text-[10px] font-medium text-muted-foreground mb-1">
+                                        <div className="flex flex-col items-center justify-end h-full w-3.5 sm:w-4">
+                                            <span className="text-[10px] font-medium leading-none tabular-nums text-muted-foreground mb-1.5 shrink-0">
                                                 {item.qc_inspections_count || 0}
                                             </span>
-                                            <div
-                                                style={{
-                                                    height: `${Math.max(6, qcPct)}%`,
-                                                }}
-                                                title={`Inspeksi QC: ${item.qc_inspections_count}`}
-                                                className="w-full rounded-t-sm bg-sky-500 transition-all"
-                                            />
+                                            <div className="w-full flex-1 flex items-end">
+                                                <div
+                                                    style={{
+                                                        height: `${Math.max(6, qcPct)}%`,
+                                                    }}
+                                                    title={`Inspeksi QC: ${item.qc_inspections_count}`}
+                                                    className="w-full rounded-t-sm bg-sky-500 transition-all"
+                                                />
+                                            </div>
                                         </div>
 
-                                        <div className="flex flex-col items-center justify-end h-full w-3 sm:w-4">
-                                            <span className="text-[10px] font-medium text-muted-foreground mb-1">
+                                        <div className="flex flex-col items-center justify-end h-full w-3.5 sm:w-4">
+                                            <span className="text-[10px] font-medium leading-none tabular-nums text-muted-foreground mb-1.5 shrink-0">
                                                 {item.disputes_count || 0}
                                             </span>
-                                            <div
-                                                style={{
-                                                    height: `${Math.max(6, disputePct)}%`,
-                                                }}
-                                                title={`Sengketa: ${item.disputes_count}`}
-                                                className="w-full rounded-t-sm bg-amber-500 transition-all"
-                                            />
+                                            <div className="w-full flex-1 flex items-end">
+                                                <div
+                                                    style={{
+                                                        height: `${Math.max(6, disputePct)}%`,
+                                                    }}
+                                                    title={`Sengketa: ${item.disputes_count}`}
+                                                    className="w-full rounded-t-sm bg-amber-500 transition-all"
+                                                />
+                                            </div>
                                         </div>
                                     </div>
 

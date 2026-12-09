@@ -1,16 +1,14 @@
 import { Link } from '@inertiajs/react';
 import {
     AlertTriangle,
+    ArrowRight,
     ArrowUpRight,
     CheckCircle2,
-    ClipboardCheck,
     Handshake,
     Plus,
     Receipt,
     Scale,
     ShoppingCart,
-    TrendingUp,
-    Truck,
 } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -90,51 +88,6 @@ function getMatchingStatusClass(status) {
     }
 }
 
-const QUICK_MODULES = [
-    {
-        title: 'Purchase Order',
-        description: 'Buat & kelola pesanan pengadaan',
-        href: '/purchase-order',
-        icon: ShoppingCart,
-        tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/10',
-    },
-    {
-        title: 'Verifikasi Tagihan',
-        description: '3-Way Matching & pembayaran invoice',
-        href: '/verifikasi-tagihan',
-        icon: Receipt,
-        tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10',
-    },
-    {
-        title: 'Dashboard Analitik',
-        description: 'Pantau harga pagu & tren komoditas',
-        href: '/analitik-harga',
-        icon: TrendingUp,
-        tone: 'text-violet-600 dark:text-violet-400 bg-violet-500/10',
-    },
-    {
-        title: 'Pengiriman Logistik',
-        description: 'Pantau armada & jadwal pengiriman PO',
-        href: '/pengiriman',
-        icon: Truck,
-        tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/10',
-    },
-    {
-        title: 'Inspeksi Fisik QC',
-        description: 'Hasil penerimaan & laporan kerusakan',
-        href: '/inspeksi-qc',
-        icon: ClipboardCheck,
-        tone: 'text-teal-600 dark:text-teal-400 bg-teal-500/10',
-    },
-    {
-        title: 'Log Sengketa',
-        description: 'Pantau & kelola sengketa aktif',
-        href: '/log-sengketa',
-        icon: Scale,
-        tone: 'text-rose-600 dark:text-rose-400 bg-rose-500/10',
-    },
-];
-
 export default function BuyerDashboard({ userName, dashboard }) {
     const summary = dashboard?.summary ?? {};
 
@@ -152,8 +105,17 @@ export default function BuyerDashboard({ userName, dashboard }) {
         mismatched: 0,
         total_invoiced_amount: 0,
     };
-    const disputesStats = summary.disputes ?? { active: 0 };
-    const partnershipsStats = summary.partnerships ?? { active: 0 };
+    const disputesStats = summary.disputes ?? {
+        active: 0,
+        awaiting_response: 0,
+        in_mediation: 0,
+        resolved: 0,
+    };
+    const partnershipsStats = summary.partnerships ?? {
+        active: 0,
+        pending: 0,
+        blocked: 0,
+    };
 
     const recentPurchaseOrders = Array.isArray(dashboard?.recent_purchase_orders)
         ? dashboard.recent_purchase_orders
@@ -163,6 +125,9 @@ export default function BuyerDashboard({ userName, dashboard }) {
         : [];
     const activeDisputes = Array.isArray(dashboard?.active_disputes)
         ? dashboard.active_disputes
+        : [];
+    const activePartnerships = Array.isArray(dashboard?.active_partnerships)
+        ? dashboard.active_partnerships
         : [];
 
     const totalAttentionItems =
@@ -189,7 +154,7 @@ export default function BuyerDashboard({ userName, dashboard }) {
                     <h1 className="text-2xl font-bold tracking-tight">
                         Selamat Datang Kembali, {userName || 'Purchasing'}!
                     </h1>
-                    <p className="text-sm leading-relaxed text-muted-foreground text-justify">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
                         Selamat bertugas mengelola pengadaan dan keuangan perusahaan hari ini. Anda
                         dapat menyusun Purchase Order baru berpedoman pada Harga Pagu terkini,
                         mengawal negosiasi harga bersama vendor, hingga memverifikasi dan melunasi
@@ -220,11 +185,11 @@ export default function BuyerDashboard({ userName, dashboard }) {
                 </div>
             )}
 
-            {/* 4 Kartu Ringkasan Utama (2 Kolom x 2 Baris: KPI + Maks 3 Data Terbaru) */}
+            {/* 4 Kartu Ringkasan Utama (Grid 2x2) */}
             <div className="grid gap-4 md:grid-cols-2">
                 {/* Kartu 1: Purchase Order */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Purchase Order
                         </CardTitle>
@@ -232,19 +197,24 @@ export default function BuyerDashboard({ userName, dashboard }) {
                             <ShoppingCart className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {ordersStats.total}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {ordersStats.total}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Dokumen PO
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
-                                    Total PO • {ordersStats.pending_payment} siap dibayar
+                                    {ordersStats.pending_payment} pesanan siap dibayar
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 pt-2 border-t text-[11px]">
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Negosiasi
                                     </span>
@@ -252,7 +222,7 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                         {ordersStats.draft_negotiation}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Berjalan
                                     </span>
@@ -260,7 +230,7 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                         {ordersStats.in_execution}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Lunas
                                     </span>
@@ -284,9 +254,9 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                             <Link
                                                 key={po.uuid}
                                                 href={`/purchase-order/${po.uuid}`}
-                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                                className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                             >
-                                                <div className="min-w-0 flex-1">
+                                                <div className="min-w-0 flex-1 space-y-0.5">
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="font-semibold text-foreground truncate">
                                                             {po.po_number}
@@ -304,9 +274,12 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                                         {po.vendor_name} • {formatDate(po.created_at)}
                                                     </span>
                                                 </div>
-                                                <span className="font-semibold text-foreground shrink-0">
-                                                    {formatCompactCurrency(po.total_amount)}
-                                                </span>
+                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                    <span className="font-semibold text-foreground">
+                                                        {formatCompactCurrency(po.total_amount)}
+                                                    </span>
+                                                    <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                                </div>
                                             </Link>
                                         ))}
                                     </div>
@@ -314,19 +287,21 @@ export default function BuyerDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
-                        <Link
-                            href="/purchase-order"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Kelola Purchase Order</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/purchase-order"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* Kartu 2: Tagihan & 3-Way Matching */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Tagihan &amp; 3-Way Matching
                         </CardTitle>
@@ -334,9 +309,9 @@ export default function BuyerDashboard({ userName, dashboard }) {
                             <Receipt className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
                                 <div className="text-2xl font-bold tracking-tight">
                                     {formatCompactCurrency(invoicesStats.total_invoiced_amount)}
                                 </div>
@@ -345,8 +320,8 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 pt-2 border-t text-[11px]">
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Menunggu
                                     </span>
@@ -354,7 +329,7 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                         {invoicesStats.pending}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Sesuai
                                     </span>
@@ -362,7 +337,7 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                         {invoicesStats.matched}
                                     </span>
                                 </div>
-                                <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
                                     <span className="text-muted-foreground block truncate">
                                         Selisih
                                     </span>
@@ -386,9 +361,9 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                             <Link
                                                 key={invoice.uuid}
                                                 href={`/verifikasi-tagihan/${invoice.uuid}`}
-                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                                className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                             >
-                                                <div className="min-w-0 flex-1">
+                                                <div className="min-w-0 flex-1 space-y-0.5">
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="font-semibold text-foreground truncate">
                                                             {invoice.invoice_number}
@@ -408,9 +383,12 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                                         {invoice.vendor_name} • PO: {invoice.po_number}
                                                     </span>
                                                 </div>
-                                                <span className="font-semibold text-foreground shrink-0">
-                                                    {formatCompactCurrency(invoice.amount)}
-                                                </span>
+                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                    <span className="font-semibold text-foreground">
+                                                        {formatCompactCurrency(invoice.amount)}
+                                                    </span>
+                                                    <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                                </div>
                                             </Link>
                                         ))}
                                     </div>
@@ -418,19 +396,21 @@ export default function BuyerDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
-                        <Link
-                            href="/verifikasi-tagihan"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Verifikasi Tagihan</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/verifikasi-tagihan"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* Kartu 3: Sengketa Pengadaan */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Sengketa Pengadaan
                         </CardTitle>
@@ -438,15 +418,47 @@ export default function BuyerDashboard({ userName, dashboard }) {
                             <Scale className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {disputesStats.active}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {disputesStats.active}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Kasus
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
                                     Kasus sengketa pengadaan aktif
                                 </p>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">
+                                        Menunggu Tanggapan
+                                    </span>
+                                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                        {disputesStats.awaiting_response ?? 0}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">
+                                        Dalam Mediasi
+                                    </span>
+                                    <span className="font-semibold text-rose-600 dark:text-rose-400">
+                                        {disputesStats.in_mediation ?? 0}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">
+                                        Selesai
+                                    </span>
+                                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                        {disputesStats.resolved ?? 0}
+                                    </span>
+                                </div>
                             </div>
 
                             <div className="pt-2 border-t space-y-1.5">
@@ -464,9 +476,9 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                             <Link
                                                 key={dispute.uuid}
                                                 href={`/log-sengketa/${dispute.uuid}`}
-                                                className="flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                                className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
                                             >
-                                                <div className="min-w-0 flex-1">
+                                                <div className="min-w-0 flex-1 space-y-0.5">
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="font-semibold text-foreground truncate">
                                                             {dispute.po_number}
@@ -479,8 +491,9 @@ export default function BuyerDashboard({ userName, dashboard }) {
                                                         {dispute.vendor_name}
                                                     </span>
                                                 </div>
-                                                <span className="text-[11px] font-semibold text-primary shrink-0">
-                                                    Tinjau →
+                                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary shrink-0 whitespace-nowrap">
+                                                    <span>Tinjau</span>
+                                                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                                                 </span>
                                             </Link>
                                         ))}
@@ -489,19 +502,21 @@ export default function BuyerDashboard({ userName, dashboard }) {
                             </div>
                         </div>
 
-                        <Link
-                            href="/log-sengketa"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Kelola Sengketa</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/log-sengketa"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
 
                 {/* Kartu 4: Vendor Mitra Aktif */}
-                <Card className="border-border/80 shadow-xs flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Card className="border-border/80 shadow-xs flex flex-col justify-between h-full">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
                         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Vendor Mitra Aktif
                         </CardTitle>
@@ -509,67 +524,118 @@ export default function BuyerDashboard({ userName, dashboard }) {
                             <Handshake className="size-4" />
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-1 flex-col justify-between gap-3.5">
-                        <div className="space-y-3">
-                            <div className="min-w-0">
-                                <div className="text-2xl font-bold tracking-tight">
-                                    {partnershipsStats.active}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-2.5 pt-0">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-baseline gap-1.5">
+                                    <span className="text-2xl font-bold tracking-tight">
+                                        {partnershipsStats.active}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        Mitra
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">
                                     Pemasok dengan kemitraan aktif
                                 </p>
                             </div>
 
-                            <div className="pt-2 border-t space-y-1.5">
-                                <p className="text-[11px] font-medium text-muted-foreground">
-                                    Kesiapan Pengadaan Mitra
-                                </p>
-                                <div className="rounded-lg border border-border/60 bg-muted/25 px-3 py-3 text-xs text-muted-foreground leading-relaxed">
-                                    Hanya rekanan pemasok dengan status kemitraan aktif yang dapat
-                                    dipilih saat menerbitkan dokumen Purchase Order baru beserta
-                                    acuan Harga Pagu komoditas.
+                            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t text-[11px]">
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">
+                                        Aktif
+                                    </span>
+                                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                        {partnershipsStats.active}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">
+                                        Menunggu
+                                    </span>
+                                    <span className="font-semibold text-amber-600 dark:text-amber-400">
+                                        {partnershipsStats.pending ?? 0}
+                                    </span>
+                                </div>
+                                <div className="rounded-md bg-muted/50 px-2 py-1">
+                                    <span className="text-muted-foreground block truncate">
+                                        Diblokir
+                                    </span>
+                                    <span className="font-semibold text-rose-600 dark:text-rose-400">
+                                        {partnershipsStats.blocked ?? 0}
+                                    </span>
                                 </div>
                             </div>
+
+                            <div className="pt-2 border-t space-y-1.5">
+                                <p className="text-[11px] font-medium text-muted-foreground">
+                                    Daftar Rekanan Pemasok Aktif
+                                </p>
+                                {activePartnerships.length === 0 ? (
+                                    <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">
+                                        Belum ada vendor dengan kemitraan aktif.
+                                    </div>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        {activePartnerships.slice(0, 3).map((partner) => {
+                                            const categoryLabel =
+                                                Array.isArray(partner.categories) &&
+                                                partner.categories.length > 0
+                                                    ? partner.categories.slice(0, 2).join(', ') +
+                                                      (partner.categories.length > 2
+                                                          ? ` (+${partner.categories.length - 2})`
+                                                          : '')
+                                                    : 'Semua komoditas';
+
+                                            return (
+                                                <Link
+                                                    key={partner.uuid}
+                                                    href="/master/vendor"
+                                                    className="group flex items-center justify-between gap-2.5 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-xs transition-colors hover:bg-muted/50"
+                                                >
+                                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <span className="font-semibold text-foreground truncate">
+                                                                {partner.vendor_name}
+                                                            </span>
+                                                            {partner.business_entity && (
+                                                                <Badge
+                                                                    variant="secondary"
+                                                                    className="text-[10px] px-1.5 py-0 uppercase shrink-0"
+                                                                >
+                                                                    {partner.business_entity}
+                                                                </Badge>
+                                                            )}
+                                                        </div>
+                                                        <span className="text-[11px] text-muted-foreground truncate block">
+                                                            {categoryLabel}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <Badge className="text-[10px] px-1.5 py-0 border bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
+                                                            {partner.status_label}
+                                                        </Badge>
+                                                        <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                                    </div>
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
-                        <Link
-                            href="/purchase-order/create"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                            <span>Buat PO ke Mitra Aktif</span>
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
+                        <div className="pt-2 border-t mt-auto">
+                            <Link
+                                href="/master/vendor"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 transition-colors"
+                            >
+                                <span>Lihat Selengkapnya</span>
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </CardContent>
                 </Card>
-            </div>
-
-            {/* Pintasan Modul */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                {QUICK_MODULES.map((mod) => (
-                    <Link
-                        key={mod.href + mod.title}
-                        href={mod.href}
-                        className="group flex flex-col justify-between gap-2 rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs transition-all hover:border-primary/40 hover:shadow-sm"
-                    >
-                        <div className="flex items-center justify-between">
-                            <div
-                                className={cn(
-                                    'flex size-8 items-center justify-center rounded-lg',
-                                    mod.tone,
-                                )}
-                            >
-                                <mod.icon className="size-4" />
-                            </div>
-                            <ArrowUpRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-                        </div>
-                        <div>
-                            <p className="text-xs font-semibold text-foreground">{mod.title}</p>
-                            <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5">
-                                {mod.description}
-                            </p>
-                        </div>
-                    </Link>
-                ))}
             </div>
         </div>
     );

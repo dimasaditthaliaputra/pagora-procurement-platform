@@ -29,5 +29,5 @@ DESIGN.md
 .agents/
 skills-lock.json
 .claude/
-# E2E (Playwright) runtime artifacts
+# E2E (Playwright) runtime artifacts: throwaway SQLite DB, storage, auth states, reports
 /tests/e2e/.runtime

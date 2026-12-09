@@ -25,7 +25,10 @@ class PerusahaanBuyerSeeder extends Seeder
                 'tax_number' => '012345678012000',
                 'phone' => '+6281234567890',
                 'legal_document_path' => null,
-                'address' => 'Jl. Industri Raya No. 1, Surabaya, Jawa Timur',
+                'address' => 'Jl. Industri Raya No. 1',
+                'city' => 'Kota Surabaya',
+                'province' => 'Jawa Timur',
+                'postal_code' => '60293',
                 'verification_status' => VerificationStatus::Approved,
                 'is_active' => true,
             ]

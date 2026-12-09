@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Perusahaan;
 
+use App\Helpers\LocationHelper;
 use App\Helpers\PhoneHelper;
 use App\Models\User;
 use App\Rules\PhoneNumber;
@@ -30,9 +31,51 @@ class UpdatePerusahaanRequest extends FormRequest
             ]);
         }
 
+        if ($this->has('alamat') && ! $this->filled('address')) {
+            $this->merge([
+                'address' => $this->input('alamat'),
+            ]);
+        }
+
         if ($this->has('address') && $this->input('address') !== null) {
             $this->merge([
                 'address' => trim((string) $this->input('address')),
+            ]);
+        }
+
+        if ($this->has('kota') && ! $this->filled('city')) {
+            $this->merge([
+                'city' => $this->input('kota'),
+            ]);
+        }
+
+        if ($this->has('city') && $this->input('city') !== null) {
+            $this->merge([
+                'city' => trim((string) $this->input('city')),
+            ]);
+        }
+
+        if ($this->has('provinsi') && ! $this->filled('province')) {
+            $this->merge([
+                'province' => $this->input('provinsi'),
+            ]);
+        }
+
+        if ($this->has('province') && $this->input('province') !== null) {
+            $this->merge([
+                'province' => trim((string) $this->input('province')),
+            ]);
+        }
+
+        if ($this->has('kode_pos') && ! $this->filled('postal_code')) {
+            $this->merge([
+                'postal_code' => $this->input('kode_pos'),
+            ]);
+        }
+
+        if ($this->has('postal_code') && $this->input('postal_code') !== null) {
+            $this->merge([
+                'postal_code' => trim((string) $this->input('postal_code')),
             ]);
         }
 
@@ -81,6 +124,9 @@ class UpdatePerusahaanRequest extends FormRequest
             'company_name' => ['required', 'string', 'min:3', 'max:200'],
             'phone' => ['required', 'string', 'max:20', new PhoneNumber],
             'address' => ['required', 'string', 'min:5', 'max:1000'],
+            'city' => ['required', 'string', 'min:2', 'max:100'],
+            'province' => ['required', 'string', Rule::in(LocationHelper::OFFICIAL_PROVINCES)],
+            'postal_code' => ['required', 'digits:5'],
         ];
 
         if ($user->isVendor() && $user->vendor_id !== null) {
@@ -113,10 +159,19 @@ class UpdatePerusahaanRequest extends FormRequest
             'phone.required' => 'Nomor telepon perusahaan wajib diisi.',
             'phone.string' => 'Nomor telepon perusahaan harus berupa teks.',
             'phone.max' => 'Nomor telepon perusahaan tidak boleh lebih dari 20 karakter.',
-            'address.required' => 'Alamat lengkap perusahaan wajib diisi.',
-            'address.string' => 'Alamat lengkap perusahaan harus berupa teks.',
-            'address.min' => 'Alamat lengkap perusahaan minimal 5 karakter.',
-            'address.max' => 'Alamat lengkap perusahaan tidak boleh lebih dari 1000 karakter.',
+            'address.required' => 'Alamat jalan perusahaan wajib diisi.',
+            'address.string' => 'Alamat jalan perusahaan harus berupa teks.',
+            'address.min' => 'Alamat jalan perusahaan minimal 5 karakter.',
+            'address.max' => 'Alamat jalan perusahaan tidak boleh lebih dari 1000 karakter.',
+            'city.required' => 'Kota atau kabupaten wajib diisi.',
+            'city.string' => 'Kota atau kabupaten harus berupa teks.',
+            'city.min' => 'Kota atau kabupaten minimal 2 karakter.',
+            'city.max' => 'Kota atau kabupaten tidak boleh lebih dari 100 karakter.',
+            'province.required' => 'Provinsi wajib dipilih.',
+            'province.string' => 'Provinsi harus berupa teks.',
+            'province.in' => 'Provinsi harus dipilih dari 38 provinsi resmi di Indonesia.',
+            'postal_code.required' => 'Kode pos wajib diisi.',
+            'postal_code.digits' => 'Kode pos harus terdiri dari 5 digit angka.',
             'contact_email.required' => 'Email bisnis perusahaan wajib diisi.',
             'contact_email.email' => 'Format email bisnis perusahaan tidak valid.',
             'contact_email.max' => 'Email bisnis maksimal 150 karakter.',
@@ -134,7 +189,10 @@ class UpdatePerusahaanRequest extends FormRequest
         return [
             'company_name' => 'nama perusahaan',
             'phone' => 'nomor telepon perusahaan',
-            'address' => 'alamat lengkap perusahaan',
+            'address' => 'alamat jalan perusahaan',
+            'city' => 'kota atau kabupaten',
+            'province' => 'provinsi',
+            'postal_code' => 'kode pos',
             'contact_email' => 'email bisnis perusahaan',
         ];
     }

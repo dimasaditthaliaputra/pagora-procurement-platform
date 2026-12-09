@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Helpers\LocationHelper;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Perusahaan\IndexPerusahaanRequest;
 use App\Http\Requests\Perusahaan\UpdatePerusahaanRequest;
@@ -44,6 +45,7 @@ class PerusahaanController extends Controller
 
             return Inertia::render('Manajemen/Perusahaan/Index', [
                 'perusahaan' => $payload,
+                'province_options' => LocationHelper::getOfficialProvinces(),
             ]);
         } catch (AuthorizationException $e) {
             return ResponseHelper::forbidden($e->getMessage(), null, $request);

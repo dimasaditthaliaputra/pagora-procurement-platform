@@ -68,8 +68,10 @@ class VendorController extends Controller
             return Inertia::render('Master/Vendor/Index', [
                 'vendors' => VendorResource::collection($vendors),
                 'partner_stats' => $this->vendorService->getTenantPartnerStats($user?->tenant_id),
+                'province_options' => $this->vendorService->getAvailableProvinces(),
                 'filters' => [
                     'search' => $filters['search'] ?? '',
+                    'lokasi' => $filters['lokasi'] ?? 'all',
                     'category' => $filters['category'] ?? 'all',
                     'partnership_status' => $filters['partnership_status'] ?? 'all',
                     'is_active' => $filters['is_active'] ?? 'all',

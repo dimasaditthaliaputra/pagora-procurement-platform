@@ -256,7 +256,7 @@ class KomoditasTest extends TestCase
     {
         $payload = [
             'name' => 'Gula Pasir Kristal 50kg',
-            'unit' => 'karung',
+            'unit' => 'kuintal',
             'sku' => 'GLA-50',
             'default_shrinkage_tolerance' => '2.75',
         ];
@@ -356,5 +356,47 @@ class KomoditasTest extends TestCase
                 ->has('category_options', 13)
                 ->where('category_options', fn ($options) => collect($options)->pluck('name')->all() === $expectedOrder)
             );
+    }
+
+    public function test_satuan_options_include_weight_and_volume_units_and_reject_removed_synonym(): void
+    {
+        $expectedUnits = [
+            'kg',
+            'gram',
+            'mg',
+            'ons',
+            'kuintal',
+            'ton',
+            'liter',
+            'ml',
+            'galon',
+            'jerigen',
+            'sak',
+        ];
+
+        $this->actingAs($this->user)
+            ->get('/master/komoditas/create')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('satuan_options', $expectedUnits)
+            );
+
+        // Synonymous unit 'karung' (duplicate of 'sak') should be rejected
+        $this->actingAs($this->user)
+            ->post('/master/komoditas', [
+                'name' => 'Garam Dapur',
+                'unit' => 'karung',
+            ])
+            ->assertSessionHasErrors(['unit']);
+
+        // New weight & volume units should be accepted
+        foreach (['mg', 'ons', 'kuintal', 'ml', 'galon', 'jerigen'] as $index => $unit) {
+            $this->actingAs($this->user)
+                ->post('/master/komoditas', [
+                    'name' => "Komoditas Uji {$index}",
+                    'unit' => $unit,
+                ])
+                ->assertRedirect('/master/komoditas');
+        }
     }
 }

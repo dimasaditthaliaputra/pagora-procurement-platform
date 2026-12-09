@@ -317,6 +317,9 @@ class UndangVendorTest extends TestCase
             'phone' => '081234567890',
             'commodity_category_uuids' => [$category->uuid],
             'address' => 'Jl. Perkebunan Tebu No. 10',
+            'city' => 'Kabupaten Malang',
+            'province' => 'Jawa Timur',
+            'postal_code' => '65111',
             'otp' => $code,
             'legal_documents' => [
                 [

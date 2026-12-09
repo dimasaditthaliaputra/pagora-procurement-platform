@@ -244,6 +244,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp' => '01.234.567.8-901.000',
             'telepon' => '081234567890',
             'alamat' => 'Jl. Industri No. 10, Cikarang',
+            'kota' => 'Kabupaten Bekasi',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '17530',
             'dokumen_npwp' => $file,
         ]);
 
@@ -268,7 +271,10 @@ class AuthenticationTest extends TestCase
             'nama_perusahaan' => 'PT Sumber Pangan Makmur',
             'nomor_npwp' => '01.234.567.8-901.000',
             'telepon' => '081234567890',
-            'alamat' => 'Jl. Industri No. 10, Cikarang, Jawa Barat',
+            'alamat' => 'Jl. Industri No. 10, Cikarang',
+            'kota' => 'Kabupaten Bekasi',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '17530',
             'dokumen_npwp' => $file,
         ]);
 
@@ -280,7 +286,10 @@ class AuthenticationTest extends TestCase
             'company_name' => 'PT Sumber Pangan Makmur',
             'tax_number' => '01.234.567.8-901.000',
             'phone' => '+6281234567890',
-            'address' => 'Jl. Industri No. 10, Cikarang, Jawa Barat',
+            'address' => 'Jl. Industri No. 10, Cikarang',
+            'city' => 'Kabupaten Bekasi',
+            'province' => 'Jawa Barat',
+            'postal_code' => '17530',
             'verification_status' => 'pending',
             'is_active' => true,
         ]);
@@ -318,6 +327,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp' => '',
             'telepon' => '',
             'alamat' => '',
+            'kota' => '',
+            'provinsi' => 'Provinsi Salah',
+            'kode_pos' => '123',
         ]);
 
         $response->assertRedirect('/register');
@@ -330,6 +342,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp',
             'telepon',
             'alamat',
+            'kota',
+            'provinsi',
+            'kode_pos',
             'dokumen_npwp',
         ]);
         $this->assertGuest();
@@ -438,7 +453,10 @@ class AuthenticationTest extends TestCase
             'nama_perusahaan' => 'PT Inovasi Pangan Nusantara',
             'nomor_npwp' => '0123456789010001',
             'telepon' => '081234567890',
-            'alamat' => 'Jl. Merdeka No. 45, Jakarta Pusat',
+            'alamat' => 'Jl. Merdeka No. 45',
+            'kota' => 'Jakarta Pusat',
+            'provinsi' => 'DKI Jakarta',
+            'kode_pos' => '10110',
             'dokumen_npwp' => $file,
         ]);
 
@@ -602,7 +620,10 @@ class AuthenticationTest extends TestCase
             'nama_perusahaan' => 'PT Perusahaan Pusat Cabang Surabaya',
             'nomor_npwp' => '01.234.567.8-901.000',
             'telepon' => '081234567890',
-            'alamat' => 'Jl. Pemuda No. 45, Surabaya',
+            'alamat' => 'Jl. Pemuda No. 45',
+            'kota' => 'Kota Surabaya',
+            'provinsi' => 'Jawa Timur',
+            'kode_pos' => '60271',
             'dokumen_npwp' => $file,
             'otp' => $otp,
         ]);
@@ -637,6 +658,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp' => '01.999.888.7-666.000',
             'telepon' => '081234567890',
             'alamat' => 'Jl. Lain No. 10',
+            'kota' => 'Kota Bandung',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '40111',
             'dokumen_npwp' => $file,
             'otp' => $otp,
         ]);
@@ -668,6 +692,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp' => '01.777.666.5-444.000',
             'telepon' => '081234567890',
             'alamat' => 'Jl. Terusan No. 5',
+            'kota' => 'Kota Bandung',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '40111',
             'dokumen_npwp' => $file,
             'otp' => $otp,
         ]);
@@ -845,7 +872,10 @@ class AuthenticationTest extends TestCase
                 'nama_perusahaan' => 'PT Google Solusi Tenant',
                 'nomor_npwp' => '01.234.567.8-999.000',
                 'telepon' => '081299998888',
-                'alamat' => 'Jl. Merdeka No. 100, Jakarta Pusat',
+                'alamat' => 'Jl. Merdeka No. 100',
+                'kota' => 'Jakarta Pusat',
+                'provinsi' => 'DKI Jakarta',
+                'kode_pos' => '10110',
                 'dokumen_npwp' => $file,
                 'is_google_registration' => true,
             ]);
@@ -889,6 +919,9 @@ class AuthenticationTest extends TestCase
             'nomor_npwp' => '02.345.678.9-012.000',
             'telepon' => '081234567899',
             'alamat' => 'Kawasan Industri Jababeka V, Cikarang',
+            'kota' => 'Kabupaten Bekasi',
+            'provinsi' => 'Jawa Barat',
+            'kode_pos' => '17530',
             'legal_documents' => [
                 [
                     'document_type' => 'npwp',
@@ -1088,7 +1121,10 @@ class AuthenticationTest extends TestCase
             'nomor_nib' => 'NIB-TENANT-998811',
             'nomor_ktp' => '3271012345670002',
             'telepon' => '081211112222',
-            'alamat' => 'Sudirman Central Business District, Jakarta',
+            'alamat' => 'Sudirman Central Business District',
+            'kota' => 'Jakarta Selatan',
+            'provinsi' => 'DKI Jakarta',
+            'kode_pos' => '12190',
             'dokumen_npwp' => $npwpFile,
             'dokumen_nib' => $nibFile,
             'dokumen_ktp' => $ktpFile,
@@ -1137,7 +1173,10 @@ class AuthenticationTest extends TestCase
                 'nama_perusahaan' => 'PT Manual Sukses Mandiri',
                 'nomor_npwp' => '07.678.901.2-345.000',
                 'telepon' => '081299998888',
-                'alamat' => 'Jl. Jenderal Sudirman No. 1, Jakarta',
+                'alamat' => 'Jl. Jenderal Sudirman No. 1',
+                'kota' => 'Jakarta Pusat',
+                'provinsi' => 'DKI Jakarta',
+                'kode_pos' => '10220',
                 'dokumen_npwp' => $npwpFile,
                 'google_id' => 'stale-google-id-12345',
                 'avatar' => 'https://lh3.googleusercontent.com/stale_avatar.jpg',

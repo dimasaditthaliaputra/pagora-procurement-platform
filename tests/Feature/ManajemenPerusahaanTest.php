@@ -135,6 +135,7 @@ class ManajemenPerusahaanTest extends TestCase
                 ->where('perusahaan.address', 'Jl. Sudirman No. 10 Jakarta Pusat')
                 ->where('perusahaan.verified_by', 'Superadmin')
                 ->where('perusahaan.verification_status', 'approved')
+                ->has('province_options', 38)
                 ->missing('perusahaan.id')
             );
     }
@@ -145,7 +146,10 @@ class ManajemenPerusahaanTest extends TestCase
             'company_name' => 'PT Pagora Agro Mandiri',
             'tax_number' => '999999999999999', // attempted override must be ignored
             'phone' => '081299887766',
-            'address' => 'Jl. Gatot Subroto Kav. 55 Jakarta Selatan',
+            'address' => 'Jl. Gatot Subroto Kav. 55',
+            'city' => 'Jakarta Selatan',
+            'province' => 'DKI Jakarta',
+            'postal_code' => '12950',
         ]);
 
         $response->assertRedirect('/manajemen/perusahaan');
@@ -156,7 +160,10 @@ class ManajemenPerusahaanTest extends TestCase
             'company_name' => 'PT Pagora Agro Mandiri',
             'tax_number' => '012345678111000',
             'phone' => '+6281299887766',
-            'address' => 'Jl. Gatot Subroto Kav. 55 Jakarta Selatan',
+            'address' => 'Jl. Gatot Subroto Kav. 55',
+            'city' => 'Jakarta Selatan',
+            'province' => 'DKI Jakarta',
+            'postal_code' => '12950',
         ]);
     }
 
@@ -166,9 +173,12 @@ class ManajemenPerusahaanTest extends TestCase
             'company_name' => 'PT',
             'phone' => '123',
             'address' => 'abc',
+            'city' => '',
+            'province' => 'Provinsi Tidak Resmi',
+            'postal_code' => '123',
         ]);
 
-        $response->assertSessionHasErrors(['company_name', 'phone', 'address']);
+        $response->assertSessionHasErrors(['company_name', 'phone', 'address', 'city', 'province', 'postal_code']);
     }
 
     public function test_vendor_can_view_own_company_profile(): void
@@ -203,7 +213,10 @@ class ManajemenPerusahaanTest extends TestCase
             'is_pkp' => false, // locked
             'contact_email' => 'admin@berkahtani.com',
             'phone' => '089876543210',
-            'address' => 'Jl. Gejayan No. 10 Yogyakarta',
+            'address' => 'Jl. Gejayan No. 10',
+            'city' => 'Kabupaten Sleman',
+            'province' => 'DI Yogyakarta',
+            'postal_code' => '55281',
         ]);
 
         $response->assertRedirect('/manajemen/perusahaan');
@@ -217,7 +230,10 @@ class ManajemenPerusahaanTest extends TestCase
         $this->assertTrue($this->vendor->is_pkp);
         $this->assertSame('admin@berkahtani.com', $this->vendor->contact_email);
         $this->assertSame('+6289876543210', $this->vendor->phone);
-        $this->assertSame('Jl. Gejayan No. 10 Yogyakarta', $this->vendor->address);
+        $this->assertSame('Jl. Gejayan No. 10', $this->vendor->address);
+        $this->assertSame('Kabupaten Sleman', $this->vendor->city);
+        $this->assertSame('DI Yogyakarta', $this->vendor->province);
+        $this->assertSame('55281', $this->vendor->postal_code);
         $this->assertNotSame($oldSlug, $this->vendor->slug);
         $this->assertStringStartsWith('cv-berkah-tani-mandiri-sejahtera-', $this->vendor->slug);
     }
@@ -239,7 +255,10 @@ class ManajemenPerusahaanTest extends TestCase
             'company_name' => 'CV Berkah Tani Nusantara',
             'contact_email' => 'rival@vendor.test',
             'phone' => '081234567890',
-            'address' => 'Jl. Malioboro No. 25 Yogyakarta',
+            'address' => 'Jl. Malioboro No. 25',
+            'city' => 'Kota Yogyakarta',
+            'province' => 'DI Yogyakarta',
+            'postal_code' => '55213',
         ])->assertSessionHasErrors(['contact_email']);
     }
 
@@ -260,6 +279,9 @@ class ManajemenPerusahaanTest extends TestCase
                 'company_name' => 'PT Pagora Updated Via API',
                 'phone' => '081234567890',
                 'address' => 'Jl. Alamat Baru No. 123',
+                'city' => 'Kota Surabaya',
+                'province' => 'Jawa Timur',
+                'postal_code' => '60293',
             ]);
 
         $putResponse->assertOk()

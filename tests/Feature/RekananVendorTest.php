@@ -8,6 +8,7 @@ use App\Enums\RoleName;
 use App\Enums\StatusKerjaSama;
 use App\Enums\StatusPurchaseOrder;
 use App\Enums\VerificationStatus;
+use App\Helpers\LocationHelper;
 use App\Models\CommodityCategory;
 use App\Models\DokumenLegalitasVendor;
 use App\Models\KerjaSama;
@@ -356,5 +357,31 @@ class RekananVendorTest extends TestCase
         $this->actingAs($this->purchasing)
             ->postJson(route('master.vendor.kemitraan.akhiri', $vendor->uuid))
             ->assertForbidden();
+    }
+
+    public function test_tenant_can_filter_vendors_by_lokasi_and_receives_province_options(): void
+    {
+        $vendorSby = $this->createVendor([
+            'company_name' => 'PT Pangan Surabaya',
+            'address' => 'Jl. Industri No. 10, Kota Surabaya, Jawa Timur',
+        ]);
+        $vendorBdg = $this->createVendor([
+            'company_name' => 'PT Pangan Bandung',
+            'address' => 'Jl. Soekarno Hatta No. 5, Kota Bandung, Jawa Barat',
+        ]);
+
+        $this->actingAs($this->owner)
+            ->get(route('master.vendor.index', ['lokasi' => 'Jawa Timur']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Master/Vendor/Index')
+                ->where('province_options', LocationHelper::OFFICIAL_PROVINCES)
+                ->has('province_options', 38)
+                ->has('vendors.data', 1)
+                ->where('vendors.data.0.uuid', $vendorSby->uuid)
+                ->where('vendors.data.0.city', 'Kota Surabaya')
+                ->where('vendors.data.0.province', 'Jawa Timur')
+                ->missing('vendors.data.'.$vendorBdg->uuid)
+            );
     }
 }

@@ -27,6 +27,7 @@ import {
     SelectValue,
 } from '@/Components/ui/select';
 import { Card, CardContent } from '@/Components/ui/card';
+import { Combobox } from '@/Components/combobox';
 import { cn, sortCategoriesWithLainnyaLast } from '@/lib/utils';
 import { getColumns } from './columns';
 import { VendorDetailDialog } from './components/VendorDetailDialog';
@@ -57,6 +58,7 @@ function extractPaginationMeta(resource, rows) {
 export default function VendorIndex({
     vendors,
     partner_stats = {},
+    province_options = [],
     filters = {},
     can_manage = false,
     kategori_options = [],
@@ -67,8 +69,16 @@ export default function VendorIndex({
         () => sortCategoriesWithLainnyaLast(kategori_options),
         [kategori_options]
     );
+    const locationOptions = useMemo(
+        () => [
+            { value: 'all', label: 'Semua Lokasi' },
+            ...province_options.map((province) => ({ value: province, label: province })),
+        ],
+        [province_options]
+    );
 
     const [search, setSearch] = useState(filters.search ?? '');
+    const [lokasiFilter, setLokasiFilter] = useState(filters.lokasi || 'all');
     const [categoryFilter, setCategoryFilter] = useState(filters.category ?? 'all');
     const [partnershipStatus, setPartnershipStatus] = useState(filters.partnership_status ?? 'all');
     const [loading, setLoading] = useState(false);
@@ -81,13 +91,15 @@ export default function VendorIndex({
 
     useEffect(() => {
         setSearch(filters.search ?? '');
+        setLokasiFilter(filters.lokasi || 'all');
         setCategoryFilter(filters.category ?? 'all');
         setPartnershipStatus(filters.partnership_status ?? 'all');
-    }, [filters.search, filters.category, filters.partnership_status]);
+    }, [filters.search, filters.lokasi, filters.category, filters.partnership_status]);
 
     const applyFilters = (overrides = {}) => {
         const nextParams = {
             search: search.trim() || undefined,
+            lokasi: lokasiFilter !== 'all' ? lokasiFilter : undefined,
             category: categoryFilter !== 'all' ? categoryFilter : undefined,
             partnership_status: partnershipStatus !== 'all' ? partnershipStatus : undefined,
             per_page: meta.per_page,
@@ -137,6 +149,7 @@ export default function VendorIndex({
 
     const handleResetFilters = () => {
         setSearch('');
+        setLokasiFilter('all');
         setCategoryFilter('all');
         setPartnershipStatus('all');
         router.get('/master/vendor', {}, {
@@ -169,7 +182,7 @@ export default function VendorIndex({
     });
 
     const hasActiveFilters =
-        Boolean(search) || categoryFilter !== 'all' || partnershipStatus !== 'all';
+        Boolean(search) || lokasiFilter !== 'all' || categoryFilter !== 'all' || partnershipStatus !== 'all';
 
     return (
         <DashboardLayout
@@ -330,18 +343,36 @@ export default function VendorIndex({
                 {/* Responsive Filter Toolbar (w-full) */}
                 <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
                     <div className="grid w-full grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                        <div className="relative w-full min-w-0 sm:col-span-12 lg:col-span-6">
+                        <div className="relative w-full min-w-0 sm:col-span-12 lg:col-span-4">
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                             <Input
                                 type="text"
-                                placeholder="Cari nama vendor, email, komoditas..."
+                                placeholder="Cari nama perusahaan atau email..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 className="pl-9 h-9 w-full"
                             />
                         </div>
 
-                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
+                        <div className="w-full min-w-0 sm:col-span-4 lg:col-span-3">
+                            <Combobox
+                                options={locationOptions}
+                                value={lokasiFilter}
+                                onChange={(val) => {
+                                    const nextLokasi = val || 'all';
+                                    setLokasiFilter(nextLokasi);
+                                    applyFilters({
+                                        lokasi: nextLokasi !== 'all' ? nextLokasi : undefined,
+                                        page: 1,
+                                    });
+                                }}
+                                placeholder="Semua Lokasi"
+                                searchPlaceholder="Cari nama provinsi..."
+                                emptyMessage="Provinsi tidak ditemukan."
+                            />
+                        </div>
+
+                        <div className="w-full min-w-0 sm:col-span-4 lg:col-span-3">
                             <Select
                                 value={categoryFilter}
                                 onValueChange={(val) => {
@@ -366,7 +397,7 @@ export default function VendorIndex({
                             </Select>
                         </div>
 
-                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
+                        <div className="w-full min-w-0 sm:col-span-4 lg:col-span-2">
                             <Select
                                 value={partnershipStatus}
                                 onValueChange={(val) => {
@@ -385,7 +416,7 @@ export default function VendorIndex({
                                     <SelectItem value="agreed">Kemitraan Aktif</SelectItem>
                                     <SelectItem value="pending">Menunggu Respons</SelectItem>
                                     <SelectItem value="none">Belum Bermitra</SelectItem>
-                                    <SelectItem value="terminated">Ditolak / Berakhir</SelectItem>
+                                    <SelectItem value="terminated">Ditolak atau Berakhir</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>

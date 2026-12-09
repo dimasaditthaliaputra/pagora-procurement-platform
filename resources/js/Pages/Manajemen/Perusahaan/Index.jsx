@@ -14,8 +14,9 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { notify } from '@/lib/notify';
-import { isEmail, isPhoneNumber, limitNpwpInput, limitPhoneInput } from '@/lib/validators';
+import { isEmail, isPhoneNumber, isPostalCode, limitNpwpInput, limitPhoneInput, limitPostalCodeInput } from '@/lib/validators';
 import DashboardLayout from '@/Layouts/DashboardLayout';
+import { Combobox } from '@/Components/combobox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
@@ -90,7 +91,7 @@ function Field({ id, label, required = false, error, hint, className, children }
     );
 }
 
-export default function PerusahaanIndex({ perusahaan }) {
+export default function PerusahaanIndex({ perusahaan, province_options = [] }) {
     const isVendor = perusahaan?.tipe === 'vendor';
     const pureNpwp = limitNpwpInput(perusahaan?.tax_number ?? '');
     const businessEntityLabel =
@@ -105,6 +106,9 @@ export default function PerusahaanIndex({ perusahaan }) {
         contact_email: perusahaan?.contact_email ?? '',
         phone: perusahaan?.phone ?? '',
         address: perusahaan?.address ?? '',
+        city: perusahaan?.city ?? '',
+        province: perusahaan?.province ?? '',
+        postal_code: perusahaan?.postal_code ?? '',
     });
 
     const handleSubmit = (e) => {
@@ -155,14 +159,41 @@ export default function PerusahaanIndex({ perusahaan }) {
 
         const trimmedAddress = data.address.trim();
         if (!trimmedAddress) {
-            setError('address', 'Alamat lengkap perusahaan wajib diisi.');
+            setError('address', 'Alamat jalan perusahaan wajib diisi.');
             failed.push('address');
         } else if (trimmedAddress.length < 5) {
-            setError('address', 'Alamat lengkap perusahaan minimal 5 karakter.');
+            setError('address', 'Alamat jalan perusahaan minimal 5 karakter.');
             failed.push('address');
         } else if (trimmedAddress.length > 1000) {
-            setError('address', 'Alamat lengkap perusahaan tidak boleh lebih dari 1000 karakter.');
+            setError('address', 'Alamat jalan perusahaan tidak boleh lebih dari 1000 karakter.');
             failed.push('address');
+        }
+
+        const trimmedCity = (data.city ?? '').trim();
+        if (!trimmedCity) {
+            setError('city', 'Kota atau kabupaten wajib diisi.');
+            failed.push('city');
+        } else if (trimmedCity.length < 2) {
+            setError('city', 'Kota atau kabupaten minimal 2 karakter.');
+            failed.push('city');
+        } else if (trimmedCity.length > 100) {
+            setError('city', 'Kota atau kabupaten tidak boleh lebih dari 100 karakter.');
+            failed.push('city');
+        }
+
+        const trimmedProvince = (data.province ?? '').trim();
+        if (!trimmedProvince) {
+            setError('province', 'Provinsi wajib dipilih.');
+            failed.push('province');
+        }
+
+        const trimmedPostalCode = (data.postal_code ?? '').trim();
+        if (!trimmedPostalCode) {
+            setError('postal_code', 'Kode pos wajib diisi.');
+            failed.push('postal_code');
+        } else if (!isPostalCode(trimmedPostalCode)) {
+            setError('postal_code', 'Kode pos harus terdiri dari 5 digit angka.');
+            failed.push('postal_code');
         }
 
         if (failed.length > 0) {
@@ -385,19 +416,18 @@ export default function PerusahaanIndex({ perusahaan }) {
                                             </>
                                         )}
 
-                                        {/* Alamat Lengkap Perusahaan (Full Width) */}
+                                        {/* Alamat Jalan (Full Width) */}
                                         <Field
                                             id="address"
-                                            label="Alamat Lengkap Perusahaan"
+                                            label="Alamat Jalan"
                                             required
                                             error={errors.address}
-                                            hint="Alamat tercatat untuk pengiriman dokumen fisik dan korespondensi resmi."
+                                            hint="Sertakan nama jalan, nomor bangunan, kawasan, atau kecamatan."
                                             className="sm:col-span-2"
                                         >
                                             <Textarea
                                                 id="address"
                                                 rows={2}
-                                                maxLength={1000}
                                                 value={data.address}
                                                 onChange={(e) => {
                                                     setData('address', e.target.value.slice(0, 1000));
@@ -405,13 +435,95 @@ export default function PerusahaanIndex({ perusahaan }) {
                                                 }}
                                                 aria-invalid={!!errors.address}
                                                 disabled={processing}
-                                                placeholder="Contoh: Jl. Industri Raya No. 45, Kawasan MM2100, Cikarang Barat, Bekasi"
+                                                placeholder="Contoh: Jl. Industri Raya No. 45, Cikarang Barat"
                                                 className={cn(
-                                                    'resize-none min-h-[68px]',
+                                                    'resize-none min-h-[64px]',
                                                     errors.address && 'border-destructive focus-visible:ring-destructive'
                                                 )}
                                             />
                                         </Field>
+
+                                        {/* Kota/Kabupaten, Provinsi, & Kode Pos */}
+                                        <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+                                            <Field
+                                                id="city"
+                                                label="Kota atau Kabupaten"
+                                                required
+                                                error={errors.city}
+                                                className="sm:col-span-5"
+                                            >
+                                                <Input
+                                                    id="city"
+                                                    value={data.city}
+                                                    onChange={(e) => {
+                                                        setData('city', e.target.value.slice(0, 100));
+                                                        if (errors.city) clearErrors('city');
+                                                    }}
+                                                    aria-invalid={!!errors.city}
+                                                    disabled={processing}
+                                                    placeholder="Contoh: Kabupaten Bekasi"
+                                                    className={cn(
+                                                        'h-9',
+                                                        errors.city && 'border-destructive focus-visible:ring-destructive'
+                                                    )}
+                                                />
+                                            </Field>
+
+                                            <Field
+                                                id="province"
+                                                label="Provinsi"
+                                                required
+                                                error={errors.province}
+                                                className="sm:col-span-4"
+                                            >
+                                                <Combobox
+                                                    id="province"
+                                                    options={province_options}
+                                                    value={data.province}
+                                                    onChange={(val) => {
+                                                        setData('province', val);
+                                                        if (errors.province) clearErrors('province');
+                                                    }}
+                                                    placeholder="Pilih provinsi"
+                                                    searchPlaceholder="Cari nama provinsi..."
+                                                    emptyMessage="Provinsi tidak ditemukan."
+                                                    error={errors.province}
+                                                    disabled={processing}
+                                                />
+                                            </Field>
+
+                                            <Field
+                                                id="postal_code"
+                                                label="Kode Pos"
+                                                required
+                                                error={errors.postal_code}
+                                                className="sm:col-span-3"
+                                            >
+                                                <Input
+                                                    id="postal_code"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    value={data.postal_code}
+                                                    onPaste={(e) => {
+                                                        e.preventDefault();
+                                                        const val = limitPostalCodeInput(e.clipboardData.getData('text'));
+                                                        setData('postal_code', val);
+                                                        if (errors.postal_code) clearErrors('postal_code');
+                                                    }}
+                                                    onChange={(e) => {
+                                                        setData('postal_code', limitPostalCodeInput(e.target.value));
+                                                        if (errors.postal_code) clearErrors('postal_code');
+                                                    }}
+                                                    aria-invalid={!!errors.postal_code}
+                                                    disabled={processing}
+                                                    placeholder="17530"
+                                                    className={cn(
+                                                        'h-9',
+                                                        errors.postal_code && 'border-destructive focus-visible:ring-destructive'
+                                                    )}
+                                                />
+                                            </Field>
+                                        </div>
                                     </div>
                                 </CardContent>
 

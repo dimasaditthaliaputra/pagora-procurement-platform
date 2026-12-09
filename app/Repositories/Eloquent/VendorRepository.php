@@ -6,11 +6,13 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\StatusKerjaSama;
 use App\Enums\VerificationStatus;
+use App\Helpers\LocationHelper;
 use App\Models\Vendor;
 use App\Repositories\Contracts\VendorRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class VendorRepository implements VendorRepositoryInterface
 {
@@ -54,24 +56,36 @@ class VendorRepository implements VendorRepositoryInterface
             ]);
         }
 
+        $op = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
         return $query
-            ->when($filters['search'] ?? null, function (Builder $query, string $search): void {
+            ->when($filters['search'] ?? null, function (Builder $query, string $search) use ($op): void {
                 $trimmed = trim($search);
-                $query->where(function (Builder $subQuery) use ($trimmed): void {
-                    $subQuery->where('company_name', 'like', "%{$trimmed}%")
-                        ->orWhere('contact_email', 'like', "%{$trimmed}%")
-                        ->orWhere('phone', 'like', "%{$trimmed}%")
-                        ->orWhere('kategori_komoditas', 'like', "%{$trimmed}%")
-                        ->orWhereHas('commodityCategories', fn (Builder $catQuery) => $catQuery->where('name', 'like', "%{$trimmed}%"));
+                $query->where(function (Builder $subQuery) use ($trimmed, $op): void {
+                    $subQuery->where('company_name', $op, "%{$trimmed}%")
+                        ->orWhere('contact_email', $op, "%{$trimmed}%")
+                        ->orWhere('phone', $op, "%{$trimmed}%")
+                        ->orWhere('address', $op, "%{$trimmed}%")
+                        ->orWhere('city', $op, "%{$trimmed}%")
+                        ->orWhere('province', $op, "%{$trimmed}%")
+                        ->orWhere('postal_code', $op, "%{$trimmed}%")
+                        ->orWhere('kategori_komoditas', $op, "%{$trimmed}%")
+                        ->orWhereHas('commodityCategories', fn (Builder $catQuery) => $catQuery->where('name', $op, "%{$trimmed}%"));
                 });
             })
             ->when(
-                ! empty($filters['category']) && $filters['category'] !== 'all',
+                ! empty($filters['lokasi']) && $filters['lokasi'] !== 'all',
                 function (Builder $query) use ($filters): void {
+                    LocationHelper::applyProvinceFilter($query, (string) $filters['lokasi']);
+                }
+            )
+            ->when(
+                ! empty($filters['category']) && $filters['category'] !== 'all',
+                function (Builder $query) use ($filters, $op): void {
                     $category = trim((string) $filters['category']);
-                    $query->where(function (Builder $subQuery) use ($category): void {
+                    $query->where(function (Builder $subQuery) use ($category, $op): void {
                         $subQuery->whereHas('commodityCategories', fn (Builder $catQuery) => $catQuery->where('name', $category))
-                            ->orWhere('kategori_komoditas', 'like', "%{$category}%");
+                            ->orWhere('kategori_komoditas', $op, "%{$category}%");
                     });
                 }
             )
@@ -226,5 +240,15 @@ class VendorRepository implements VendorRepositoryInterface
                 ]))
                 ->count(),
         ];
+    }
+
+    /**
+     * Get the 38 official Indonesian provinces for vendor location filtering.
+     *
+     * @return list<string>
+     */
+    public function getAvailableProvinces(): array
+    {
+        return LocationHelper::getOfficialProvinces();
     }
 }

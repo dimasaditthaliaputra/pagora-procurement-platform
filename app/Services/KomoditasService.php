@@ -30,12 +30,20 @@ class KomoditasService
     public const SHRINKAGE_TOLERANCE_PATTERN = '/^(?:100(?:\.0{1,2})?|\d{1,2}(?:\.\d{1,2})?)$/';
 
     public const SATUAN_OPTIONS = [
+        // Satuan Berat
         'kg',
-        'ton',
-        'sak',
-        'karung',
-        'liter',
         'gram',
+        'mg',
+        'ons',
+        'kuintal',
+        'ton',
+        // Satuan Volume
+        'liter',
+        'ml',
+        'galon',
+        'jerigen',
+        // Satuan Kemasan
+        'sak',
     ];
 
     /**

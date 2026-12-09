@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Helpers\LocationHelper;
 use App\Models\Vendor;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -43,7 +44,10 @@ class VendorResource extends JsonResource
             'is_pkp' => (bool) $this->is_pkp,
             'contact_email' => $this->contact_email,
             'phone' => $this->phone,
-            'address' => $this->address,
+            'city' => $this->city ?: LocationHelper::extractCity($this->address),
+            'province' => $this->province ?: LocationHelper::extractProvince($this->address),
+            'postal_code' => $this->postal_code ?: LocationHelper::extractPostalCode($this->address),
+            'address' => LocationHelper::formatFullAddress($this->address, $this->city, $this->province, $this->postal_code),
             'commodity_categories' => $categoryNames,
             'kategori_komoditas' => $categoryNames !== [] ? implode(', ', $categoryNames) : $this->kategori_komoditas,
             'verification_status' => $this->verification_status->value,

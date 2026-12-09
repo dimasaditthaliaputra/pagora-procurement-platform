@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Helpers\LocationHelper;
 use App\Models\PerusahaanBuyer;
 use App\Models\User;
 use App\Models\Vendor;
@@ -63,6 +64,10 @@ class PerusahaanService
                 'tax_number' => $this->formatPureNpwp($tenant->tax_number),
                 'phone' => $tenant->phone,
                 'address' => $tenant->address,
+                'city' => $tenant->city ?: LocationHelper::extractCity($tenant->address),
+                'province' => $tenant->province ?: LocationHelper::extractProvince($tenant->address),
+                'postal_code' => $tenant->postal_code ?: LocationHelper::extractPostalCode($tenant->address),
+                'full_address' => $tenant->fullAddress(),
                 'verification_status' => $tenant->verification_status?->value ?? (string) $tenant->verification_status,
                 'verification_note' => $tenant->verification_note,
                 'has_legal_document' => filled($tenant->legal_document_path) || ($tenant->relationLoaded('legalDocuments') && $tenant->legalDocuments->isNotEmpty()),
@@ -115,6 +120,10 @@ class PerusahaanService
                 'contact_email' => $vendor->contact_email,
                 'phone' => $vendor->phone,
                 'address' => $vendor->address,
+                'city' => $vendor->city ?: LocationHelper::extractCity($vendor->address),
+                'province' => $vendor->province ?: LocationHelper::extractProvince($vendor->address),
+                'postal_code' => $vendor->postal_code ?: LocationHelper::extractPostalCode($vendor->address),
+                'full_address' => $vendor->fullAddress(),
                 'commodity_categories' => $categoryNames,
                 'kategori_komoditas' => $categoryNames !== []
                     ? implode(', ', $categoryNames)
@@ -162,6 +171,9 @@ class PerusahaanService
                 'company_name' => trim((string) $data['company_name']),
                 'phone' => trim((string) $data['phone']),
                 'address' => trim((string) $data['address']),
+                'city' => trim((string) $data['city']),
+                'province' => trim((string) $data['province']),
+                'postal_code' => trim((string) $data['postal_code']),
             ];
 
             $this->perusahaanBuyerRepository->update($tenant, $tenantPayload);
@@ -186,6 +198,9 @@ class PerusahaanService
                 'contact_email' => strtolower(trim((string) $data['contact_email'])),
                 'phone' => trim((string) $data['phone']),
                 'address' => trim((string) $data['address']),
+                'city' => trim((string) $data['city']),
+                'province' => trim((string) $data['province']),
+                'postal_code' => trim((string) $data['postal_code']),
             ];
 
             if ($vendor->company_name !== $newCompanyName) {

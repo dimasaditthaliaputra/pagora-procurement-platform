@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Helpers\LocationHelper;
 use App\Models\Vendor;
 use App\Services\RegistrationSecurityGuardService;
 use Illuminate\Http\Request;
@@ -32,7 +33,10 @@ class VerifikasiVendorResource extends JsonResource
             'is_pkp' => (bool) $this->is_pkp,
             'contact_email' => $this->contact_email,
             'phone' => $this->phone,
-            'address' => $this->address,
+            'city' => $this->city ?: LocationHelper::extractCity($this->address),
+            'province' => $this->province ?: LocationHelper::extractProvince($this->address),
+            'postal_code' => $this->postal_code ?: LocationHelper::extractPostalCode($this->address),
+            'address' => LocationHelper::formatFullAddress($this->address, $this->city, $this->province, $this->postal_code),
             'kategori_komoditas' => $this->kategori_komoditas,
             'verification_status' => $this->verification_status->value,
             'is_active' => (bool) $this->is_active,

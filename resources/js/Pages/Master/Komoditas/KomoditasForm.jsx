@@ -194,7 +194,7 @@ export function KomoditasForm({
                                         if (errors.unit) clearErrors('unit');
                                     }}
                                     placeholder="Pilih satuan..."
-                                    searchPlaceholder="Cari satuan (KG, TON, SAK...)"
+                                    searchPlaceholder="Cari satuan (KG, GRAM, LITER, ML...)"
                                     emptyMessage="Satuan tidak ditemukan."
                                     error={errors.unit}
                                 />

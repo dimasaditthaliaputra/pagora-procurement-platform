@@ -418,6 +418,15 @@ class AuthService
         $alamat = $request->filled('alamat')
             ? trim((string) $request->input('alamat'))
             : ($request->filled('address') ? trim((string) $request->input('address')) : null);
+        $kota = $request->filled('kota')
+            ? trim((string) $request->input('kota'))
+            : ($request->filled('city') ? trim((string) $request->input('city')) : null);
+        $provinsi = $request->filled('provinsi')
+            ? trim((string) $request->input('provinsi'))
+            : ($request->filled('province') ? trim((string) $request->input('province')) : null);
+        $kodePos = $request->filled('kode_pos')
+            ? trim((string) $request->input('kode_pos'))
+            : ($request->filled('postal_code') ? trim((string) $request->input('postal_code')) : null);
 
         app(RegistrationSecurityGuardService::class)->validatePreRegistration(
             entityType: 'tenant',
@@ -527,6 +536,9 @@ class AuthService
             $nomorNpwp,
             $telepon,
             $alamat,
+            $kota,
+            $provinsi,
+            $kodePos,
             $primaryDocumentPath,
             $storedDocuments
         ): User {
@@ -541,6 +553,9 @@ class AuthService
                     $nomorNpwp,
                     $telepon,
                     $alamat,
+                    $kota,
+                    $provinsi,
+                    $kodePos,
                     $primaryDocumentPath,
                     $storedDocuments
                 ): User {
@@ -550,6 +565,9 @@ class AuthService
                         'phone' => $telepon,
                         'legal_document_path' => $primaryDocumentPath,
                         'address' => $alamat,
+                        'city' => $kota,
+                        'province' => $provinsi,
+                        'postal_code' => $kodePos,
                         'verification_status' => VerificationStatus::Pending,
                         'is_active' => true,
                     ]);

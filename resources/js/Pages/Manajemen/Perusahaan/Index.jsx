@@ -131,8 +131,6 @@ export default function PerusahaanIndex({ perusahaan }) {
     return (
         <DashboardLayout
             breadcrumbs={[
-                { label: 'Dashboard', href: '/dashboard' },
-                { label: 'Manajemen' },
                 { label: 'Profil Perusahaan' },
             ]}
         >

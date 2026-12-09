@@ -45,11 +45,11 @@ class PegawaiService
      * @var array<string, string>
      */
     public const ALL_ROLES = [
-        'superadmin' => 'Super Administrator',
-        'owner' => 'Owner (Pemilik Perusahaan)',
-        'manajemen' => 'Manajemen (Admin Internal)',
-        'purchasing' => 'Purchasing / Finance',
-        'qc_gudang' => 'QC Gudang (Inspeksi Mutu)',
+        'superadmin' => 'Superadmin',
+        'owner' => 'Owner',
+        'manajemen' => 'Manajemen',
+        'purchasing' => 'Purchasing',
+        'qc_gudang' => 'QC Gudang',
         'vendor' => 'Vendor',
     ];
 
@@ -59,10 +59,10 @@ class PegawaiService
      * @var array<string, string>
      */
     public const BUYER_COMPANY_FILTER_ROLES = [
-        'owner' => 'Owner (Pemilik Perusahaan)',
-        'manajemen' => 'Manajemen (Admin Internal)',
-        'purchasing' => 'Purchasing / Finance',
-        'qc_gudang' => 'QC Gudang (Inspeksi Mutu)',
+        'owner' => 'Owner',
+        'manajemen' => 'Manajemen',
+        'purchasing' => 'Purchasing',
+        'qc_gudang' => 'QC Gudang',
     ];
 
     /**
@@ -368,6 +368,34 @@ class PegawaiService
                 'vendor:id,uuid,company_name',
             ]);
         });
+    }
+
+    /**
+     * Toggle active status for a user account (self-deactivation is prohibited).
+     *
+     * @throws ModelNotFoundException
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function toggleStatus(string $uuid, User $actor): User
+    {
+        $user = $this->findByUuid($uuid);
+        Gate::forUser($actor)->authorize('update', $user);
+
+        if ($user->is($actor)) {
+            throw ValidationException::withMessages([
+                'is_active' => 'Anda tidak dapat menonaktifkan akun Anda sendiri.',
+            ]);
+        }
+
+        $nextStatus = ! (bool) $user->is_active;
+        $this->userRepository->update($user, ['is_active' => $nextStatus]);
+
+        return $user->fresh()->load([
+            'role',
+            'perusahaanBuyer:id,uuid,company_name',
+            'vendor:id,uuid,company_name',
+        ]);
     }
 
     /**

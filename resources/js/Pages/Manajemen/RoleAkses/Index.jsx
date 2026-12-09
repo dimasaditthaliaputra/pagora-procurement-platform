@@ -19,8 +19,6 @@ import {
 } from '@/Components/ui/card';
 
 const breadcrumbs = [
-    { label: 'Dashboard', href: '/dashboard' },
-    { label: 'Manajemen', href: '#' },
     { label: 'Role & Hak Akses', href: '#' },
 ];
 

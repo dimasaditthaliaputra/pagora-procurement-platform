@@ -69,8 +69,6 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
     const [previewPhoto, setPreviewPhoto] = useState(null);
 
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
-        { label: 'Inspeksi QC', href: '/inspeksi-qc' },
         { label: 'Log Sengketa', href: '/log-sengketa' },
         { label: `${dispute?.po_number ?? '-'} ${dispute?.short_code ?? ''}`, href: '#' },
     ];

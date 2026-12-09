@@ -10,7 +10,6 @@ export default function PengirimanCreate({
     selected_po_uuid = null,
 }) {
     const breadcrumbs = [
-        { label: 'Dashboard', href: '/dashboard' },
         { label: 'Pengiriman', href: '/pengiriman' },
         { label: 'Formulir Pengiriman', href: '#' },
     ];

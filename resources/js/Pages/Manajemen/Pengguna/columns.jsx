@@ -73,34 +73,24 @@ function getRoleBadge(role) {
     }
 }
 
-function formatDate(isoString) {
-    if (!isoString) return '-';
-    try {
-        const date = new Date(isoString);
-        return new Intl.DateTimeFormat('id-ID', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        }).format(date);
-    } catch {
-        return isoString;
-    }
-}
-
 export function getColumns({
     isSuperadmin = false,
+    currentUserUuid = null,
     canEditPegawai = () => true,
     canDeletePegawai = () => true,
     onSortChange,
     onViewDetail,
     onEdit,
+    onToggleStatus,
     onDelete,
 }) {
     const columns = [
         {
             accessorKey: 'name',
+            meta: {
+                headClassName: 'min-w-[190px]',
+                cellClassName: 'min-w-[190px]',
+            },
             header: ({ column }) => (
                 <DataTableColumnHeader
                     column={column}
@@ -111,18 +101,18 @@ export function getColumns({
             cell: ({ row }) => {
                 const pegawai = row.original;
                 return (
-                    <div className="flex items-center gap-3">
-                        <Avatar className="size-9 rounded-full border border-border/60">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <Avatar className="size-9 shrink-0 rounded-full border border-border/60">
                             <AvatarImage src={pegawai.avatar} alt={pegawai.name} />
                             <AvatarFallback className="text-xs font-semibold bg-primary/10 text-primary">
                                 {getInitials(pegawai.name)}
                             </AvatarFallback>
                         </Avatar>
-                        <div className="flex flex-col">
-                            <span className="font-semibold text-foreground text-sm leading-tight">
+                        <div className="flex flex-col min-w-0">
+                            <span className="font-semibold text-foreground text-sm leading-tight truncate max-w-[200px]">
                                 {pegawai.name}
                             </span>
-                            <span className="text-xs text-muted-foreground font-normal">
+                            <span className="text-xs text-muted-foreground font-normal truncate max-w-[200px]">
                                 {pegawai.email}
                             </span>
                         </div>
@@ -135,28 +125,27 @@ export function getColumns({
     if (isSuperadmin) {
         columns.push({
             id: 'perusahaan',
+            meta: {
+                headClassName: 'w-44',
+                cellClassName: 'w-44',
+            },
             header: () => <span className="text-xs font-semibold">Perusahaan</span>,
             cell: ({ row }) => {
                 const perusahaan = row.original.perusahaan;
                 if (!perusahaan) {
                     return (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <Shield className="size-3.5 text-purple-500" />
+                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap">
+                            <Shield className="size-3.5 text-purple-500 shrink-0" />
                             Internal Platform
                         </span>
                     );
                 }
 
                 return (
-                    <div className="flex flex-col gap-0.5">
-                        <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                            <Building2 className="size-3.5 text-muted-foreground shrink-0" />
-                            <span className="truncate max-w-[200px]">{perusahaan.nama}</span>
-                        </span>
-                        <span className="text-[11px] text-muted-foreground capitalize pl-5">
-                            {perusahaan.tipe === 'vendor' ? 'Rekanan Vendor' : 'Perusahaan Buyer'}
-                        </span>
-                    </div>
+                    <span className="text-sm font-medium text-foreground flex items-center gap-1.5 min-w-0">
+                        <Building2 className="size-3.5 text-muted-foreground shrink-0" />
+                        <span className="truncate max-w-[155px]">{perusahaan.nama}</span>
+                    </span>
                 );
             },
         });
@@ -165,10 +154,14 @@ export function getColumns({
     columns.push(
         {
             accessorKey: 'role_id',
+            meta: {
+                headClassName: 'w-36 whitespace-nowrap',
+                cellClassName: 'w-36 whitespace-nowrap',
+            },
             header: ({ column }) => (
                 <DataTableColumnHeader
                     column={column}
-                    title="Role / Posisi"
+                    title="Role"
                     onSortChange={onSortChange}
                 />
             ),
@@ -179,6 +172,10 @@ export function getColumns({
         },
         {
             accessorKey: 'is_active',
+            meta: {
+                headClassName: 'w-28 whitespace-nowrap',
+                cellClassName: 'w-28 whitespace-nowrap',
+            },
             header: ({ column }) => (
                 <DataTableColumnHeader
                     column={column}
@@ -202,27 +199,18 @@ export function getColumns({
             },
         },
         {
-            accessorKey: 'created_at',
-            header: ({ column }) => (
-                <DataTableColumnHeader
-                    column={column}
-                    title="Terdaftar Pada"
-                    onSortChange={onSortChange}
-                />
-            ),
-            cell: ({ row }) => (
-                <span className="text-xs text-muted-foreground">
-                    {formatDate(row.getValue('created_at'))}
-                </span>
-            ),
-        },
-        {
             id: 'actions',
-            header: () => <span className="sr-only">Aksi</span>,
+            meta: {
+                headClassName: 'w-16 text-right',
+                cellClassName: 'w-16 text-right',
+            },
+            header: () => <span className="text-xs font-semibold">Aksi</span>,
             cell: ({ row }) => {
                 const pegawai = row.original;
-                const allowEdit = canEditPegawai(pegawai);
-                const allowDelete = canDeletePegawai(pegawai);
+                const isSelf = Boolean(currentUserUuid && pegawai.uuid === currentUserUuid);
+                const allowEdit = !isSuperadmin && canEditPegawai(pegawai);
+                const allowDelete = !isSuperadmin && !isSelf && canDeletePegawai(pegawai);
+                const allowToggleStatus = canEditPegawai(pegawai) && !isSelf && Boolean(onToggleStatus);
 
                 return (
                     <DropdownMenu>
@@ -248,6 +236,24 @@ export function getColumns({
                                 >
                                     <Edit className="mr-2 size-4 text-muted-foreground" />
                                     Ubah Pengguna
+                                </DropdownMenuItem>
+                            )}
+                            {allowToggleStatus && (
+                                <DropdownMenuItem
+                                    onClick={() => onToggleStatus(pegawai)}
+                                    className="cursor-pointer"
+                                >
+                                    {pegawai.is_active ? (
+                                        <>
+                                            <UserX className="mr-2 size-4 text-amber-600" />
+                                            <span>Nonaktifkan Akun</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <UserCheck className="mr-2 size-4 text-emerald-600" />
+                                            <span>Aktifkan Akun</span>
+                                        </>
+                                    )}
                                 </DropdownMenuItem>
                             )}
                             {allowDelete && (

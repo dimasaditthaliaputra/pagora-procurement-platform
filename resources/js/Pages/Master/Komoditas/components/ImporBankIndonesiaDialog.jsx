@@ -38,9 +38,9 @@ export function ImporBankIndonesiaDialog() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Impor Komoditas Bank Indonesia</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Sistem mengambil daftar komoditas PIHPS Bank Indonesia dan menambahkan yang belum terdaftar,
-                            lengkap dengan pemetaan kodenya. Komoditas yang sudah ada tidak diubah. Kategori, satuan, dan
-                            batas susut dapat disesuaikan setelah impor.
+                            Sistem akan menambahkan daftar komoditas terbaru dari PIHPS Bank Indonesia tanpa mengubah
+                            data yang sudah ada. Kategori, satuan, dan batas susut bisa disesuaikan setelah proses
+                            impor selesai.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

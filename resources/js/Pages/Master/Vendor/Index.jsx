@@ -237,8 +237,6 @@ export default function VendorIndex({
     return (
         <DashboardLayout
             breadcrumbs={[
-                { label: 'Dashboard', href: '/dashboard' },
-                { label: 'Master Data', href: '#' },
                 { label: pageTitle, href: '/master/vendor' },
             ]}
         >

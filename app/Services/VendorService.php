@@ -69,6 +69,16 @@ class VendorService
     }
 
     /**
+     * Get the 38 official Indonesian provinces for vendor location filtering.
+     *
+     * @return list<string>
+     */
+    public function getAvailableProvinces(): array
+    {
+        return $this->vendorRepository->getAvailableProvinces();
+    }
+
+    /**
      * Resolve private storage path of a vendor legal document for authorized viewers.
      *
      * @throws ModelNotFoundException

@@ -51,9 +51,23 @@ interface PerusahaanBuyerRepositoryInterface
     public function getStatusCounts(): array;
 
     /**
-     * Paginate active, verified tenants that do NOT yet have any partnership with the given vendor.
+     * Paginate active, verified tenants along with their partnership state for the given vendor.
      *
-     * @param  array\u003cstring, mixed\u003e  $filters  Keys: search, lokasi, sort, direction
+     * @param  array<string, mixed>  $filters  Keys: search, lokasi, partnership_status, sort, direction
      */
-    public function paginateCalonMitra(int $vendorId, array $filters, int $perPage = 12): LengthAwarePaginator;
+    public function paginateCalonMitra(int $vendorId, array $filters, int $perPage = 10): LengthAwarePaginator;
+
+    /**
+     * Get partnership summary counts for active and approved tenants from a vendor perspective.
+     *
+     * @return array{total: int, agreed: int, incoming_invitation: int, outgoing_pending: int}
+     */
+    public function getCalonMitraStats(int $vendorId): array;
+
+    /**
+     * Get the 38 official Indonesian provinces for location filtering.
+     *
+     * @return list<string>
+     */
+    public function getAvailableProvincesForVendor(): array;
 }

@@ -25,6 +25,7 @@ class IndexVendorRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:100'],
+            'lokasi' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'string', 'max:100'],
             'partnership_status' => ['nullable', 'string', 'in:all,agreed,pending,none,terminated,rejected,cancelled,blocked'],
             'is_active' => ['nullable', 'string', 'in:all,0,1,true,false'],

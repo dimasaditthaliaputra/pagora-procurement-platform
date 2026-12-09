@@ -526,23 +526,6 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
 
     Route::redirect('/superadmin/verifikasi-dokumen', '/master/vendor/verifikasi-dokumen');
 
-    // Kerja Sama Vendor Routes
-    Route::controller(KerjaSamaController::class)
-        ->prefix('kerja-sama')
-        ->name('kerja-sama.')
-        ->group(function () {
-            Route::get('/calon-mitra', 'calonMitraIndex')
-                ->name('calon-mitra.index');
-
-            Route::get('/calon-mitra/{uuid}', 'calonMitraShow')
-                ->whereUuid('uuid')
-                ->name('calon-mitra.show');
-
-            Route::post('/calon-mitra/{uuid}/ajukan', 'ajukanKerjaSama')
-                ->whereUuid('uuid')
-                ->name('calon-mitra.ajukan');
-        });
-
     // Pengaturan Aplikasi Routes
     Route::middleware([
         'superadmin',
@@ -589,6 +572,18 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
             Route::post('/calon-mitra/{uuid}/ajukan', 'ajukanKerjaSama')
                 ->whereUuid('uuid')
                 ->name('calon-mitra.ajukan');
+
+            Route::post('/calon-mitra/{uuid}/tanggapi', 'tanggapiUndangan')
+                ->whereUuid('uuid')
+                ->name('calon-mitra.tanggapi');
+
+            Route::post('/calon-mitra/{uuid}/batalkan', 'batalkanPengajuan')
+                ->whereUuid('uuid')
+                ->name('calon-mitra.batalkan');
+
+            Route::post('/calon-mitra/{uuid}/akhiri', 'akhiriKerjaSama')
+                ->whereUuid('uuid')
+                ->name('calon-mitra.akhiri');
 
             Route::get('/undangan-masuk', 'incomingInvitations')
                 ->name('undangan-masuk.index');

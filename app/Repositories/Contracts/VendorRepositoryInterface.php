@@ -61,4 +61,11 @@ interface VendorRepositoryInterface
      * @return array{total: int, agreed: int, pending: int, terminated: int}
      */
     public function getTenantPartnerStats(?int $tenantId): array;
+
+    /**
+     * Get the 38 official Indonesian provinces for vendor location filtering.
+     *
+     * @return list<string>
+     */
+    public function getAvailableProvinces(): array;
 }

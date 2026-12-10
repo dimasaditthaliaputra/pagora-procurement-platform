@@ -64,6 +64,20 @@ class PurchaseOrderService
     }
 
     /**
+     * Get partner vendor filter options for the PO list (Tenant-only).
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function getIndexVendorOptions(User $actor): array
+    {
+        if ($actor->tenant_id === null) {
+            return [];
+        }
+
+        return $this->purchaseOrderRepository->getFilterVendorOptionsForTenant((int) $actor->tenant_id);
+    }
+
+    /**
      * Get purchase order summary statistics for the user based on role (Tenant or Vendor).
      *
      * @return array<string, mixed>

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Repositories\Eloquent;
 
 use App\Enums\NegotiationStatus;
+use App\Enums\StatusKerjaSama;
 use App\Enums\StatusSengketa;
 use App\Models\PoItem;
 use App\Models\PurchaseOrder;
+use App\Models\Vendor;
 use App\Repositories\Contracts\PurchaseOrderRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -95,6 +97,15 @@ class PurchaseOrderRepository implements PurchaseOrderRepositoryInterface
             ->when(! empty($filters['status']) && $filters['status'] !== 'all', function ($query) use ($filters): void {
                 $this->applyStatusFilter($query, (string) $filters['status']);
             })
+            ->when(! empty($filters['vendor_uuid']) && $filters['vendor_uuid'] !== 'all', function ($query) use ($filters): void {
+                $query->whereHas('vendor', fn ($v) => $v->where('uuid', (string) $filters['vendor_uuid']));
+            })
+            ->when(! empty($filters['periode']) && $filters['periode'] !== 'all', function ($query) use ($filters): void {
+                $this->applyDatePeriodFilter($query, (string) $filters['periode']);
+            })
+            ->when(! empty($filters['anggaran']) && $filters['anggaran'] !== 'all', function ($query) use ($filters): void {
+                $this->applyBudgetFilter($query, (string) $filters['anggaran']);
+            })
             ->orderBy($sort, $direction)
             ->paginate(min($perPage, 100))
             ->withQueryString();
@@ -133,6 +144,9 @@ class PurchaseOrderRepository implements PurchaseOrderRepositoryInterface
             })
             ->when(! empty($filters['status']) && $filters['status'] !== 'all', function ($query) use ($filters): void {
                 $this->applyStatusFilter($query, (string) $filters['status']);
+            })
+            ->when(! empty($filters['periode']) && $filters['periode'] !== 'all', function ($query) use ($filters): void {
+                $this->applyDatePeriodFilter($query, (string) $filters['periode']);
             })
             ->orderBy($sort, $direction)
             ->paginate(min($perPage, 100))
@@ -235,6 +249,65 @@ class PurchaseOrderRepository implements PurchaseOrderRepositoryInterface
                 'status_item' => NegotiationStatus::Pending,
             ]);
         }
+    }
+
+    /**
+     * Get partner vendor options for purchase order list filtering.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function getFilterVendorOptionsForTenant(int $tenantId): array
+    {
+        return Vendor::query()
+            ->where(function ($query) use ($tenantId): void {
+                $query->whereHas('partnerships', function ($partnershipQ) use ($tenantId): void {
+                    $partnershipQ->where('tenant_id', $tenantId)
+                        ->whereIn('status', [StatusKerjaSama::Agreed->value, StatusKerjaSama::Blocked->value]);
+                })->orWhereHas('purchaseOrders', function ($poQ) use ($tenantId): void {
+                    $poQ->where('perusahaan_buyer_id', $tenantId);
+                });
+            })
+            ->orderBy('company_name')
+            ->get(['uuid', 'company_name'])
+            ->map(fn (Vendor $vendor): array => [
+                'value' => $vendor->uuid,
+                'label' => $vendor->company_name,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Filter purchase orders by preset date period on `tanggal_po`.
+     */
+    public function applyDatePeriodFilter($query, string $periode): void
+    {
+        if ($periode === 'this_month') {
+            $query->whereDate('tanggal_po', '>=', now()->startOfMonth()->toDateString())
+                ->whereDate('tanggal_po', '<=', now()->endOfMonth()->toDateString());
+        } elseif ($periode === 'last_30_days') {
+            $query->whereDate('tanggal_po', '>=', now()->subDays(30)->toDateString())
+                ->whereDate('tanggal_po', '<=', now()->toDateString());
+        }
+    }
+
+    /**
+     * Filter tenant purchase orders by budget variance against Harga Pagu reference.
+     */
+    public function applyBudgetFilter($query, string $anggaran): void
+    {
+        if (! in_array($anggaran, ['sesuai_pagu', 'melebihi_pagu'], true)) {
+            return;
+        }
+
+        $effectiveTotalSql = '(SELECT COALESCE(SUM(ROUND(po_item.jumlah_pesanan * COALESCE(po_item.harga_satuan_po, po_item.estimated_unit_price), 0)), 0) FROM po_item WHERE po_item.purchase_order_id = purchase_order.id AND po_item.status_item != ?)';
+        $operator = $anggaran === 'sesuai_pagu' ? '<=' : '>';
+
+        $query->whereNotNull('harga_pagu_acuan')
+            ->where('harga_pagu_acuan', '>', 0)
+            ->whereRaw("{$effectiveTotalSql} {$operator} purchase_order.harga_pagu_acuan", [
+                NegotiationStatus::Removed->value,
+            ]);
     }
 
     /**

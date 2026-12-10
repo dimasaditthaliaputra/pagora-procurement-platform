@@ -7,6 +7,7 @@ namespace App\Http\Requests\PurchaseOrder;
 use App\Models\PurchaseOrder;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class IndexPurchaseOrderRequest extends FormRequest
 {
@@ -28,6 +29,16 @@ class IndexPurchaseOrderRequest extends FormRequest
         return [
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'string', 'max:50'],
+            'vendor_uuid' => [
+                'nullable',
+                'string',
+                Rule::when(
+                    fn (): bool => filled($this->input('vendor_uuid')) && $this->input('vendor_uuid') !== 'all',
+                    ['uuid']
+                ),
+            ],
+            'periode' => ['nullable', 'string', 'in:all,this_month,last_30_days'],
+            'anggaran' => ['nullable', 'string', 'in:all,sesuai_pagu,melebihi_pagu'],
             'sort' => ['nullable', 'string', 'in:nomor_po,tanggal_po,status,created_at'],
             'direction' => ['nullable', 'string', 'in:asc,desc'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],

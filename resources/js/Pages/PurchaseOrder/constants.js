@@ -114,7 +114,7 @@ export function evaluateUnitPriceVariance(rawInputPrice, rawCeilingPrice) {
         absPercent,
         textClass,
         inputClass,
-        caption: `${signedNominal} (${signedPercent}) dari pagu — ${statusText}`,
+        caption: `${signedNominal} (${signedPercent}) dari pagu - ${statusText}`,
     };
 }
 
@@ -144,7 +144,7 @@ export function evaluateBudgetVariance(rawTotal, rawCeilingTotal) {
         return {
             diffAmount: 0,
             textClass: 'text-emerald-600 dark:text-emerald-400',
-            label: 'Rp 0 (0,0%) — Sesuai Harga Pagu',
+            label: 'Rp 0 (0,0%) - Sesuai Harga Pagu',
         };
     }
 

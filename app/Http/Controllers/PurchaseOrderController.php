@@ -61,8 +61,10 @@ class PurchaseOrderController extends Controller
                 'statistics' => $statistics,
                 'filters' => $filters,
                 'status_options' => $statusOptions,
+                'vendor_options' => $this->service->getIndexVendorOptions($user),
                 'can' => [
                     'create' => (bool) $user->can('create', PurchaseOrder::class),
+                    'filter_tenant' => $user->tenant_id !== null,
                 ],
             ]);
         } catch (AuthorizationException $e) {

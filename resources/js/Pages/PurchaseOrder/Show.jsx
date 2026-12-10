@@ -141,7 +141,7 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                 </Button>
                                 <Button size="sm" onClick={() => setKonfirmasiOpen(true)} className="h-8 cursor-pointer">
                                     <Send className="mr-1.5 size-3.5" />
-                                    Konfirmasi &amp; Negosiasi
+                                    Konfirmasi PO
                                 </Button>
                             </>
                         )}

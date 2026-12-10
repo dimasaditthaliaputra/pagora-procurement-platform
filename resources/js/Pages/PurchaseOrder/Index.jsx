@@ -16,15 +16,28 @@ import {
     SelectValue,
 } from '@/Components/ui/select';
 import { getColumns } from '@/Pages/PurchaseOrder/columns';
-import { STATUS_PO } from '@/Pages/PurchaseOrder/constants';
 import { KonfirmasiNegosiasiDialog } from '@/Pages/PurchaseOrder/components/KonfirmasiNegosiasiDialog';
 import { HapusDrafDialog } from '@/Pages/PurchaseOrder/components/HapusDrafDialog';
+import { CancelPurchaseOrderDialog } from '@/Pages/PurchaseOrder/components/CancelPurchaseOrderDialog';
+
+const PERIODE_OPTIONS = [
+    { value: 'all', label: 'Semua Periode' },
+    { value: 'this_month', label: 'Bulan Ini' },
+    { value: 'last_30_days', label: '30 Hari Terakhir' },
+];
+
+const ANGGARAN_OPTIONS = [
+    { value: 'all', label: 'Semua Anggaran' },
+    { value: 'sesuai_pagu', label: 'Sesuai Pagu' },
+    { value: 'melebihi_pagu', label: 'Melebihi Pagu' },
+];
 
 export default function PurchaseOrderIndex({
     purchase_orders,
     statistics = {},
     filters: rawFilters = {},
     status_options = [],
+    vendor_options = [],
     can = {},
 }) {
     const filters = Array.isArray(rawFilters) || !rawFilters ? {} : rawFilters;
@@ -40,6 +53,9 @@ export default function PurchaseOrderIndex({
 
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? 'all');
+    const [vendorUuid, setVendorUuid] = useState(filters.vendor_uuid ?? 'all');
+    const [periode, setPeriode] = useState(filters.periode ?? 'all');
+    const [anggaran, setAnggaran] = useState(filters.anggaran ?? 'all');
     const [sorting, setSorting] = useState(() => {
         if (filters.sort) {
             return [{ id: filters.sort, desc: filters.direction === 'desc' }];
@@ -48,6 +64,7 @@ export default function PurchaseOrderIndex({
     });
     const [konfirmasiPo, setKonfirmasiPo] = useState(null);
     const [hapusPo, setHapusPo] = useState(null);
+    const [batalkanPo, setBatalkanPo] = useState(null);
 
     const isInitialMount = useRef(true);
 
@@ -55,6 +72,9 @@ export default function PurchaseOrderIndex({
         const query = {
             search: newParams.search !== undefined ? newParams.search : search,
             status: newParams.status !== undefined ? newParams.status : status,
+            vendor_uuid: newParams.vendor_uuid !== undefined ? newParams.vendor_uuid : vendorUuid,
+            periode: newParams.periode !== undefined ? newParams.periode : periode,
+            anggaran: newParams.anggaran !== undefined ? newParams.anggaran : anggaran,
             sort: newParams.sort !== undefined ? newParams.sort : (sorting[0]?.id ?? undefined),
             direction: newParams.direction !== undefined ? newParams.direction : (sorting[0]?.desc ? 'desc' : 'asc'),
             page: newParams.page !== undefined ? newParams.page : meta.current_page,
@@ -62,6 +82,9 @@ export default function PurchaseOrderIndex({
         };
 
         if (query.status === 'all') delete query.status;
+        if (query.vendor_uuid === 'all') delete query.vendor_uuid;
+        if (query.periode === 'all') delete query.periode;
+        if (query.anggaran === 'all') delete query.anggaran;
         if (!query.search) delete query.search;
         if (!query.sort) {
             delete query.sort;
@@ -96,6 +119,24 @@ export default function PurchaseOrderIndex({
         handleFilterChange({ status: target, page: 1 });
     };
 
+    const handleVendorFilter = (newVendor) => {
+        const target = newVendor || 'all';
+        setVendorUuid(target);
+        handleFilterChange({ vendor_uuid: target, page: 1 });
+    };
+
+    const handlePeriodeFilter = (newPeriode) => {
+        const target = newPeriode || 'all';
+        setPeriode(target);
+        handleFilterChange({ periode: target, page: 1 });
+    };
+
+    const handleAnggaranFilter = (newAnggaran) => {
+        const target = newAnggaran || 'all';
+        setAnggaran(target);
+        handleFilterChange({ anggaran: target, page: 1 });
+    };
+
     const handleSortChange = (columnId, isDesc) => {
         setSorting([{ id: columnId, desc: isDesc }]);
         handleFilterChange({ sort: columnId, direction: isDesc ? 'desc' : 'asc', page: 1 });
@@ -112,6 +153,9 @@ export default function PurchaseOrderIndex({
     const handleResetFilter = () => {
         setSearch('');
         setStatus('all');
+        setVendorUuid('all');
+        setPeriode('all');
+        setAnggaran('all');
         setSorting([]);
         router.get('/purchase-order', {}, {
             preserveState: true,
@@ -125,6 +169,7 @@ export default function PurchaseOrderIndex({
         onSortChange: handleSortChange,
         onKonfirmasi: (po) => setKonfirmasiPo(po),
         onHapus: (po) => setHapusPo(po),
+        onBatalkan: (po) => setBatalkanPo(po),
     });
 
     const table = useReactTable({
@@ -155,12 +200,24 @@ export default function PurchaseOrderIndex({
         },
     }), [statistics]);
 
-    const hasFilter = (search && search.trim() !== '') || (status && status !== 'all');
+    const hasFilter =
+        (search && search.trim() !== '')
+        || (status && status !== 'all')
+        || (vendorUuid && vendorUuid !== 'all')
+        || (periode && periode !== 'all')
+        || (anggaran && anggaran !== 'all');
 
     const filterOptions = [
         { value: 'all', label: 'Semua Status' },
         ...status_options.map((s) => ({ value: s.value, label: s.label })),
     ];
+
+    const vendorFilterOptions = [
+        { value: 'all', label: 'Semua Vendor' },
+        ...vendor_options,
+    ];
+
+    const showTenantFilters = Boolean(can.filter_tenant);
 
     const breadcrumbs = [
         { label: 'Purchase Order', href: '/purchase-order' },
@@ -278,22 +335,19 @@ export default function PurchaseOrderIndex({
                     </div>
                 </div>
 
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
-                    <div className="flex flex-1 flex-col sm:flex-row items-center gap-3">
-                        <div className="relative w-full sm:w-72">
+                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                    <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+                        <div className={cn('relative w-full', showTenantFilters ? 'sm:col-span-2 lg:col-span-4' : 'sm:col-span-2 lg:col-span-6')}>
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                             <Input
                                 placeholder="Cari nomor PO, vendor, komoditas..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="pl-9 h-9"
+                                className="pl-9 h-9 w-full"
                             />
                         </div>
-                        <div className="w-full sm:w-56">
-                            <Select
-                                value={status}
-                                onValueChange={handleStatusFilter}
-                            >
+                        <div className={cn('w-full', showTenantFilters ? 'lg:col-span-2' : 'lg:col-span-3')}>
+                            <Select value={status} onValueChange={handleStatusFilter}>
                                 <SelectTrigger className="h-9 text-sm w-full bg-background">
                                     <SelectValue placeholder="Semua Status" />
                                 </SelectTrigger>
@@ -312,6 +366,70 @@ export default function PurchaseOrderIndex({
                                 </SelectContent>
                             </Select>
                         </div>
+                        {showTenantFilters && (
+                            <div className="w-full lg:col-span-2">
+                                <Select value={vendorUuid} onValueChange={handleVendorFilter}>
+                                    <SelectTrigger className="h-9 text-sm w-full bg-background">
+                                        <SelectValue placeholder="Semua Vendor" />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        position="popper"
+                                        side="bottom"
+                                        align="start"
+                                        avoidCollisions={false}
+                                        className="max-h-60"
+                                    >
+                                        {vendorFilterOptions.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
+                        <div className={cn('w-full', showTenantFilters ? 'lg:col-span-2' : 'lg:col-span-3')}>
+                            <Select value={periode} onValueChange={handlePeriodeFilter}>
+                                <SelectTrigger className="h-9 text-sm w-full bg-background">
+                                    <SelectValue placeholder="Semua Periode" />
+                                </SelectTrigger>
+                                <SelectContent
+                                    position="popper"
+                                    side="bottom"
+                                    align="start"
+                                    avoidCollisions={false}
+                                    className="max-h-60"
+                                >
+                                    {PERIODE_OPTIONS.map((opt) => (
+                                        <SelectItem key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        {showTenantFilters && (
+                            <div className="w-full lg:col-span-2">
+                                <Select value={anggaran} onValueChange={handleAnggaranFilter}>
+                                    <SelectTrigger className="h-9 text-sm w-full bg-background">
+                                        <SelectValue placeholder="Semua Anggaran" />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        position="popper"
+                                        side="bottom"
+                                        align="start"
+                                        avoidCollisions={false}
+                                        className="max-h-60"
+                                    >
+                                        {ANGGARAN_OPTIONS.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
                     </div>
 
                     {hasFilter && (
@@ -319,7 +437,7 @@ export default function PurchaseOrderIndex({
                             variant="ghost"
                             size="sm"
                             onClick={handleResetFilter}
-                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start xl:self-auto"
                         >
                             <FilterX className="size-4" />
                             Reset Filter
@@ -328,7 +446,11 @@ export default function PurchaseOrderIndex({
                 </div>
 
                 <div className="space-y-4">
-                    <DataTable table={table} emptyMessage="Belum ada purchase order yang sesuai." />
+                    <DataTable
+                        table={table}
+                        emptyMessage="Belum ada purchase order yang sesuai."
+                        onRowClick={(po) => router.visit(`/purchase-order/${po.uuid}`)}
+                    />
                     <DataTablePagination
                         meta={meta}
                         onPageChange={handlePageChange}
@@ -346,7 +468,13 @@ export default function PurchaseOrderIndex({
                 po={hapusPo}
                 open={Boolean(hapusPo)}
                 onOpenChange={(open) => !open && setHapusPo(null)}
-                onDeleted={() => router.reload({ only: ['purchase_orders'] })}
+                onDeleted={() => router.reload({ only: ['purchase_orders', 'statistics'] })}
+            />
+            <CancelPurchaseOrderDialog
+                purchaseOrder={batalkanPo}
+                open={Boolean(batalkanPo)}
+                onOpenChange={(open) => !open && setBatalkanPo(null)}
+                onCancelled={() => router.reload({ only: ['purchase_orders', 'statistics'] })}
             />
         </DashboardLayout>
     );

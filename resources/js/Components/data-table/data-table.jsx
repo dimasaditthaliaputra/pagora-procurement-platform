@@ -1,4 +1,5 @@
 import { flexRender } from '@tanstack/react-table';
+import { cn } from '@/lib/utils';
 import {
     Table,
     TableBody,
@@ -9,7 +10,7 @@ import {
 } from '@/Components/ui/table';
 import { Skeleton } from '@/Components/ui/skeleton';
 
-export function DataTable({ table, loading = false, emptyMessage = 'Belum ada data komoditas.' }) {
+export function DataTable({ table, loading = false, emptyMessage = 'Belum ada data komoditas.', onRowClick = null }) {
     const columns = table.getAllColumns();
 
     return (
@@ -51,6 +52,11 @@ export function DataTable({ table, loading = false, emptyMessage = 'Belum ada da
                             <TableRow
                                 key={row.id}
                                 data-state={row.getIsSelected() && 'selected'}
+                                onClick={onRowClick ? (e) => {
+                                    if (e.target.closest('button, a, [role="menuitem"], [role="menu"]')) return;
+                                    onRowClick(row.original, e);
+                                } : undefined}
+                                className={cn(onRowClick && 'cursor-pointer hover:bg-muted/60 transition-colors')}
                             >
                                 {row.getVisibleCells().map((cell) => (
                                     <TableCell

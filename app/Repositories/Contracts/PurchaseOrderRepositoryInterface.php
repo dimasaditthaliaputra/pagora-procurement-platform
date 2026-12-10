@@ -61,6 +61,13 @@ interface PurchaseOrderRepositoryInterface
     public function syncItems(PurchaseOrder $purchaseOrder, array $items): void;
 
     /**
+     * Get partner vendor options for purchase order list filtering.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function getFilterVendorOptionsForTenant(int $tenantId): array;
+
+    /**
      * Get summary statistics for purchase orders belonging to a tenant.
      *
      * @return array<string, mixed>

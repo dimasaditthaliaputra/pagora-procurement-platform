@@ -140,22 +140,20 @@ export function PurchaseOrderForm({ initialData = null, vendorOptions = [], komo
     const isPastDraftDate = isEdit && Boolean(data.tanggal_po) && data.tanggal_po < todayIso;
 
     const updateItem = (index, field, value) => {
-        let autoFilledPrice = false;
+        let resetPrice = false;
         setData('items', data.items.map((row, i) => {
             if (i !== index) return row;
             const updated = { ...row, [field]: value };
-            // If selecting commodity and harga_satuan_po is still empty, populate with rounded integer reference price
-            if (field === 'komoditas_uuid' && !row.harga_satuan_po) {
+            // Reset and overwrite unit price whenever the row's commodity changes so stale values never linger.
+            if (field === 'komoditas_uuid') {
                 const k = normalizedKomoditasOptions.find((o) => o.value === value);
-                if (k?.harga_pagu) {
-                    updated.harga_satuan_po = String(roundRupiah(k.harga_pagu));
-                    autoFilledPrice = true;
-                }
+                updated.harga_satuan_po = k?.harga_pagu ? String(roundRupiah(k.harga_pagu)) : '';
+                resetPrice = true;
             }
             return updated;
         }));
         clearErrors(`items.${index}.${field}`, 'items');
-        if (autoFilledPrice) {
+        if (resetPrice) {
             clearErrors(`items.${index}.harga_satuan_po`);
         }
     };

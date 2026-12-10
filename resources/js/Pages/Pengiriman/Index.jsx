@@ -346,6 +346,7 @@ export default function PengirimanIndex({
                     <DataTable
                         table={table}
                         emptyMessage="Belum ada laporan pengiriman logistik yang tercatat."
+                        onRowClick={(shipment) => router.visit(`/pengiriman/${shipment.uuid}`)}
                     />
                     <DataTablePagination
                         meta={meta}

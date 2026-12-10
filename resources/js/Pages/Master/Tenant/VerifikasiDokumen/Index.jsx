@@ -296,20 +296,20 @@ export default function VerifikasiTenantIndex({
                 </div>
 
                 {/* Data Table */}
-                <div className="rounded-lg border bg-card shadow-2xs">
+                <div className="space-y-4">
                     <DataTable
                         table={table}
                         columns={columns}
                         loading={loading}
+                        emptyMessage="Belum ada pendaftaran tenant."
+                        onRowClick={handleOpenDetail}
                     />
-                    <div className="border-t p-4">
-                        <DataTablePagination
-                            table={table}
-                            meta={meta}
-                            onPageChange={(page) => applyFilters({ page })}
-                            onPerPageChange={(per_page) => applyFilters({ per_page, page: 1 })}
-                        />
-                    </div>
+                    <DataTablePagination
+                        table={table}
+                        meta={meta}
+                        onPageChange={(page) => applyFilters({ page })}
+                        onPerPageChange={(per_page) => applyFilters({ per_page, page: 1 })}
+                    />
                 </div>
             </div>
 

@@ -66,6 +66,7 @@ export function getSengketaColumns({ onSortChange }) {
                         <Link
                             href={`/log-sengketa/${dispute.uuid}`}
                             className="font-mono text-sm font-semibold text-foreground hover:underline"
+                            onClick={(e) => e.stopPropagation()}
                         >
                             {dispute.po_number}
                         </Link>
@@ -142,32 +143,50 @@ export function getSengketaColumns({ onSortChange }) {
             header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => {
                 const dispute = row.original;
+                const canView = Boolean(dispute.can?.view ?? true);
+                const canExport = Boolean(dispute.can?.export);
+
+                if (!canView && !canExport) {
+                    return null;
+                }
 
                 return (
-                    <div className="flex justify-end">
+                    <div
+                        className="flex justify-end"
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon-sm" className="cursor-pointer">
-                                    <MoreHorizontal className="size-4" />
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 p-0 cursor-pointer"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
                                     <span className="sr-only">Buka menu aksi</span>
+                                    <MoreHorizontal className="size-4" />
                                 </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuContent
+                                align="end"
+                                className="w-56"
+                                onClick={(e) => e.stopPropagation()}
+                            >
                                 <DropdownMenuLabel>Aksi Sengketa</DropdownMenuLabel>
-                                {dispute.can?.view && (
+                                {canView && (
                                     <DropdownMenuItem asChild className="cursor-pointer">
-                                        <Link href={`/log-sengketa/${dispute.uuid}`}>
-                                            <Eye className="size-4" />
-                                            Tinjau Detail Sengketa
+                                        <Link href={`/log-sengketa/${dispute.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                            <Eye className="mr-2 size-4 shrink-0" />
+                                            Lihat Detail
                                         </Link>
                                     </DropdownMenuItem>
                                 )}
-                                {dispute.can?.export && (
+                                {canExport && (
                                     <>
-                                        <DropdownMenuSeparator />
+                                        {canView && <DropdownMenuSeparator />}
                                         <DropdownMenuItem asChild className="cursor-pointer">
-                                            <a href={dispute.export_url}>
-                                                <Download className="size-4" />
+                                            <a href={dispute.export_url} className="cursor-pointer whitespace-nowrap">
+                                                <Download className="mr-2 size-4 shrink-0" />
                                                 Unduh Dokumen (PDF)
                                             </a>
                                         </DropdownMenuItem>

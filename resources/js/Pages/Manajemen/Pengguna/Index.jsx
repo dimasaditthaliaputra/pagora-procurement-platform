@@ -422,6 +422,7 @@ export default function PenggunaIndex({
                         table={table}
                         loading={loading}
                         emptyMessage="Belum ada data pengguna yang sesuai."
+                        onRowClick={handleOpenDetail}
                     />
 
                     <DataTablePagination

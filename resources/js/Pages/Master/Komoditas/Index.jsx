@@ -276,6 +276,15 @@ export default function KomoditasIndex({
                         table={table}
                         loading={loading}
                         emptyMessage="Tidak ada data komoditas yang ditemukan."
+                        onRowClick={
+                            can?.create
+                                ? (item) => {
+                                      if (item.can?.update) {
+                                          router.visit(`/master/komoditas/${item.uuid}/edit`);
+                                      }
+                                  }
+                                : null
+                        }
                     />
 
                     <DataTablePagination

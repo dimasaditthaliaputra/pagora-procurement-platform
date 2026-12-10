@@ -65,6 +65,7 @@ export function getDamageColumns({ onSortChange, isVendor = false }) {
                         <Link
                             href={`/inspeksi-qc/laporan-kerusakan/${report.uuid}`}
                             className="font-semibold text-sm text-foreground hover:text-primary hover:underline"
+                            onClick={(e) => e.stopPropagation()}
                         >
                             {report.commodity_name}
                         </Link>
@@ -176,50 +177,66 @@ export function getDamageColumns({ onSortChange, isVendor = false }) {
             cell: ({ row }) => {
                 const r = row.original;
                 const po = r.purchase_order;
+                const canAddEvidence = Boolean(r.can?.report_additional_evidence);
+                const canViewReceipt = Boolean(r.can?.view_receipt && r.goods_receipt_uuid);
+                const canViewPo = Boolean(r.can?.view_purchase_order && po?.uuid);
+                const canView = Boolean(r.can?.view ?? true);
+
+                if (!canView && !canAddEvidence && !canViewReceipt && !canViewPo) {
+                    return null;
+                }
 
                 return (
-                    <div className="flex justify-end">
+                    <div
+                        className="flex justify-end"
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="size-8 cursor-pointer"
-                                    aria-label={`Aksi laporan kerusakan ${r.commodity_name}`}
+                                    className="size-8 p-0 cursor-pointer"
+                                    onClick={(e) => e.stopPropagation()}
                                 >
+                                    <span className="sr-only">Aksi laporan kerusakan {r.commodity_name}</span>
                                     <MoreHorizontal className="size-4" />
                                 </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuContent
+                                align="end"
+                                className="w-60"
+                                onClick={(e) => e.stopPropagation()}
+                            >
                                 <DropdownMenuLabel>Aksi Laporan Kerusakan</DropdownMenuLabel>
-                                {r.can?.view && (
+                                {canView && (
                                     <DropdownMenuItem asChild className="cursor-pointer">
-                                        <Link href={`/inspeksi-qc/laporan-kerusakan/${r.uuid}`}>
-                                            <Eye className="mr-2 size-4" />
-                                            Lihat Detail Laporan Kerusakan
+                                        <Link href={`/inspeksi-qc/laporan-kerusakan/${r.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                            <Eye className="mr-2 size-4 shrink-0" />
+                                            Lihat Detail
                                         </Link>
                                     </DropdownMenuItem>
                                 )}
-                                {r.can?.report_additional_evidence && (
+                                {canAddEvidence && (
                                     <DropdownMenuItem asChild className="cursor-pointer">
-                                        <Link href={`/inspeksi-qc/laporan-kerusakan/${r.uuid}#tambah-bukti`}>
-                                            <ShieldAlert className="mr-2 size-4 text-destructive" />
+                                        <Link href={`/inspeksi-qc/laporan-kerusakan/${r.uuid}#tambah-bukti`} className="cursor-pointer whitespace-nowrap">
+                                            <ShieldAlert className="mr-2 size-4 shrink-0 text-destructive" />
                                             Tambah Bukti Kerusakan
                                         </Link>
                                     </DropdownMenuItem>
                                 )}
-                                {r.can?.view_receipt && r.goods_receipt_uuid && (
+                                {canViewReceipt && (
                                     <DropdownMenuItem asChild className="cursor-pointer">
-                                        <Link href={`/inspeksi-qc/${r.goods_receipt_uuid}`}>
-                                            <ClipboardCheck className="mr-2 size-4" />
+                                        <Link href={`/inspeksi-qc/${r.goods_receipt_uuid}`} className="cursor-pointer whitespace-nowrap">
+                                            <ClipboardCheck className="mr-2 size-4 shrink-0" />
                                             Buka Dokumen Inspeksi QC
                                         </Link>
                                     </DropdownMenuItem>
                                 )}
-                                {r.can?.view_purchase_order && po?.uuid && (
+                                {canViewPo && (
                                     <DropdownMenuItem asChild className="cursor-pointer">
-                                        <Link href={`/purchase-order/${po.uuid}`}>
-                                            <FileText className="mr-2 size-4" />
+                                        <Link href={`/purchase-order/${po.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                            <FileText className="mr-2 size-4 shrink-0" />
                                             Lihat Purchase Order
                                         </Link>
                                     </DropdownMenuItem>

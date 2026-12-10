@@ -40,6 +40,7 @@ export function getColumns({ onSortChange, isVendor = false }) {
                         <Link
                             href={`/pengiriman/${shipment.uuid}`}
                             className="font-mono text-xs font-semibold text-primary hover:underline"
+                            onClick={(e) => e.stopPropagation()}
                         >
                             {po?.po_number ?? '-'}
                         </Link>
@@ -129,40 +130,57 @@ export function getColumns({ onSortChange, isVendor = false }) {
             header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => {
                 const shipment = row.original;
+                const canInspect = Boolean(shipment.can?.inspect && shipment.purchase_order?.uuid);
+                const canViewPo = Boolean(shipment.can?.view_purchase_order && shipment.purchase_order?.uuid);
+
                 return (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="size-8 p-0 cursor-pointer">
-                                <span className="sr-only">Buka menu</span>
-                                <MoreHorizontal className="size-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Aksi Pengiriman</DropdownMenuLabel>
-                            <DropdownMenuItem asChild>
-                                <Link href={`/pengiriman/${shipment.uuid}`}>
-                                    <Eye className="mr-2 size-4" />
-                                    Lihat Detail Pengiriman
-                                </Link>
-                            </DropdownMenuItem>
-                            {shipment.can?.inspect && shipment.purchase_order?.uuid && (
+                    <div
+                        className="flex items-center justify-end"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 p-0 cursor-pointer"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <span className="sr-only">Buka menu</span>
+                                    <MoreHorizontal className="size-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="end"
+                                className="w-56"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <DropdownMenuLabel>Aksi Pengiriman</DropdownMenuLabel>
                                 <DropdownMenuItem asChild>
-                                    <Link href={`/inspeksi-qc/create?po=${shipment.purchase_order.uuid}`}>
-                                        <ClipboardCheck className="mr-2 size-4" />
-                                        Lakukan Inspeksi Barang
+                                    <Link href={`/pengiriman/${shipment.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                        <Eye className="mr-2 size-4 shrink-0" />
+                                        Lihat Detail
                                     </Link>
                                 </DropdownMenuItem>
-                            )}
-                            {shipment.can?.view_purchase_order && shipment.purchase_order?.uuid && (
-                                <DropdownMenuItem asChild>
-                                    <Link href={`/purchase-order/${shipment.purchase_order.uuid}`}>
-                                        <Eye className="mr-2 size-4" />
-                                        Lihat Dokumen PO
-                                    </Link>
-                                </DropdownMenuItem>
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                                {canInspect && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/inspeksi-qc/create?po=${shipment.purchase_order.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                            <ClipboardCheck className="mr-2 size-4 shrink-0" />
+                                            Lakukan Inspeksi Barang
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {canViewPo && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/purchase-order/${shipment.purchase_order.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                            <Eye className="mr-2 size-4 shrink-0" />
+                                            Lihat Dokumen PO
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
                 );
             },
         },

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Ban, ChevronRight, Edit, Eye, MessagesSquare, MoreHorizontal, Send, Trash2, Truck } from 'lucide-react';
+import { Ban, Edit, Eye, MessagesSquare, MoreHorizontal, Send, Trash2, Truck } from 'lucide-react';
 import { DataTableColumnHeader } from '@/Components/data-table/data-table-column-header';
 import { Button } from '@/Components/ui/button';
 import {
@@ -92,15 +92,6 @@ function ActionCell({ po, onKonfirmasi, onHapus, onBatalkan }) {
     const canNegosiasi = po.status === 'negosiasi' || hasNegotiation(po);
     const canKirim = Boolean(po.can?.kirim);
     const canBatalkan = Boolean(po.can?.batalkan) && !draft;
-    const hasSecondaryActions = draft || canNegosiasi || canKirim || canBatalkan;
-
-    if (!hasSecondaryActions) {
-        return (
-            <div className="flex justify-end pr-1" aria-hidden="true">
-                <ChevronRight className="size-4 text-muted-foreground/70" />
-            </div>
-        );
-    }
 
     return (
         <div
@@ -126,14 +117,14 @@ function ActionCell({ po, onKonfirmasi, onHapus, onBatalkan }) {
                 >
                     <DropdownMenuLabel>Aksi Purchase Order</DropdownMenuLabel>
                     <DropdownMenuItem asChild>
-                        <Link href={`/purchase-order/${po.uuid}`} className="whitespace-nowrap">
+                        <Link href={`/purchase-order/${po.uuid}`} className="cursor-pointer whitespace-nowrap">
                             <Eye className="mr-2 size-4 shrink-0" />
                             Lihat Detail
                         </Link>
                     </DropdownMenuItem>
                     {canNegosiasi && (
                         <DropdownMenuItem asChild>
-                            <Link href={`/purchase-order/${po.uuid}/negosiasi`} className="whitespace-nowrap">
+                            <Link href={`/purchase-order/${po.uuid}/negosiasi`} className="cursor-pointer whitespace-nowrap">
                                 <MessagesSquare className="mr-2 size-4 shrink-0" />
                                 {po.status === 'negosiasi' ? 'Buka Negosiasi' : 'Riwayat Negosiasi'}
                             </Link>
@@ -141,7 +132,7 @@ function ActionCell({ po, onKonfirmasi, onHapus, onBatalkan }) {
                     )}
                     {canKirim && (
                         <DropdownMenuItem asChild>
-                            <Link href={`/pengiriman/create?po=${po.uuid}`} className="whitespace-nowrap">
+                            <Link href={`/pengiriman/create?po=${po.uuid}`} className="cursor-pointer whitespace-nowrap">
                                 <Truck className="mr-2 size-4 shrink-0" />
                                 Laporkan Pengiriman
                             </Link>
@@ -150,7 +141,7 @@ function ActionCell({ po, onKonfirmasi, onHapus, onBatalkan }) {
                     {draft && (
                         <>
                             <DropdownMenuItem asChild>
-                                <Link href={`/purchase-order/${po.uuid}/edit`} className="whitespace-nowrap">
+                                <Link href={`/purchase-order/${po.uuid}/edit`} className="cursor-pointer whitespace-nowrap">
                                     <Edit className="mr-2 size-4 shrink-0" />
                                     Ubah Draf
                                 </Link>

@@ -364,6 +364,7 @@ export default function InspeksiQcIndex({
                     <DataTable
                         table={table}
                         emptyMessage="Belum ada riwayat hasil inspeksi penerimaan barang."
+                        onRowClick={(receipt) => router.visit(`/inspeksi-qc/${receipt.uuid}`)}
                     />
                     <DataTablePagination
                         meta={meta}

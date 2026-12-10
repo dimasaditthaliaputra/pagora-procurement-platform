@@ -448,6 +448,10 @@ export default function VendorIndex({
                                 ? 'Vendor tidak ditemukan dengan filter saat ini.'
                                 : 'Belum ada vendor aktif terverifikasi yang tersedia.'
                         }
+                        onRowClick={(vendor) => {
+                            setSelectedVendor(vendor);
+                            setDetailDialogOpen(true);
+                        }}
                     />
                     <DataTablePagination
                         meta={meta}

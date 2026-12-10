@@ -378,6 +378,7 @@ export default function InspeksiQcDamageReports({
                     <DataTable
                         table={table}
                         emptyMessage="Belum ada laporan kerusakan atau penolakan barang pada pemeriksaan QC Gudang."
+                        onRowClick={(report) => router.visit(`/inspeksi-qc/laporan-kerusakan/${report.uuid}`)}
                     />
                     <DataTablePagination
                         meta={meta}

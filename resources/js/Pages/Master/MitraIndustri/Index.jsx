@@ -186,6 +186,14 @@ export default function MitraIndustriIndex({
                     setSelectedTenant(tenant);
                     setTenantDetailOpen(true);
                 },
+                onApprove: (tenant) => {
+                    setSelectedTenant(tenant);
+                    setTenantApproveOpen(true);
+                },
+                onReject: (tenant) => {
+                    setSelectedTenant(tenant);
+                    setTenantRejectOpen(true);
+                },
             }),
         []
     );
@@ -207,6 +215,14 @@ export default function MitraIndustriIndex({
                 onViewDetail: (vendor) => {
                     setSelectedVendorForDoc(vendor);
                     setVendorDocDetailOpen(true);
+                },
+                onBlock: (vendor) => {
+                    setSelectedVendorAction(vendor);
+                    setVendorBlokirOpen(true);
+                },
+                onUnblock: (vendor) => {
+                    setSelectedVendorAction(vendor);
+                    setVendorBukaBlokirOpen(true);
                 },
             }),
         []
@@ -493,6 +509,10 @@ export default function MitraIndustriIndex({
                                 table={tenantTable}
                                 loading={loading}
                                 emptyMessage={hasFilter ? 'Tenant tidak ditemukan dengan filter saat ini.' : 'Belum ada pendaftaran tenant.'}
+                                onRowClick={(tenant) => {
+                                    setSelectedTenant(tenant);
+                                    setTenantDetailOpen(true);
+                                }}
                             />
                             <DataTablePagination
                                 meta={tenantMeta}
@@ -717,6 +737,10 @@ export default function MitraIndustriIndex({
                                 table={vendorDocTable}
                                 loading={loading}
                                 emptyMessage={hasFilter ? 'Vendor tidak ditemukan dengan filter saat ini.' : 'Belum ada data vendor terdaftar.'}
+                                onRowClick={(vendor) => {
+                                    setSelectedVendorForDoc(vendor);
+                                    setVendorDocDetailOpen(true);
+                                }}
                             />
                             <DataTablePagination
                                 meta={vendorDocMeta}

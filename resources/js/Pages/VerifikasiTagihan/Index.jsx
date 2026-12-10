@@ -304,7 +304,7 @@ export default function VerifikasiTagihanIndex({
                 </div>
 
                 {/* Table */}
-                <div className="rounded-xl border bg-card shadow-xs overflow-hidden">
+                <div className="space-y-4">
                     <DataTable
                         table={table}
                         loading={loading}
@@ -313,14 +313,13 @@ export default function VerifikasiTagihanIndex({
                                 ? 'Tidak ada tagihan yang sesuai dengan kriteria filter.'
                                 : 'Belum ada tagihan invoice yang masuk dari vendor rekanan.'
                         }
+                        onRowClick={(invoice) => router.visit(`/verifikasi-tagihan/${invoice.uuid}`)}
                     />
-                    <div className="border-t px-4 py-3">
-                        <DataTablePagination
-                            meta={meta}
-                            onPageChange={handlePageChange}
-                            onPerPageChange={handlePerPageChange}
-                        />
-                    </div>
+                    <DataTablePagination
+                        meta={meta}
+                        onPageChange={handlePageChange}
+                        onPerPageChange={handlePerPageChange}
+                    />
                 </div>
             </div>
         </DashboardLayout>

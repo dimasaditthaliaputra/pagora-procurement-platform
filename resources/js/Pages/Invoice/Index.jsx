@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
+import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import {
     FileText,
     Plus,
@@ -7,9 +8,6 @@ import {
     FilterX,
     Receipt,
     Clock,
-    CircleCheck,
-    CircleX,
-    Eye,
 } from 'lucide-react';
 
 import DashboardLayout from '@/Layouts/DashboardLayout';
@@ -22,7 +20,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/Components/ui/select';
+import { DataTable } from '@/Components/data-table/data-table';
 import { DataTablePagination } from '@/Components/data-table/data-table-pagination';
+import { getColumns } from '@/Pages/Invoice/columns';
 
 const formatRupiah = (value) =>
     new Intl.NumberFormat('id-ID', {
@@ -30,18 +30,6 @@ const formatRupiah = (value) =>
         currency: 'IDR',
         maximumFractionDigits: 0,
     }).format(Number(value ?? 0));
-
-const matchingLabels = {
-    pending: 'Menunggu Verifikasi',
-    matched: 'Sesuai',
-    mismatched: 'Tidak Sesuai',
-};
-
-const matchingStyles = {
-    pending: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-    matched: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-    mismatched: 'bg-destructive/10 text-destructive',
-};
 
 export default function InvoiceIndex({
     invoices,
@@ -129,6 +117,17 @@ export default function InvoiceIndex({
     ).length;
 
     const hasFilter = Boolean(search.trim()) || status !== 'all';
+
+    const columns = useMemo(() => getColumns(), []);
+
+    const table = useReactTable({
+        data,
+        columns,
+        getRowId: (row) => row.uuid,
+        getCoreRowModel: getCoreRowModel(),
+        manualPagination: true,
+        pageCount: meta.last_page,
+    });
 
     const breadcrumbs = [
         { label: 'Invoice Vendor', href: '/invoice' },
@@ -246,86 +245,31 @@ export default function InvoiceIndex({
                     )}
                 </div>
 
-                <div className="overflow-hidden rounded-xl border bg-card">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead className="border-b bg-muted/40">
-                                <tr>
-                                    <th className="px-4 py-3 text-left font-semibold">Nomor Invoice</th>
-                                    <th className="px-4 py-3 text-left font-semibold">Nomor PO</th>
-                                    <th className="px-4 py-3 text-left font-semibold">Tanggal</th>
-                                    <th className="px-4 py-3 text-right font-semibold">Total Tagihan</th>
-                                    <th className="px-4 py-3 text-center font-semibold">Status Matching</th>
-                                    <th className="px-4 py-3 text-center font-semibold">Aksi</th>
-                                </tr>
-                            </thead>
+                <div className="space-y-4">
+                    <DataTable
+                        table={table}
+                        emptyMessage="Invoice yang sudah diterbitkan akan tampil di sini."
+                        onRowClick={(invoice) => router.visit(`/invoice/${invoice.uuid}`)}
+                    />
 
-                            <tbody className="divide-y">
-                                {data.length > 0 ? (
-                                    data.map((invoice) => (
-                                        <tr key={invoice.uuid} className="transition-colors hover:bg-muted/30">
-                                            <td className="whitespace-nowrap px-4 py-3 font-medium">
-                                                {invoice.nomor_invoice_vendor}
-                                            </td>
-                                            <td className="whitespace-nowrap px-4 py-3">
-                                                {invoice.purchase_order?.nomor_po ?? '-'}
-                                            </td>
-                                            <td className="whitespace-nowrap px-4 py-3">
-                                                {invoice.tanggal_invoice ?? '-'}
-                                            </td>
-                                            <td className="whitespace-nowrap px-4 py-3 text-right font-medium">
-                                                {formatRupiah(invoice.jumlah_tagihan)}
-                                            </td>
-                                            <td className="px-4 py-3 text-center">
-                                                <span className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${matchingStyles[invoice.status_matching] ?? 'bg-muted text-muted-foreground'}`}>
-                                                    {matchingLabels[invoice.status_matching] ?? invoice.status_matching ?? '-'}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3 text-center">
-                                                <Button asChild variant="outline" size="sm" className="gap-1">
-                                                    <Link href={`/invoice/${invoice.uuid}`}>
-                                                        <Eye className="size-4" />
-                                                        Detail
-                                                    </Link>
-                                                </Button>
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan={6} className="px-4 py-12 text-center">
-                                            <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                                                <FileText className="size-9 opacity-40" />
-                                                <p className="font-medium">Belum ada invoice</p>
-                                                <p className="text-xs">
-                                                    Invoice yang sudah diterbitkan akan tampil di sini.
-                                                </p>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
+                    <DataTablePagination
+                        meta={meta}
+                        onPageChange={(page) => handleFilterChange({ page })}
+                        onPerPageChange={(perPage) => {
+                            router.get('/invoice', {
+                                search,
+                                status_matching: status === 'all' ? undefined : status,
+                                per_page: perPage,
+                                page: 1,
+                            }, {
+                                preserveState: true,
+                                preserveScroll: true,
+                                replace: true,
+                                only: ['invoices', 'filters'],
+                            });
+                        }}
+                    />
                 </div>
-
-                <DataTablePagination
-                    meta={meta}
-                    onPageChange={(page) => handleFilterChange({ page })}
-                    onPerPageChange={(perPage) => {
-                        router.get('/invoice', {
-                            search,
-                            status_matching: status === 'all' ? undefined : status,
-                            per_page: perPage,
-                            page: 1,
-                        }, {
-                            preserveState: true,
-                            preserveScroll: true,
-                            replace: true,
-                            only: ['invoices', 'filters'],
-                        });
-                    }}
-                />
             </div>
         </DashboardLayout>
     );

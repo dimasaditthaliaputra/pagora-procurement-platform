@@ -394,6 +394,10 @@ export default function CalonMitraIndex({
                                 ? 'Tidak ada perusahaan yang sesuai dengan filter.'
                                 : 'Belum ada perusahaan pembeli aktif terverifikasi.'
                         }
+                        onRowClick={(buyer) => {
+                            setSelectedBuyer(buyer);
+                            setDetailDialogOpen(true);
+                        }}
                     />
                     <DataTablePagination
                         meta={meta}

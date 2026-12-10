@@ -361,7 +361,12 @@ export default function LogSengketaIndex({
                 </div>
 
                 <div className="space-y-4">
-                    <DataTable table={table} loading={loading} emptyMessage={emptyMessage} />
+                    <DataTable
+                        table={table}
+                        loading={loading}
+                        emptyMessage={emptyMessage}
+                        onRowClick={(dispute) => router.visit(`/log-sengketa/${dispute.uuid}`)}
+                    />
                     <DataTablePagination
                         meta={meta}
                         onPageChange={(page) => applyFilters({ page })}

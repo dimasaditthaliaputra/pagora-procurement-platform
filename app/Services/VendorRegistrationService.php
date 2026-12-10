@@ -11,6 +11,7 @@ use App\Helpers\NpwpHelper;
 use App\Models\CommodityCategory;
 use App\Models\Role;
 use App\Models\UndanganVendor;
+use App\Models\User;
 use App\Models\Vendor;
 use App\Notifications\GoogleRegistrationPasswordNotification;
 use App\Repositories\Contracts\DokumenLegalitasVendorRepositoryInterface;
@@ -229,7 +230,7 @@ class VendorRegistrationService
         $storedDocuments = $this->storeLegalDocuments((array) ($data['legal_documents'] ?? []), $data);
         $storedPaths = array_column($storedDocuments, 'file_path');
 
-        return $this->fileStorage->rollbackOnFailure(self::DOCUMENT_DISK, $storedPaths, function () use (
+        $vendor = $this->fileStorage->rollbackOnFailure(self::DOCUMENT_DISK, $storedPaths, function () use (
             $data,
             $categories,
             $accountName,
@@ -330,6 +331,27 @@ class VendorRegistrationService
                 return $vendor;
             });
         });
+
+        try {
+            $superadminRoleId = Role::where('name', RoleName::Superadmin->value)->value('id');
+            if ($superadminRoleId !== null) {
+                $superadmins = User::where('role_id', $superadminRoleId)
+                    ->where('is_active', true)
+                    ->get();
+
+                app(NotificationService::class)->sendToMany(
+                    $superadmins,
+                    'verification',
+                    "Pendaftaran Vendor Baru: {$vendor->company_name}",
+                    "Vendor baru {$vendor->company_name} baru saja mendaftar dan dokumen legalitasnya siap diverifikasi oleh Anda.",
+                    '/manajemen/mitra-industri?tab=vendor'
+                );
+            }
+        } catch (Throwable) {
+            // Jangan gagalkan registrasi jika pembuatan notifikasi gagal
+        }
+
+        return $vendor;
     }
 
     /**

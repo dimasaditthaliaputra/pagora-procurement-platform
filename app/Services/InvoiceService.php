@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Enums\CreditNoteStatus;
 use App\Enums\PemicuSengketa;
+use App\Enums\RoleName;
 use App\Enums\StatusItemPenerimaan;
 use App\Enums\StatusMatching;
 use App\Enums\StatusPurchaseOrder;
@@ -15,6 +16,7 @@ use App\Models\Invoice;
 use App\Models\LogSengketa;
 use App\Models\PoItem;
 use App\Models\PurchaseOrder;
+use App\Models\Role;
 use App\Models\Sengketa;
 use App\Models\User;
 use App\Repositories\Contracts\InvoiceRepositoryInterface;
@@ -285,6 +287,24 @@ class InvoiceService
 
         // Hapus cache hanya setelah invoice berhasil dibuat.
         $this->invalidateInvoiceDashboards($tenantId, $vendorId);
+
+        if ($this->notificationService !== null) {
+            $purchaseOrder->loadMissing('vendor');
+            $vendorName = $purchaseOrder->vendor?->company_name ?? 'Vendor';
+            $tenantRecipients = $this->getTenantUsersByRoles(
+                $tenantId,
+                [RoleName::Owner->value, RoleName::Purchasing->value]
+            );
+
+            $this->notificationService->sendToMany(
+                $tenantRecipients,
+                'invoice',
+                "Tagihan Baru Masuk: {$invoice->nomor_invoice_vendor}",
+                "{$vendorName} baru saja menerbitkan tagihan {$invoice->nomor_invoice_vendor} untuk PO {$purchaseOrder->nomor_po}. Yuk lakukan verifikasi 3-Way Matching!",
+                route('verifikasi-tagihan.show', $invoice->uuid, false),
+                ['invoice_uuid' => $invoice->uuid, 'po_uuid' => $purchaseOrder->uuid]
+            );
+        }
 
         return $invoice;
     }
@@ -564,22 +584,31 @@ class InvoiceService
                 ]);
 
                 if ($this->notificationService !== null) {
-                    $vendorUsers = User::query()->where('vendor_id', $invoice->vendor_id)->get();
+                    $vendorUsers = User::query()
+                        ->where('vendor_id', $invoice->vendor_id)
+                        ->where('is_active', true)
+                        ->get();
 
                     $this->notificationService->sendToMany(
                         $vendorUsers,
                         'invoice',
                         'Tagihan Disetujui (3-Way Matching)',
-                        "Invoice {$invoice->nomor_invoice_vendor} untuk PO {$po->nomor_po} telah diverifikasi dan Sesuai (3-Way Matching cocok).",
-                        route('invoice.show', $invoice->uuid)
+                        "Kabar baik! Tagihan {$invoice->nomor_invoice_vendor} untuk PO {$po->nomor_po} sudah lolos 3-Way Matching dan siap diproses pembayarannya.",
+                        route('invoice.show', $invoice->uuid, false)
                     );
 
-                    $this->notificationService->send(
-                        $actor,
+                    $buyerRecipients = $this->getTenantUsersByRoles(
+                        (int) $po->perusahaan_buyer_id,
+                        [RoleName::Owner->value, RoleName::Purchasing->value],
+                        (int) $actor->id
+                    );
+
+                    $this->notificationService->sendToMany(
+                        $buyerRecipients,
                         'invoice',
-                        'Verifikasi 3-Way Matching Berhasil',
-                        "Invoice {$invoice->nomor_invoice_vendor} telah berhasil diverifikasi dan Sesuai. PO {$po->nomor_po} kini berstatus Siap Dibayar.",
-                        route('verifikasi-tagihan.show', $invoice->uuid)
+                        'Verifikasi Tagihan Sesuai',
+                        "{$actor->name} memverifikasi tagihan {$invoice->nomor_invoice_vendor} (3-Way Matching cocok). PO {$po->nomor_po} kini siap dibayar!",
+                        route('verifikasi-tagihan.show', $invoice->uuid, false)
                     );
                 }
 
@@ -632,22 +661,31 @@ class InvoiceService
             ]);
 
             if ($this->notificationService !== null) {
-                $vendorUsers = User::query()->where('vendor_id', $invoice->vendor_id)->get();
+                $vendorUsers = User::query()
+                    ->where('vendor_id', $invoice->vendor_id)
+                    ->where('is_active', true)
+                    ->get();
 
                 $this->notificationService->sendToMany(
                     $vendorUsers,
                     'dispute',
-                    'Tagihan Tidak Sesuai (Sengketa Terbuka)',
-                    "Invoice {$invoice->nomor_invoice_vendor} tidak lolos 3-Way Matching. Sengketa pengadaan telah dibuka secara otomatis.",
-                    route('log-sengketa.show', $dispute->uuid)
+                    'Tagihan Perlu Peninjauan (Sengketa)',
+                    "Tagihan {$invoice->nomor_invoice_vendor} belum sesuai hasil 3-Way Matching sehingga masuk ke Log Sengketa. Yuk cek detail selisihnya!",
+                    route('log-sengketa.show', $dispute->uuid, false)
                 );
 
-                $this->notificationService->send(
-                    $actor,
+                $disputeStakeholders = $this->getTenantUsersByRoles(
+                    (int) $po->perusahaan_buyer_id,
+                    [RoleName::Owner->value, RoleName::Manajemen->value, RoleName::Purchasing->value],
+                    (int) $actor->id
+                );
+
+                $this->notificationService->sendToMany(
+                    $disputeStakeholders,
                     'dispute',
                     'Sengketa 3-Way Matching Terbuka',
-                    "Ketidaksesuaian terdeteksi pada Invoice {$invoice->nomor_invoice_vendor}. Sengketa pengadaan telah dibuka secara otomatis.",
-                    route('log-sengketa.show', $dispute->uuid)
+                    "Terdeteksi selisih saat verifikasi tagihan {$invoice->nomor_invoice_vendor} (PO {$po->nomor_po}). Sengketa otomatis dibuka untuk ditindaklanjuti.",
+                    route('log-sengketa.show', $dispute->uuid, false)
                 );
             }
 
@@ -667,6 +705,28 @@ class InvoiceService
         );
 
         return $result;
+    }
+
+    /**
+     * Get active tenant users by role names, optionally excluding an actor.
+     *
+     * @param  list<string>  $roleNames
+     * @return Collection<int, User>
+     */
+    private function getTenantUsersByRoles(int $tenantId, array $roleNames, ?int $excludeUserId = null): Collection
+    {
+        $roleIds = Role::query()->whereIn('name', $roleNames)->pluck('id');
+
+        $query = User::query()
+            ->where('tenant_id', $tenantId)
+            ->where('is_active', true)
+            ->whereIn('role_id', $roleIds);
+
+        if ($excludeUserId !== null) {
+            $query->where('id', '!=', $excludeUserId);
+        }
+
+        return $query->get();
     }
 
     /**

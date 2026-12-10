@@ -69,7 +69,7 @@ class NotificationController extends Controller
     {
         $user = $request->user();
         $notification = $this->notificationService->markAsRead($user, $uuid);
-        $canRedirect = $this->notificationService->canUserAccessUrl($user, $notification->action_url) && $notification->type !== 'system';
+        $canRedirect = $this->notificationService->canUserAccessUrl($user, $notification->action_url);
 
         // When triggered by Inertia (e.g. router.post)
         if ($request->header('X-Inertia')) {

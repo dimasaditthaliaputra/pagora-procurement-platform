@@ -356,15 +356,33 @@ class PurchaseOrderService
 
         $this->invalidatePurchaseOrderDashboards($tenantId, $vendorId);
 
+        $po->loadMissing(['tenant', 'vendor', 'poItems.komoditas']);
+        $tenantName = $po->tenant?->company_name ?? 'Perusahaan Pembeli';
+        $vendorName = $po->vendor?->company_name ?? 'Vendor';
+        $itemsSummary = $this->formatItemsSummary($po);
+        $poPayload = ['po_uuid' => $po->uuid, 'nomor_po' => $po->nomor_po];
+
         $vendorUsers = $this->getVendorPoNotificationRecipients($vendorId);
 
         $this->notificationService->sendToMany(
             $vendorUsers,
             'purchase_order',
             'Pengajuan PO Baru: '.$po->nomor_po,
-            "Tenant mengajukan Purchase Order {$po->nomor_po} untuk dinegosiasikan.",
+            "Halo! {$tenantName} baru saja membuat pengajuan PO {$po->nomor_po} ({$itemsSummary}). Yuk tinjau detailnya dan mulai negosiasi ya!",
             "/purchase-order/{$po->uuid}/negosiasi",
-            ['po_uuid' => $po->uuid, 'nomor_po' => $po->nomor_po]
+            $poPayload
+        );
+
+        $tenantRecipients = $this->getTenantPoNotificationRecipients($tenantId)
+            ->reject(fn (User $recipient): bool => (int) $recipient->id === (int) $actor->id);
+
+        $this->notificationService->sendToMany(
+            $tenantRecipients,
+            'purchase_order',
+            "Pengajuan PO {$po->nomor_po} Dikirim",
+            "{$actor->name} baru saja mengajukan PO {$po->nomor_po} ({$itemsSummary}) ke {$vendorName} dan kini masuk tahap negosiasi.",
+            "/purchase-order/{$po->uuid}/negosiasi",
+            $poPayload
         );
 
         return $this->findByUuidForUser($actor, $uuid);
@@ -409,15 +427,32 @@ class PurchaseOrderService
 
         $this->invalidatePurchaseOrderDashboards($tenantId, $vendorId);
 
+        $po->loadMissing(['tenant', 'vendor']);
+        $tenantName = $po->tenant?->company_name ?? 'Perusahaan Pembeli';
+        $vendorName = $po->vendor?->company_name ?? 'Vendor';
+        $cancelPayload = ['po_uuid' => $po->uuid, 'nomor_po' => $po->nomor_po, 'alasan' => $alasan];
+
         $vendorUsers = $this->getVendorPoNotificationRecipients($vendorId);
 
         $this->notificationService->sendToMany(
             $vendorUsers,
             'purchase_order',
             "PO Dibatalkan: {$po->nomor_po}",
-            "Purchase Order {$po->nomor_po} dibatalkan oleh pembeli. Alasan: {$alasan}",
+            "{$tenantName} membatalkan pengajuan PO {$po->nomor_po}. Alasan: {$alasan}.",
             "/purchase-order/{$po->uuid}",
-            ['po_uuid' => $po->uuid, 'nomor_po' => $po->nomor_po, 'alasan' => $alasan]
+            $cancelPayload
+        );
+
+        $tenantRecipients = $this->getTenantPoNotificationRecipients($tenantId)
+            ->reject(fn (User $recipient): bool => (int) $recipient->id === (int) $actor->id);
+
+        $this->notificationService->sendToMany(
+            $tenantRecipients,
+            'purchase_order',
+            "PO Dibatalkan: {$po->nomor_po}",
+            "{$actor->name} membatalkan PO {$po->nomor_po} dengan {$vendorName}. Alasan: {$alasan}.",
+            "/purchase-order/{$po->uuid}",
+            $cancelPayload
         );
 
         return $this->findByUuidForUser($actor, $uuid);
@@ -432,7 +467,10 @@ class PurchaseOrderService
     {
         $allowedRoleIds = Role::whereIn('name', [RoleName::Purchasing->value, RoleName::Owner->value])->pluck('id');
 
-        return User::where('tenant_id', $tenantId)->whereIn('role_id', $allowedRoleIds)->get();
+        return User::where('tenant_id', $tenantId)
+            ->where('is_active', true)
+            ->whereIn('role_id', $allowedRoleIds)
+            ->get();
     }
 
     /**
@@ -444,7 +482,38 @@ class PurchaseOrderService
     {
         $vendorRoleId = Role::where('name', RoleName::Vendor->value)->value('id');
 
-        return User::where('vendor_id', $vendorId)->where('role_id', $vendorRoleId)->get();
+        return User::where('vendor_id', $vendorId)
+            ->where('is_active', true)
+            ->where('role_id', $vendorRoleId)
+            ->get();
+    }
+
+    /**
+     * Summarize commodity names in a PO for readable notification text.
+     */
+    private function formatItemsSummary(PurchaseOrder $po): string
+    {
+        $names = $po->poItems
+            ->map(fn ($item): ?string => $item->komoditas?->name)
+            ->filter(fn (?string $name): bool => is_string($name) && trim($name) !== '')
+            ->unique()
+            ->values();
+
+        if ($names->isEmpty()) {
+            return 'kebutuhan pengadaan komoditas';
+        }
+
+        if ($names->count() === 1) {
+            return (string) $names->first();
+        }
+
+        if ($names->count() === 2) {
+            return "{$names[0]} & {$names[1]}";
+        }
+
+        $remaining = $names->count() - 2;
+
+        return "{$names[0]}, {$names[1]}, dan {$remaining} komoditas lainnya";
     }
 
     /**

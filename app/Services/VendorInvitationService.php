@@ -109,8 +109,12 @@ class VendorInvitationService
 
             $buyerUsers = User::query()
                 ->where('tenant_id', $updated->tenant_id)
+                ->where('is_active', true)
                 ->whereIn('role_id', $buyerRoleIds)
                 ->get();
+
+            $updated->loadMissing('vendor');
+            $vendorName = $updated->vendor?->company_name ?? 'Vendor';
 
             $this->notificationService->sendToMany(
                 $buyerUsers,
@@ -119,9 +123,9 @@ class VendorInvitationService
                     ? 'Undangan Kerja Sama Diterima'
                     : 'Undangan Kerja Sama Ditolak',
                 $action === 'accept'
-                    ? 'Vendor menyetujui undangan kerja sama Anda.'
-                    : 'Vendor menolak undangan kerja sama Anda.',
-                '/kerja-sama',
+                    ? "Kabar baik! {$vendorName} menyetujui undangan kerja sama Anda. Kini Anda bisa langsung membuat PO bersama."
+                    : "{$vendorName} belum dapat menerima undangan kerja sama Anda saat ini.",
+                '/master/vendor',
                 [
                     'partnership_uuid' => $updated->uuid,
                     'status' => $updated->status->value,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories\Eloquent;
 
-use App\Enums\RoleName;
+use App\Helpers\NotificationAccessHelper;
 use App\Models\Notification;
 use App\Models\User;
 use App\Repositories\Contracts\NotificationRepositoryInterface;
@@ -19,9 +19,16 @@ class NotificationRepository implements NotificationRepositoryInterface
      */
     public function getRecentForUser(User $user, int $limit = 10): Collection
     {
-        return $this->applyRoleFilter(Notification::query(), $user)
-            ->latest('created_at')
-            ->limit($limit)
+        $ids = $this->visibleNotificationIds($user, limit: $limit);
+
+        if ($ids === []) {
+            return new Collection;
+        }
+
+        return Notification::query()
+            ->whereIn('id', $ids)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
     }
 
@@ -30,20 +37,26 @@ class NotificationRepository implements NotificationRepositoryInterface
      */
     public function paginateForUser(User $user, ?string $filter = null, int $perPage = 15): LengthAwarePaginator
     {
-        $query = $this->applyRoleFilter(Notification::query(), $user);
+        $ids = $this->visibleNotificationIds($user, filter: $filter);
 
-        if ($filter === 'unread') {
-            $query->unread();
-        } elseif ($filter === 'read') {
-            $query->read();
+        if ($ids === []) {
+            return Notification::query()
+                ->whereRaw('1 = 0')
+                ->paginate($perPage)
+                ->withQueryString();
         }
 
-        return $query->latest('created_at')->paginate($perPage)->withQueryString();
+        return Notification::query()
+            ->whereIn('id', $ids)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
     }
 
     public function countUnreadForUser(User $user): int
     {
-        return $this->applyRoleFilter(Notification::query(), $user)->unread()->count();
+        return count($this->visibleNotificationIds($user, filter: 'unread'));
     }
 
     public function markAsRead(Notification $notification): Notification
@@ -55,74 +68,73 @@ class NotificationRepository implements NotificationRepositoryInterface
 
     public function markAllAsReadForUser(User $user): int
     {
-        return $this->applyRoleFilter(Notification::query(), $user)
-            ->unread()
+        $ids = $this->visibleNotificationIds($user, filter: 'unread');
+
+        if ($ids === []) {
+            return 0;
+        }
+
+        return Notification::query()
+            ->whereIn('id', $ids)
             ->update(['read_at' => now()]);
     }
 
     /**
-     * Scope query to only include notification types relevant to the user's role.
+     * Collect IDs of notifications whose type and action URL are permitted for the user.
+     *
+     * @return list<int>
+     */
+    protected function visibleNotificationIds(User $user, ?string $filter = null, ?int $limit = null): array
+    {
+        $query = $this->applyRoleFilter(Notification::query(), $user);
+
+        if ($filter === 'unread') {
+            $query->unread();
+        } elseif ($filter === 'read') {
+            $query->read();
+        }
+
+        $ids = [];
+        $visibilityCache = [];
+
+        foreach (
+            $query->select(['id', 'type', 'action_url'])
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->lazy(100) as $row
+        ) {
+            $cacheKey = $row->type.'|'.((string) ($row->action_url ?? ''));
+            if (! array_key_exists($cacheKey, $visibilityCache)) {
+                $visibilityCache[$cacheKey] = NotificationAccessHelper::isVisibleToUser(
+                    $user,
+                    (string) $row->type,
+                    $row->action_url
+                );
+            }
+
+            if (! $visibilityCache[$cacheKey]) {
+                continue;
+            }
+
+            $ids[] = (int) $row->id;
+
+            if ($limit !== null && count($ids) >= $limit) {
+                break;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Scope query to only include notification types relevant to the user's role and active permissions.
      *
      * @param  Builder<Notification>  $query
      * @return Builder<Notification>
      */
     protected function applyRoleFilter(Builder $query, User $user): Builder
     {
-        $roleName = $user->roleName();
-
-        if ($roleName === null) {
-            return $query->where('user_id', $user->id);
-        }
-
-        $allowedTypes = match ($roleName) {
-            RoleName::Superadmin => [
-                'verification',
-                'tenant',
-                'vendor',
-                'system',
-            ],
-            RoleName::Owner => [
-                'purchase_order',
-                'negotiation',
-                'partnership',
-                'employee',
-                'verification',
-                'system',
-                'goods_receipt',
-                'invoice',
-                'dispute',
-            ],
-            RoleName::Manajemen => [
-                'partnership',
-                'employee',
-                'commodity',
-                'dispute',
-                'system',
-            ],
-            RoleName::Purchasing => [
-                'purchase_order',
-                'negotiation',
-                'invoice',
-                'dispute',
-                'system',
-            ],
-            RoleName::QcGudang => [
-                'goods_receipt',
-                'inspection',
-                'dispute',
-                'system',
-            ],
-            RoleName::Vendor => [
-                'purchase_order',
-                'negotiation',
-                'partnership',
-                'verification',
-                'invoice',
-                'shipment',
-                'dispute',
-                'system',
-            ],
-        };
+        $allowedTypes = NotificationAccessHelper::allowedTypesForUser($user);
 
         return $query->where('user_id', $user->id)->whereIn('type', $allowedTypes);
     }

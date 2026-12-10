@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\RoleName;
+use App\Helpers\NotificationAccessHelper;
 use App\Models\Notification;
 use App\Models\User;
 use App\Repositories\Contracts\NotificationRepositoryInterface;
@@ -62,7 +62,10 @@ class NotificationService
             throw new NotFoundHttpException('Notifikasi tidak ditemukan.');
         }
 
-        if ($notification->user_id !== $user->id) {
+        if (
+            $notification->user_id !== $user->id
+            || ! NotificationAccessHelper::isVisibleToUser($user, (string) $notification->type, $notification->action_url)
+        ) {
             throw new AuthorizationException('Anda tidak memiliki akses ke notifikasi ini.');
         }
 
@@ -78,77 +81,12 @@ class NotificationService
     }
 
     /**
-     * Determine whether the given user can access the target URL based on their role.
-     * If false, the notification serves as a reminder only (redirect disabled).
+     * Determine whether the given user can access the target URL based on their role and active RBAC permissions.
+     * If false, the notification cannot be navigated to (or is hidden for domain notifications).
      */
     public function canUserAccessUrl(User $user, ?string $url): bool
     {
-        if (blank($url) || $url === '#' || $url === '') {
-            return false;
-        }
-
-        $path = parse_url($url, PHP_URL_PATH) ?? $url;
-
-        if ($path === '/dashboard') {
-            return true;
-        }
-
-        $roleName = $user->roleName();
-        if ($roleName === null) {
-            return false;
-        }
-
-        // Purchase Order & Negosiasi: Only Owner, Purchasing, and Vendor
-        if (str_starts_with($path, '/purchase-order') || str_starts_with($path, '/purchase-orders')) {
-            return in_array($roleName, [RoleName::Owner, RoleName::Purchasing, RoleName::Vendor], true);
-        }
-
-        // Pengiriman Logistik: Owner, Purchasing, QC Gudang, and Vendor
-        if (str_starts_with($path, '/pengiriman')) {
-            return in_array($roleName, [RoleName::Owner, RoleName::Purchasing, RoleName::QcGudang, RoleName::Vendor], true);
-        }
-
-        // Inspeksi QC Gudang: Tenant internal roles and Vendor
-        if (str_starts_with($path, '/inspeksi-qc')) {
-            return in_array($roleName, [RoleName::Owner, RoleName::Manajemen, RoleName::Purchasing, RoleName::QcGudang, RoleName::Vendor], true);
-        }
-
-        // Log Sengketa & Kendala Pengadaan: Owner, Manajemen, Purchasing, and the Vendor of the PO (UC-18 step 5)
-        if (str_starts_with($path, '/log-sengketa')) {
-            return in_array($roleName, [RoleName::Owner, RoleName::Manajemen, RoleName::Purchasing, RoleName::Vendor], true);
-        }
-
-        // Verifikasi Tagihan (3-Way Matching): Owner and Purchasing
-        if (str_starts_with($path, '/verifikasi-tagihan')) {
-            return in_array($roleName, [RoleName::Owner, RoleName::Purchasing], true);
-        }
-
-        // Kerja Sama / Kemitraan: Only Owner, Manajemen, and Vendor
-        if (str_starts_with($path, '/kerja-sama') || str_starts_with($path, '/master/vendor')) {
-            return in_array($roleName, [RoleName::Owner, RoleName::Manajemen, RoleName::Vendor, RoleName::Superadmin], true);
-        }
-
-        // Manajemen Pengguna & Pegawai: Only Owner and Superadmin
-        if (str_starts_with($path, '/manajemen/pengguna') || str_starts_with($path, '/manajemen/role-akses')) {
-            return in_array($roleName, [RoleName::Owner, RoleName::Superadmin], true);
-        }
-
-        // Profil Perusahaan: Only Owner and Vendor
-        if (str_starts_with($path, '/manajemen/perusahaan')) {
-            return in_array($roleName, [RoleName::Owner, RoleName::Vendor], true);
-        }
-
-        // Pengaturan & Verifikasi Dokumen Superadmin: Only Superadmin
-        if (str_starts_with($path, '/pengaturan') || str_starts_with($path, '/master/vendor/verifikasi-dokumen') || str_starts_with($path, '/master/tenant/verifikasi-dokumen')) {
-            return $roleName === RoleName::Superadmin;
-        }
-
-        // Komoditas: Superadmin, Owner, Manajemen, Purchasing
-        if (str_starts_with($path, '/master/komoditas')) {
-            return in_array($roleName, [RoleName::Superadmin, RoleName::Owner, RoleName::Manajemen, RoleName::Purchasing], true);
-        }
-
-        return true;
+        return NotificationAccessHelper::canAccessUrl($user, $url);
     }
 
     /**
@@ -174,7 +112,27 @@ class NotificationService
     }
 
     /**
-     * Send in-app notification to multiple users.
+     * Send in-app notification to a single user only when their role and permissions allow accessing it.
+     *
+     * @param  array<string, mixed>|null  $data
+     */
+    public function sendIfEligible(
+        User $recipient,
+        string $type,
+        string $title,
+        string $message,
+        ?string $actionUrl = null,
+        ?array $data = null,
+    ): ?Notification {
+        if (! NotificationAccessHelper::isVisibleToUser($recipient, $type, $actionUrl)) {
+            return null;
+        }
+
+        return $this->send($recipient, $type, $title, $message, $actionUrl, $data);
+    }
+
+    /**
+     * Send in-app notification to multiple eligible users without duplicating recipients.
      *
      * @param  iterable<User>  $recipients
      * @param  array<string, mixed>|null  $data
@@ -187,11 +145,25 @@ class NotificationService
         ?string $actionUrl = null,
         ?array $data = null,
     ): void {
-        DB::transaction(function () use ($recipients, $type, $title, $message, $actionUrl, $data) {
+        DB::transaction(function () use ($recipients, $type, $title, $message, $actionUrl, $data): void {
+            $sentUserIds = [];
+
             foreach ($recipients as $recipient) {
-                if ($recipient instanceof User) {
-                    $this->send($recipient, $type, $title, $message, $actionUrl, $data);
+                if (! $recipient instanceof User) {
+                    continue;
                 }
+
+                $userId = (int) $recipient->getKey();
+                if (isset($sentUserIds[$userId])) {
+                    continue;
+                }
+
+                if (! NotificationAccessHelper::isVisibleToUser($recipient, $type, $actionUrl)) {
+                    continue;
+                }
+
+                $sentUserIds[$userId] = true;
+                $this->send($recipient, $type, $title, $message, $actionUrl, $data);
             }
         });
     }

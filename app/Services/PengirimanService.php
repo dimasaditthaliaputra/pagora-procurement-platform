@@ -8,6 +8,7 @@ use App\Enums\RoleName;
 use App\Enums\StatusPengiriman;
 use App\Enums\StatusPurchaseOrder;
 use App\Enums\StatusSengketa;
+use App\Models\PenerimaanBarang;
 use App\Models\Pengiriman;
 use App\Models\PurchaseOrder;
 use App\Models\Role;
@@ -229,22 +230,49 @@ class PengirimanService
             return $created;
         });
 
+        $po->loadMissing(['vendor', 'tenant']);
         $recipients = $this->getTenantLogisticsNotificationRecipients((int) $po->perusahaan_buyer_id);
         $vendorName = $po->vendor?->company_name ?? 'Vendor';
         $etaFormatted = date('d/m/Y', strtotime((string) $validated['estimated_arrival_date']));
+        $shipmentPayload = [
+            'shipment_uuid' => $shipment->uuid,
+            'po_uuid' => $po->uuid,
+            'nomor_po' => $po->nomor_po,
+            'vehicle_plate_number' => $normalizedPlate,
+        ];
+
+        $qcRecipients = $recipients->filter(fn (User $recipient): bool => $recipient->isQcGudang());
+        $monitoringRecipients = $recipients->reject(fn (User $recipient): bool => $recipient->isQcGudang());
+
+        foreach ($qcRecipients as $qcUser) {
+            if ($qcUser->can('create', PenerimaanBarang::class)) {
+                $this->notificationService->sendIfEligible(
+                    $qcUser,
+                    'shipment',
+                    "Perlu Validasi Pengecekan QC: {$po->nomor_po}",
+                    "Halo tim QC! Kiriman PO {$po->nomor_po} dari {$vendorName} ({$carrierName} • {$normalizedPlate}) sedang dalam perjalanan (estimasi tiba {$etaFormatted}) dan menunggu validasi pengecekan barang dari Anda.",
+                    "/inspeksi-qc/create?po={$po->uuid}",
+                    $shipmentPayload
+                );
+            } else {
+                $this->notificationService->sendIfEligible(
+                    $qcUser,
+                    'shipment',
+                    "Kiriman Masuk Dipantau QC: {$po->nomor_po}",
+                    "Halo tim QC! {$vendorName} telah mengirimkan pesanan PO {$po->nomor_po} ({$carrierName} • {$normalizedPlate}) dengan perkiraan tiba {$etaFormatted}.",
+                    "/pengiriman/{$shipment->uuid}",
+                    $shipmentPayload
+                );
+            }
+        }
 
         $this->notificationService->sendToMany(
-            $recipients,
+            $monitoringRecipients,
             'shipment',
-            "Pengiriman Dilaporkan: {$po->nomor_po}",
-            "{$vendorName} melaporkan pengiriman PO {$po->nomor_po} via jalur {$route} ({$carrierName} - {$normalizedPlate}), estimasi tiba {$etaFormatted}.",
+            "Pengiriman Dalam Perjalanan: {$po->nomor_po}",
+            "{$vendorName} telah melaporkan pengiriman PO {$po->nomor_po} lewat jalur {$route} ({$carrierName} • {$normalizedPlate}), perkiraan tiba {$etaFormatted}.",
             "/pengiriman/{$shipment->uuid}",
-            [
-                'shipment_uuid' => $shipment->uuid,
-                'po_uuid' => $po->uuid,
-                'nomor_po' => $po->nomor_po,
-                'vehicle_plate_number' => $normalizedPlate,
-            ]
+            $shipmentPayload
         );
 
         return $this->findByUuidForUser($actor, $shipment->uuid);

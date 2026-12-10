@@ -160,8 +160,8 @@ class VendorService
                 'partnership',
                 $action === 'accept' ? 'Kemitraan Disetujui' : 'Pengajuan Kemitraan Ditolak',
                 $action === 'accept'
-                    ? "{$tenantName} menyetujui pengajuan kemitraan Anda."
-                    : "{$tenantName} menolak pengajuan kemitraan Anda.",
+                    ? "Kabar baik! {$tenantName} menyetujui pengajuan kerja sama Anda. Yuk bersiap menerima Purchase Order!"
+                    : "{$tenantName} belum dapat menyetujui pengajuan kerja sama Anda saat ini.",
                 '/kerja-sama/calon-mitra',
                 [
                     'partnership_uuid' => $updated->uuid,
@@ -233,7 +233,7 @@ class VendorService
                 $vendorUsers,
                 'partnership',
                 'Kemitraan Diakhiri',
-                "{$tenantName} telah mengakhiri status kemitraan dengan perusahaan Anda.",
+                "{$tenantName} telah mengakhiri kerja sama pengadaan dengan perusahaan Anda.",
                 '/kerja-sama/calon-mitra',
                 [
                     'partnership_uuid' => $updated->uuid,

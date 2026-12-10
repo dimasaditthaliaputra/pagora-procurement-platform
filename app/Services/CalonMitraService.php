@@ -118,7 +118,7 @@ class CalonMitraService
                     'rejection_reason' => null,
                 ]);
 
-                $this->notifyTenantLeadership($buyer->id, $vendorId, 'Pengajuan Kerja Sama Baru', 'mengajukan kerja sama pengadaan.');
+                $this->notifyTenantLeadership($buyer->id, $vendorId, 'Pengajuan Kerja Sama Baru', 'ingin menjalin kerja sama pengadaan dengan perusahaan Anda. Yuk tinjau profilnya!');
 
                 return $updated;
             }
@@ -131,7 +131,7 @@ class CalonMitraService
                 'status' => StatusKerjaSama::Pending,
             ]);
 
-            $this->notifyTenantLeadership($buyer->id, $vendorId, 'Pengajuan Kerja Sama Baru', 'mengajukan kerja sama pengadaan.');
+            $this->notifyTenantLeadership($buyer->id, $vendorId, 'Pengajuan Kerja Sama Baru', 'ingin menjalin kerja sama pengadaan dengan perusahaan Anda. Yuk tinjau profilnya!');
 
             return $created;
         });
@@ -233,7 +233,7 @@ class CalonMitraService
                 'status' => StatusKerjaSama::Cancelled,
             ]);
 
-            $this->notifyTenantLeadership($buyer->id, $vendorId, 'Kemitraan Diakhiri', 'mengakhiri status kemitraan.');
+            $this->notifyTenantLeadership($buyer->id, $vendorId, 'Kemitraan Diakhiri', 'telah mengakhiri status kerja sama kemitraan dengan perusahaan Anda.');
 
             return $updated;
         });

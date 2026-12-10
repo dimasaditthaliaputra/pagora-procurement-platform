@@ -100,7 +100,26 @@ class NegotiationService
             'message' => $text,
         ]);
 
-        $this->notifyCounterpart($actor, $purchaseOrder, 'Pesan baru', "Pesan baru di negosiasi PO {$purchaseOrder->nomor_po}.");
+        $purchaseOrder->loadMissing(['tenant', 'vendor']);
+        $side = $this->sideOf($actor, $purchaseOrder);
+        $tenantName = $purchaseOrder->tenant?->company_name ?? 'Perusahaan Pembeli';
+        $vendorName = $purchaseOrder->vendor?->company_name ?? 'Vendor';
+
+        if ($side === self::SIDE_TENANT) {
+            $this->notifyCounterpart(
+                $actor,
+                $purchaseOrder,
+                'Pesan negosiasi baru',
+                "Halo! {$actor->name} ({$tenantName}) mengirim pesan baru di ruang negosiasi PO {$purchaseOrder->nomor_po}. Yuk dicek ya!"
+            );
+        } else {
+            $this->notifyCounterpart(
+                $actor,
+                $purchaseOrder,
+                'Ajuan PO dibalas vendor',
+                "{$vendorName} baru saja membalas pesan di ruang negosiasi PO {$purchaseOrder->nomor_po}. Silakan cek tanggapannya!"
+            );
+        }
 
         return $this->messages->withDetails($message);
     }
@@ -146,13 +165,25 @@ class NegotiationService
             return (string) $item->komoditas?->name;
         });
 
-        $who = $side === self::SIDE_TENANT ? 'Purchasing' : 'Vendor';
-        $this->notifyCounterpart(
-            $actor,
-            $purchaseOrder,
-            'Tawaran harga baru',
-            "{$who} mengajukan {$this->rupiah($unitPrice)}/satuan untuk {$itemName} di PO {$purchaseOrder->nomor_po}."
-        );
+        $purchaseOrder->loadMissing(['tenant', 'vendor']);
+        $tenantName = $purchaseOrder->tenant?->company_name ?? 'Perusahaan Pembeli';
+        $vendorName = $purchaseOrder->vendor?->company_name ?? 'Vendor';
+
+        if ($side === self::SIDE_TENANT) {
+            $this->notifyCounterpart(
+                $actor,
+                $purchaseOrder,
+                'Penawaran harga baru',
+                "{$tenantName} mengajukan penawaran {$this->rupiah($unitPrice)} per satuan untuk {$itemName} pada PO {$purchaseOrder->nomor_po}. Yuk ditinjau!"
+            );
+        } else {
+            $this->notifyCounterpart(
+                $actor,
+                $purchaseOrder,
+                'Ajuan PO dibalas vendor',
+                "Ajuan PO {$purchaseOrder->nomor_po} untuk {$itemName} sudah dibalas {$vendorName} dengan penawaran {$this->rupiah($unitPrice)} per satuan. Silakan ditinjau!"
+            );
+        }
     }
 
     /**
@@ -192,7 +223,25 @@ class NegotiationService
             return [(string) $item->komoditas?->name, $this->settle($actor, $locked)];
         });
 
-        $this->notifyCounterpart($actor, $purchaseOrder, 'Harga item disepakati', "Harga {$itemName} di PO {$purchaseOrder->nomor_po} telah disepakati.");
+        $purchaseOrder->loadMissing(['tenant', 'vendor']);
+        $tenantName = $purchaseOrder->tenant?->company_name ?? 'Perusahaan Pembeli';
+        $vendorName = $purchaseOrder->vendor?->company_name ?? 'Vendor';
+
+        if ($side === self::SIDE_TENANT) {
+            $this->notifyCounterpart(
+                $actor,
+                $purchaseOrder,
+                'Harga item disepakati',
+                "Kabar baik! {$tenantName} menyetujui harga {$itemName} pada PO {$purchaseOrder->nomor_po}."
+            );
+        } else {
+            $this->notifyCounterpart(
+                $actor,
+                $purchaseOrder,
+                'Vendor menyetujui item PO',
+                "Kabar baik! {$vendorName} menyetujui harga {$itemName} pada ajuan PO {$purchaseOrder->nomor_po}."
+            );
+        }
         $this->notifyOutcome($purchaseOrder, $outcome);
     }
 
@@ -226,7 +275,15 @@ class NegotiationService
             return [(string) $item->komoditas?->name, $this->settle($actor, $locked)];
         });
 
-        $this->notifyCounterpart($actor, $purchaseOrder, 'Item dikeluarkan', "{$itemName} dikeluarkan dari PO {$purchaseOrder->nomor_po}.");
+        $purchaseOrder->loadMissing(['tenant']);
+        $tenantName = $purchaseOrder->tenant?->company_name ?? 'Perusahaan Pembeli';
+
+        $this->notifyCounterpart(
+            $actor,
+            $purchaseOrder,
+            'Item dikeluarkan dari PO',
+            "{$tenantName} mengeluarkan item {$itemName} dari daftar negosiasi PO {$purchaseOrder->nomor_po}."
+        );
         $this->notifyOutcome($purchaseOrder, $outcome);
     }
 
@@ -411,10 +468,22 @@ class NegotiationService
 
     private function notifyOutcome(PurchaseOrder $purchaseOrder, ?StatusPurchaseOrder $outcome): void
     {
+        $purchaseOrder->loadMissing(['tenant', 'vendor']);
+        $tenantName = $purchaseOrder->tenant?->company_name ?? 'Perusahaan Pembeli';
+        $vendorName = $purchaseOrder->vendor?->company_name ?? 'Vendor';
+
         if ($outcome === StatusPurchaseOrder::Disepakati) {
-            $this->notifyBothSides($purchaseOrder, 'PO disepakati', "Semua item PO {$purchaseOrder->nomor_po} telah disepakati. Dokumen PO dikunci.");
+            $this->notifyBothSides(
+                $purchaseOrder,
+                'PO disepakati',
+                "Selamat! Seluruh item PO {$purchaseOrder->nomor_po} antara {$tenantName} dan {$vendorName} sudah disepakati bersama. Dokumen PO kini dikunci."
+            );
         } elseif ($outcome === StatusPurchaseOrder::Dibatalkan) {
-            $this->notifyBothSides($purchaseOrder, 'PO dibatalkan', "PO {$purchaseOrder->nomor_po} dibatalkan karena seluruh item dikeluarkan dari negosiasi.");
+            $this->notifyBothSides(
+                $purchaseOrder,
+                'PO dibatalkan',
+                "PO {$purchaseOrder->nomor_po} otomatis dibatalkan karena seluruh item telah dikeluarkan dari negosiasi."
+            );
         }
     }
 

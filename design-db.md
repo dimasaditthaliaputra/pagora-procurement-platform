@@ -522,16 +522,16 @@ Kredensial produksi tetap di `.env` (NFR-06); tabel ini hanya untuk konfigurasi 
 
 ### 4.30 `notifications` [baru]
 Log notifikasi in-app untuk pengguna (staf tenant, vendor, superadmin).
-Dipicu oleh event sistem seperti pengajuan PO, penawaran harga baru, persetujuan/penolakan, pembatalan, dan verifikasi akun.
+Dipicu oleh event sistem seperti pengajuan PO, penawaran harga baru, kemitraan, pengiriman logistik, inspeksi QC gudang, penagihan/pembayaran, sengketa, serta pendaftaran & verifikasi akun. Seluruh kueri tampilan dan penghitungan belum dibaca wajib menyaring berdasarkan `type` sesuai izin RBAC aktif dan otorisasi `action_url` penerima sehingga notifikasi yang tidak berhak diakses disembunyikan (kecuali pengingat informasi `system` tanpa tautan akses).
 
 | Kolom | Tipe | Catatan |
 |---|---|---|
 | id | bigIncrements PK | |
 | uuid | uuid U NN | Identifier publik untuk API / navigasi |
 | user_id | FK→users NN, cascadeOnDelete, idx | Penerima notifikasi |
-| type | string(50) NN | `purchase_order`, `negotiation`, `partnership`, `verification`, `system` |
-| title | string(255) NN | Judul notifikasi |
-| message | text NN | Ringkasan pesan notifikasi |
+| type | string(50) NN | `purchase_order`, `negotiation`, `partnership`, `shipment`, `goods_receipt`, `inspection`, `invoice`, `dispute`, `verification`, `employee`, `commodity`, `tenant`, `vendor`, `system` |
+| title | string(255) NN | Judul notifikasi (Bahasa Indonesia ramah & kontekstual) |
+| message | text NN | Ringkasan pesan notifikasi sesuai peran penerima |
 | action_url | string(500) null | URL tujuan saat item ditekan (mis. `/purchase-order/UUID/negosiasi`) |
 | data | json null | Payload metadata fleksibel |
 | read_at | timestamp null, idx | Null = belum dibaca; waktu = sudah dibaca |
@@ -741,6 +741,7 @@ Cocok bila untuk setiap item: `invoice_items.quantity ≤ kuantitas diterima yan
 | 2026-11-19 | **Modul 9 selesai (Sengketa, Credit Note, Retur — UC-18, FR-38, FR-40..42)**: `sengketa` → `disputes` (`dibuka_oleh` → `opened_by` nullable = sistem, `tanggal_dibuka` → `opened_at`, `tanggal_selesai` → `resolved_at`, `reason` NOT NULL; kolom baru `resolution_type`, `resolution_notes`, `vendor_confirmed_by`, `vendor_confirmed_at`, `resolved_by`, index `invoice_id`); status `terbuka/dalam_mediasi/selesai` → `open/in_mediation/resolved` + `awaiting_response`; `log_sengketa` → `dispute_logs` (`sengketa_id` → `dispute_id`, `isi_pesan` → `message`, `file_bukti` → `attachment_path`, `user_id` nullable = sistem); tabel baru `credit_notes`, `purchase_returns`, `purchase_return_items` (+`uuid`, `timestamps`); trigger PostgreSQL `dispute_logs_immutable` dan `disputes_resolved_immutable`. Nomor dokumen otomatis `CN-YYYY-0001` / `RTR-YYYY-0001`. Alur: Owner/Manajemen mengajukan penyelesaian (dokumen langsung `awaiting_vendor_confirmation`, status `draft` belum dipakai) → Vendor konfirmasi/tolak → Owner/Manajemen menetapkan `resolved`; retur `confirmed` → `completed` ditandai **Vendor**. Invoice `mismatched` dapat **diverifikasi ulang** setelah semua sengketanya `resolved`: cocok bila `total_amount` − Σ credit note `confirmed` = Σ min(qty ditagih, qty diterima) × harga PO. Permission baru `sengketa.resolve` (owner, manajemen) dan `sengketa.respond` (vendor). Migration `2026_11_19_150001_*` s.d. `2026_11_19_150006_*` | — |
 | 2026-11-20 | **Modul 10 selesai (Pembayaran Midtrans — UC-17 langkah 5–7, FR-29, FR-39, BR-13, BR-26, NFR-04)**: tabel baru `payments` (`uuid`, `gateway_order_id` unik, `snap_token`, `timestamps`; nomor `PAY-YYYY-0001`). Midtrans Snap lewat HTTP client Laravel (tanpa paket baru); `.env`: `MIDTRANS_MERCHANT_ID`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION` (`false` = Sandbox; `true` = Production dengan kode yang sama). Pembayaran dimulai Owner/Purchasing hanya bila invoice `matched`, PO `ready_to_pay`, tanpa sengketa terbuka; jumlah = tagihan − credit note `confirmed` − pembayaran `paid`. Notifikasi Midtrans `POST /pembayaran/midtrans/notifikasi` (publik, tanpa CSRF) diverifikasi `signature_key` (SHA512) dan jumlahnya; `settlement`/`capture` → `paid`, `deny`/`cancel`/`expire`/`failure` → `failed` (boleh dicoba lagi), `paid` tidak pernah berubah. Semua invoice PO lunas → PO `lunas`. Tombol tutup Snap memanggil `POST /pembayaran/{uuid}/sinkron` (status API Midtrans) agar tetap sinkron tanpa URL publik. Migration `2026_11_20_100001_*` | — |
 | 2026-12-09 | Tambah kolom alamat terstruktur (`city` string(100) nullable, `province` string(100) nullable + index, `postal_code` string(10) nullable) pada tabel `tenants` dan `vendors` beserta backfill dari kolom `address` eksisting untuk mendukung input wajib alamat jalan, kota/kabupaten, provinsi (38 provinsi resmi di Indonesia), dan kode pos 5 digit pada registrasi & pembaruan profil perusahaan (PRD UC-01, UC-02, UC-07, FR-01, FR-02, FR-08) | — |
+| 2026-12-10 | Penyelarasan akses & visibilitas tabel `notifications` (`PRD` UC-23, FR-43): pendokumentasian seluruh nilai `type` aktif (`shipment`, `goods_receipt`, `inspection`, `invoice`, `dispute`, `employee`, `commodity`, `tenant`, `vendor`), filter berbasis izin RBAC & akses `action_url` untuk menyembunyikan notifikasi yang tidak berhak diakses pengguna, serta perbaikan target tautan & copywriting ramah per role; tidak ada perubahan struktur kolom DB | — |
 
 ## 12. Keputusan Teknis (2026-10-31)
 

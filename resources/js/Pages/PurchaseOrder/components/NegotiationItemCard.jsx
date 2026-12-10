@@ -16,7 +16,7 @@ function PriceRow({ label, value, unit, emphasis = false, muted = false }) {
         <div className="flex items-baseline justify-between gap-3 text-xs">
             <span className="text-muted-foreground">{label}</span>
             <span className={cn('tabular-nums', emphasis && 'text-sm font-semibold text-foreground', muted && 'text-muted-foreground')}>
-                {value !== null && value !== undefined ? `${formatRupiah(value)}/${unit}` : '-'}
+                {value !== null && value !== undefined ? `${formatRupiah(value)} per ${unit}` : '-'}
             </span>
         </div>
     );

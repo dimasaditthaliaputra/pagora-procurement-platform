@@ -38,7 +38,7 @@ function CeilingGap({ amount, ceiling }) {
 export function NegotiationMessage({ message, ceilingByItem = {} }) {
     const { sender, item } = message;
     const time = message.pending ? 'Mengirim...' : formatTime(message.created_at);
-    const unit = item?.unit ? `/${item.unit}` : '';
+    const unit = item?.unit ? ` per ${item.unit}` : '';
 
     if (message.type === 'system') {
         const tone = message.message?.startsWith('Semua item disepakati') ? 'success' : message.message?.includes('dibatalkan') ? 'danger' : 'default';

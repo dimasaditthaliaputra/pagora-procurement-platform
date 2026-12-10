@@ -8,6 +8,7 @@ export const STATUS_PO = {
     partially_received: { label: 'Diterima Sebagian', variant: 'warning' },
     diterima_gudang: { label: 'Diterima Lengkap', variant: 'sky' },
     ditagih: { label: 'Ditagih', variant: 'warning' },
+    ready_to_pay: { label: 'Siap Dibayar', variant: 'sky' },
     lunas: { label: 'Lunas', variant: 'green' },
     dibatalkan: { label: 'Dibatalkan', variant: 'destructive' },
     sengketa: { label: 'Sengketa', variant: 'destructive' },
@@ -35,4 +36,6 @@ export const totalPo = (items = []) =>
         .reduce((sum, item) => sum + Number(item.jumlah_pesanan || 0) * Number(item.harga_satuan_po || 0), 0);
 
 export const totalPagu = (items = []) =>
-    items.reduce((sum, item) => sum + Number(item.jumlah_pesanan || 0) * Number(item.harga_pagu || 0), 0);
+    items
+        .filter((item) => item.status_item !== 'removed')
+        .reduce((sum, item) => sum + Number(item.jumlah_pesanan || 0) * Number(item.harga_pagu || 0), 0);

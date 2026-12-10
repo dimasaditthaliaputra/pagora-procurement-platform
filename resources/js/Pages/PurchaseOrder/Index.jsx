@@ -252,11 +252,11 @@ export default function PurchaseOrderIndex({
                         </div>
                     </div>
 
-                    {/* 4. Perlu Perhatian / Sengketa */}
+                    {/* 4. Kendala dan Sengketa */}
                     <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-4 shadow-2xs">
                         <div className="flex items-start justify-between gap-2">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="text-xs font-medium text-muted-foreground">Perlu Perhatian / Sengketa</p>
+                                <p className="text-xs font-medium text-muted-foreground">Kendala dan Sengketa</p>
                                 {stats.perlu_perhatian.count > 0 && (
                                     <span className="inline-flex items-center rounded-md bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
                                         Perhatian
@@ -272,7 +272,7 @@ export default function PurchaseOrderIndex({
                                 {stats.perlu_perhatian.count} <span className="text-sm font-normal text-muted-foreground">PO</span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Sengketa QC / 3-Way Matching
+                                Penolakan QC dan selisih 3-Way Matching
                             </p>
                         </div>
                     </div>

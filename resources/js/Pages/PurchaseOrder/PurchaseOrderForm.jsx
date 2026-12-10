@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import { Plus, Save, Trash2, TrendingUp, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -38,9 +38,17 @@ function FieldError({ id, message }) {
 export function PurchaseOrderForm({ initialData = null, vendorOptions = [], komoditasOptions = [] }) {
     const isEdit = Boolean(initialData);
 
+    const todayIso = useMemo(() => {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }, []);
+
     const { data, setData, post, put, processing, errors, setError, clearErrors } = useForm({
         vendor_uuid: initialData?.vendor?.uuid ?? '',
-        tanggal_po: initialData?.tanggal_po ?? new Date().toISOString().split('T')[0],
+        tanggal_po: initialData?.tanggal_po ?? todayIso,
         catatan: initialData?.catatan ?? '',
         items: initialData?.items?.map((i) => ({
             key: i.uuid || crypto.randomUUID(),
@@ -57,8 +65,14 @@ export function PurchaseOrderForm({ initialData = null, vendorOptions = [], komo
     });
     const total = totalPo(itemsWithKomoditas);
     const pagu = totalPagu(itemsWithKomoditas);
+    const selectedItems = itemsWithKomoditas.filter((row) => Boolean(row.komoditas_uuid));
+    const itemsWithPagu = selectedItems.filter((row) => row.harga_pagu !== null && row.harga_pagu !== undefined);
+    const comparableTotal = totalPo(itemsWithPagu);
+    const missingPaguCount = selectedItems.length - itemsWithPagu.length;
+    const isPastDraftDate = isEdit && Boolean(data.tanggal_po) && data.tanggal_po < todayIso;
 
     const updateItem = (index, field, value) => {
+        let autoFilledPrice = false;
         setData('items', data.items.map((row, i) => {
             if (i !== index) return row;
             const updated = { ...row, [field]: value };
@@ -67,11 +81,15 @@ export function PurchaseOrderForm({ initialData = null, vendorOptions = [], komo
                 const k = komoditasOptions.find((o) => o.value === value);
                 if (k?.harga_pagu) {
                     updated.harga_satuan_po = String(k.harga_pagu);
+                    autoFilledPrice = true;
                 }
             }
             return updated;
         }));
         clearErrors(`items.${index}.${field}`, 'items');
+        if (autoFilledPrice) {
+            clearErrors(`items.${index}.harga_satuan_po`);
+        }
     };
 
     const addItem = () => {
@@ -87,7 +105,11 @@ export function PurchaseOrderForm({ initialData = null, vendorOptions = [], komo
     const validate = () => {
         const found = {};
         if (!data.vendor_uuid) found.vendor_uuid = 'Vendor wajib dipilih.';
-        if (!data.tanggal_po) found.tanggal_po = 'Tanggal PO wajib diisi.';
+        if (!data.tanggal_po) {
+            found.tanggal_po = 'Tanggal PO wajib diisi.';
+        } else if (data.tanggal_po < todayIso) {
+            found.tanggal_po = 'Tanggal PO minimal hari ini atau setelahnya.';
+        }
         if (!data.items || data.items.length === 0) found.items = 'Tambahkan minimal satu komoditas.';
 
         const seen = new Set();
@@ -165,12 +187,18 @@ export function PurchaseOrderForm({ initialData = null, vendorOptions = [], komo
                         <Input
                             id="tanggal_po"
                             type="date"
+                            min={todayIso}
                             value={data.tanggal_po}
                             onChange={(e) => { setData('tanggal_po', e.target.value); clearErrors('tanggal_po'); }}
                             aria-invalid={Boolean(errors.tanggal_po)}
                             disabled={processing}
                             className={cn('h-9', invalidClass(errors.tanggal_po))}
                         />
+                        {isPastDraftDate && !errors.tanggal_po && (
+                            <p className="text-xs text-amber-600 dark:text-amber-400">
+                                Tanggal PO draf ini sudah lewat. Ubah ke hari ini atau tanggal mendatang sebelum menyimpan.
+                            </p>
+                        )}
                         <FieldError message={errors.tanggal_po} />
                     </div>
                     <div className="md:col-span-3 grid gap-1.5">
@@ -233,7 +261,11 @@ export function PurchaseOrderForm({ initialData = null, vendorOptions = [], komo
                                     {row.harga_pagu ? (
                                         <p className="text-xs text-muted-foreground flex items-center gap-1">
                                             <TrendingUp className="size-3" />
-                                            Harga Pagu Acuan: <strong className="text-foreground">{formatRupiah(row.harga_pagu)}</strong>/{row.satuan}
+                                            Harga Pagu Acuan: <strong className="text-foreground">{formatRupiah(row.harga_pagu)}</strong> per {row.satuan}
+                                        </p>
+                                    ) : row.komoditas_uuid ? (
+                                        <p className="text-xs text-muted-foreground">
+                                            Belum ada acuan Harga Pagu untuk komoditas ini.
                                         </p>
                                     ) : null}
                                     <FieldError message={err('komoditas_uuid')} />
@@ -302,12 +334,17 @@ export function PurchaseOrderForm({ initialData = null, vendorOptions = [], komo
 
                     <div className="flex flex-col items-end gap-1 pt-2 border-t">
                         <div className="flex items-center gap-6 text-sm">
-                            <span className="text-muted-foreground">Total Harga Pagu</span>
-                            <span className="tabular-nums w-40 text-right">{formatRupiah(pagu)}</span>
+                            <span className="text-muted-foreground">Total Harga Pagu Acuan</span>
+                            <span className="tabular-nums w-40 text-right">{pagu > 0 ? formatRupiah(pagu) : 'Belum tersedia'}</span>
                         </div>
+                        {pagu > 0 && missingPaguCount > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                                Acuan untuk {itemsWithPagu.length} dari {selectedItems.length} komoditas terpilih
+                            </p>
+                        )}
                         <div className="flex items-center gap-6">
-                            <span className="text-sm font-medium">Total Purchase Order</span>
-                            <span className={cn('text-lg font-bold tabular-nums w-40 text-right', pagu > 0 && total > pagu && 'text-amber-600 dark:text-amber-400')}>
+                            <span className="text-sm font-medium">Total Estimasi PO</span>
+                            <span className={cn('text-lg font-bold tabular-nums w-40 text-right', pagu > 0 && comparableTotal > pagu && 'text-amber-600 dark:text-amber-400')}>
                                 {formatRupiah(total)}
                             </span>
                         </div>

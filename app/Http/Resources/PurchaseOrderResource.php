@@ -16,6 +16,23 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class PurchaseOrderResource extends JsonResource
 {
     /**
+     * @var array<int, float>
+     */
+    private array $ceilingsByCommodityId = [];
+
+    /**
+     * Attach latest Harga Pagu values keyed by commodity ID (Tenant-only, BR-02).
+     *
+     * @param  array<int, float>  $ceilingsByCommodityId
+     */
+    public function withCeilings(array $ceilingsByCommodityId): self
+    {
+        $this->ceilingsByCommodityId = $ceilingsByCommodityId;
+
+        return $this;
+    }
+
+    /**
      * Transform the resource into an array.
      *
      * @return array<string, mixed>
@@ -27,8 +44,10 @@ class PurchaseOrderResource extends JsonResource
 
         $items = $this->poItems->map(function ($item) use ($isVendorUser) {
             $komoditas = $item->komoditas;
-            // Dummy reference ceiling price if available or standard fallback
-            $hargaPagu = 15000.0;
+            $ceilingValue = $isVendorUser
+                ? null
+                : ($this->ceilingsByCommodityId[(int) $item->komoditas_id] ?? null);
+            $hargaPagu = $ceilingValue !== null ? (float) $ceilingValue : null;
             // Vendor sees Purchasing's proposal/final price only; Tenant falls back to its internal estimate (BR-02).
             $hargaSatuan = $item->harga_satuan_po !== null
                 ? (float) $item->harga_satuan_po
@@ -52,7 +71,14 @@ class PurchaseOrderResource extends JsonResource
         });
 
         $totalPo = $items->sum('subtotal');
-        $totalPagu = $isVendorUser ? null : $items->sum(fn ($i) => $i['jumlah_pesanan'] * ($i['harga_pagu'] ?? 0));
+        $hasAnyCeiling = ! $isVendorUser && $items->contains(
+            fn (array $i): bool => $i['status_item'] !== NegotiationStatus::Removed->value && $i['harga_pagu'] !== null
+        );
+        $totalPagu = $hasAnyCeiling
+            ? round((float) $items
+                ->filter(fn (array $i): bool => $i['status_item'] !== NegotiationStatus::Removed->value && $i['harga_pagu'] !== null)
+                ->sum(fn (array $i): float => $i['jumlah_pesanan'] * $i['harga_pagu']), 2)
+            : null;
 
         $statusValue = $this->status?->value ?? (string) $this->status;
         $statusLabel = method_exists($this->status, 'label')
@@ -115,7 +141,7 @@ class PurchaseOrderResource extends JsonResource
             'is_editable' => $statusValue === 'draft',
             'quantity_locked' => $this->isQuantityLocked(),
             'current_role' => $isVendorUser ? 'vendor' : 'buyer',
-            'harga_pagu_acuan' => $isVendorUser ? null : (float) ($this->harga_pagu_acuan ?? $totalPagu),
+            'harga_pagu_acuan' => $isVendorUser ? null : ($this->harga_pagu_acuan !== null ? (float) $this->harga_pagu_acuan : $totalPagu),
             'dibuat_oleh' => $this->pembuat?->name ?? 'User',
             'tenant' => [
                 'uuid' => $this->tenant?->uuid,

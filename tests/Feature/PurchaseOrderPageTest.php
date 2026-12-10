@@ -12,6 +12,7 @@ use App\Models\KerjaSama;
 use App\Models\Komoditas;
 use App\Models\PerusahaanBuyer;
 use App\Models\PoItem;
+use App\Models\PrediksiHarga;
 use App\Models\PurchaseOrder;
 use App\Models\Role;
 use App\Models\TenantCommodity;
@@ -141,7 +142,7 @@ class PurchaseOrderPageTest extends TestCase
             'perusahaan_buyer_id' => $tenant->id,
             'harga_pagu_acuan' => 3000000.00,
             'status' => $status->value,
-            'tanggal_po' => '2026-11-03',
+            'tanggal_po' => now()->toDateString(),
             'catatan' => 'Catatan pesanan pengujian',
         ]);
 
@@ -202,7 +203,7 @@ class PurchaseOrderPageTest extends TestCase
     {
         $payload = [
             'vendor_uuid' => $this->vendor->uuid,
-            'tanggal_po' => '2026-11-05',
+            'tanggal_po' => now()->addDays(2)->toDateString(),
             'catatan' => 'Pengiriman wajib menggunakan karung bersih.',
             'items' => [
                 [
@@ -254,7 +255,7 @@ class PurchaseOrderPageTest extends TestCase
 
         $payload = [
             'vendor_uuid' => $strangerVendor->uuid,
-            'tanggal_po' => '2026-11-05',
+            'tanggal_po' => now()->addDays(2)->toDateString(),
             'items' => [
                 [
                     'komoditas_uuid' => $this->commodityBeras->uuid,
@@ -272,9 +273,11 @@ class PurchaseOrderPageTest extends TestCase
     {
         $po = $this->createPurchaseOrder($this->tenantA, $this->vendor, $this->purchasingUser);
 
+        $newPoDate = now()->addDays(5)->toDateString();
+
         $updatePayload = [
             'vendor_uuid' => $this->vendor->uuid,
-            'tanggal_po' => '2026-11-10',
+            'tanggal_po' => $newPoDate,
             'catatan' => 'Catatan revisi draf PO.',
             'items' => [
                 [
@@ -291,7 +294,7 @@ class PurchaseOrderPageTest extends TestCase
         $response->assertSessionHas('success');
 
         $po->refresh();
-        $this->assertSame('2026-11-10', $po->tanggal_po->format('Y-m-d'));
+        $this->assertSame($newPoDate, $po->tanggal_po->format('Y-m-d'));
         $this->assertSame('Catatan revisi draf PO.', $po->catatan);
 
         $this->assertCount(1, $po->poItems);
@@ -339,7 +342,7 @@ class PurchaseOrderPageTest extends TestCase
         $this->actingAs($this->purchasingUser)
             ->put("/purchase-order/{$po->uuid}", [
                 'vendor_uuid' => $this->vendor->uuid,
-                'tanggal_po' => '2026-11-10',
+                'tanggal_po' => now()->addDays(5)->toDateString(),
                 'items' => [
                     [
                         'komoditas_uuid' => $this->commodityBeras->uuid,
@@ -375,7 +378,7 @@ class PurchaseOrderPageTest extends TestCase
         $this->actingAs($otherTenantUser)
             ->put("/purchase-order/{$poA->uuid}", [
                 'vendor_uuid' => $this->vendor->uuid,
-                'tanggal_po' => '2026-11-10',
+                'tanggal_po' => now()->addDays(5)->toDateString(),
                 'items' => [
                     [
                         'komoditas_uuid' => $this->commodityBeras->uuid,
@@ -608,5 +611,102 @@ class PurchaseOrderPageTest extends TestCase
                 'offer_amount' => 20000.00,
             ])
             ->assertNotFound();
+    }
+
+    public function test_owner_user_can_create_and_view_purchase_order_with_accurate_harga_pagu(): void
+    {
+        PrediksiHarga::create([
+            'uuid' => (string) Str::uuid(),
+            'commodity_id' => $this->commodityBeras->id,
+            'prediction_date' => now()->addDay()->toDateString(),
+            'predicted_price' => 14000.00,
+            'recommended_ceiling_price' => 14700.00,
+            'calculated_at' => now(),
+        ]);
+
+        $this->actingAs($this->ownerUser)
+            ->get('/purchase-order/create')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('PurchaseOrder/Create')
+                ->where('komoditas_options', fn ($options) => (float) collect($options)->firstWhere('value', $this->commodityBeras->uuid)['harga_pagu'] === 14700.0
+                    && collect($options)->firstWhere('value', $this->commodityJagung->uuid)['harga_pagu'] === null)
+            );
+
+        $today = now()->toDateString();
+
+        $response = $this->actingAs($this->ownerUser)->post('/purchase-order', [
+            'vendor_uuid' => $this->vendor->uuid,
+            'tanggal_po' => $today,
+            'catatan' => 'Pengadaan langsung oleh Owner',
+            'items' => [
+                [
+                    'komoditas_uuid' => $this->commodityBeras->uuid,
+                    'jumlah_pesanan' => 100,
+                    'harga_satuan_po' => 14200,
+                ],
+                [
+                    'komoditas_uuid' => $this->commodityJagung->uuid,
+                    'jumlah_pesanan' => 50,
+                    'harga_satuan_po' => 8500,
+                ],
+            ],
+        ]);
+
+        $createdPo = PurchaseOrder::where('perusahaan_buyer_id', $this->tenantA->id)->latest('id')->first();
+        $this->assertNotNull($createdPo);
+        $response->assertRedirect("/purchase-order/{$createdPo->uuid}");
+
+        $this->actingAs($this->ownerUser)
+            ->get("/purchase-order/{$createdPo->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('PurchaseOrder/Show')
+                ->where('purchase_order.data.total_po', 1845000)
+                ->where('purchase_order.data.total_pagu', 1470000)
+                ->where('purchase_order.data.items', function ($items) {
+                    $beras = collect($items)->firstWhere('komoditas_uuid', $this->commodityBeras->uuid);
+                    $jagung = collect($items)->firstWhere('komoditas_uuid', $this->commodityJagung->uuid);
+
+                    return (float) $beras['harga_pagu'] === 14700.0 && $jagung['harga_pagu'] === null;
+                })
+            );
+    }
+
+    public function test_cannot_create_purchase_order_with_past_date(): void
+    {
+        $response = $this->actingAs($this->ownerUser)->post('/purchase-order', [
+            'vendor_uuid' => $this->vendor->uuid,
+            'tanggal_po' => now()->subDay()->toDateString(),
+            'items' => [
+                [
+                    'komoditas_uuid' => $this->commodityBeras->uuid,
+                    'jumlah_pesanan' => 100,
+                    'harga_satuan_po' => 14000,
+                ],
+            ],
+        ]);
+
+        $response->assertSessionHasErrors(['tanggal_po']);
+        $this->assertDatabaseCount('purchase_order', 0);
+    }
+
+    public function test_cannot_update_draft_purchase_order_with_past_date(): void
+    {
+        $po = $this->createPurchaseOrder($this->tenantA, $this->vendor, $this->ownerUser);
+
+        $response = $this->actingAs($this->ownerUser)->put("/purchase-order/{$po->uuid}", [
+            'vendor_uuid' => $this->vendor->uuid,
+            'tanggal_po' => now()->subDays(2)->toDateString(),
+            'items' => [
+                [
+                    'komoditas_uuid' => $this->commodityBeras->uuid,
+                    'jumlah_pesanan' => 120,
+                    'harga_satuan_po' => 14000,
+                ],
+            ],
+        ]);
+
+        $response->assertSessionHasErrors(['tanggal_po']);
     }
 }

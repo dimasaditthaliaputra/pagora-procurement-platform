@@ -189,7 +189,7 @@ export function AcceptItemDialog({ purchaseOrderUuid, item, isTenant, onClose })
                 <AlertDialogHeader>
                     <AlertDialogTitle>Setujui harga {item.name}?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        Harga <strong className="text-foreground">{formatRupiah(price)}/{item.unit}</strong> (subtotal{' '}
+                        Harga <strong className="text-foreground">{formatRupiah(price)} per {item.unit}</strong> (subtotal{' '}
                         {formatRupiah(price * item.quantity)}) menjadi harga final item ini dan tidak dapat diubah. Bila semua item
                         tersisa sudah disepakati, Purchase Order langsung dikunci.
                     </AlertDialogDescription>

@@ -170,6 +170,37 @@ class PurchaseOrderService
     }
 
     /**
+     * Retrieve latest Harga Pagu values keyed by commodity ID for a Purchase Order (Tenant-only, BR-02).
+     *
+     * @return array<int, float>
+     */
+    public function getCeilingsForPurchaseOrder(User $actor, PurchaseOrder $po): array
+    {
+        if ($actor->isVendor()) {
+            return [];
+        }
+
+        $commodityIds = $po->poItems
+            ->pluck('komoditas_id')
+            ->filter()
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($commodityIds === []) {
+            return [];
+        }
+
+        return $this->pricePredictionService
+            ->latestCeilingsForCommodities($commodityIds)
+            ->mapWithKeys(fn ($prediction, $commodityId): array => [
+                (int) $commodityId => (float) $prediction->recommended_ceiling_price,
+            ])
+            ->all();
+    }
+
+    /**
      * Create a new draft Purchase Order with items.
      *
      * @param  array<string, mixed>  $validated

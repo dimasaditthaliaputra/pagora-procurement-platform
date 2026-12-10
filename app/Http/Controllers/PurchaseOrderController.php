@@ -117,10 +117,11 @@ class PurchaseOrderController extends Controller
 
         try {
             $po = $this->service->create($user, $request->validated());
+            $ceilings = $this->service->getCeilingsForPurchaseOrder($user, $po);
 
             return ResponseHelper::created(
                 "Draf Purchase Order {$po->nomor_po} berhasil dibuat.",
-                new PurchaseOrderResource($po),
+                (new PurchaseOrderResource($po))->withCeilings($ceilings),
                 route('purchase-order.show', $po->uuid)
             );
         } catch (ValidationException $e) {
@@ -149,7 +150,8 @@ class PurchaseOrderController extends Controller
 
         try {
             $po = $this->service->findByUuidForUser($user, $uuid);
-            $resource = new PurchaseOrderResource($po);
+            $ceilings = $this->service->getCeilingsForPurchaseOrder($user, $po);
+            $resource = (new PurchaseOrderResource($po))->withCeilings($ceilings);
 
             if ($request->expectsJson()) {
                 return ResponseHelper::success('Detail Purchase Order berhasil diambil.', $resource);
@@ -197,9 +199,10 @@ class PurchaseOrderController extends Controller
             }
 
             $formData = $this->service->getFormData($user);
+            $ceilings = $this->service->getCeilingsForPurchaseOrder($user, $po);
 
             return Inertia::render('PurchaseOrder/Edit', [
-                'purchase_order' => new PurchaseOrderResource($po),
+                'purchase_order' => (new PurchaseOrderResource($po))->withCeilings($ceilings),
                 'vendor_options' => $formData['vendor_options'],
                 'komoditas_options' => $formData['komoditas_options'],
                 'uuid' => $uuid,
@@ -229,10 +232,11 @@ class PurchaseOrderController extends Controller
 
         try {
             $po = $this->service->update($user, $uuid, $request->validated());
+            $ceilings = $this->service->getCeilingsForPurchaseOrder($user, $po);
 
             return ResponseHelper::success(
                 "Perubahan pada Purchase Order {$po->nomor_po} berhasil disimpan.",
-                new PurchaseOrderResource($po),
+                (new PurchaseOrderResource($po))->withCeilings($ceilings),
                 route('purchase-order.show', $po->uuid)
             );
         } catch (ModelNotFoundException) {

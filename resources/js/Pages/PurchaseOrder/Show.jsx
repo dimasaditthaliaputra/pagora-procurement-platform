@@ -281,7 +281,7 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead className="pl-5">Jalur</TableHead>
-                                        <TableHead>Armada / Ekspedisi</TableHead>
+                                        <TableHead>Armada Ekspedisi</TableHead>
                                         <TableHead>Nomor Plat</TableHead>
                                         <TableHead>Estimasi Tiba (ETA)</TableHead>
                                         <TableHead>Status Logistik</TableHead>

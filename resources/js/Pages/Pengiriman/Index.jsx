@@ -289,17 +289,17 @@ export default function PengirimanIndex({
 
                 {/* Filter Bar */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
-                    <div className="flex flex-1 flex-col sm:flex-row items-center gap-3">
-                        <div className="relative w-full sm:w-72">
+                    <div className="grid flex-1 grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                        <div className="relative w-full min-w-0 sm:col-span-12 lg:col-span-6">
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                             <Input
                                 placeholder="Cari nomor PO, armada, plat nomor..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="pl-9 h-9"
+                                className="pl-9 h-9 w-full bg-background"
                             />
                         </div>
-                        <div className="w-full sm:w-48">
+                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
                             <Select value={status} onValueChange={handleStatusChange}>
                                 <SelectTrigger className="h-9 text-sm w-full bg-background">
                                     <SelectValue placeholder="Semua Status" />
@@ -313,7 +313,7 @@ export default function PengirimanIndex({
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div className="w-full sm:w-44">
+                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
                             <Select value={routeFilter} onValueChange={handleRouteChange}>
                                 <SelectTrigger className="h-9 text-sm w-full bg-background">
                                     <SelectValue placeholder="Semua Jalur" />
@@ -334,7 +334,7 @@ export default function PengirimanIndex({
                             variant="ghost"
                             size="sm"
                             onClick={handleResetFilter}
-                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start lg:self-auto whitespace-nowrap"
                         >
                             <FilterX className="size-4" />
                             Reset Filter

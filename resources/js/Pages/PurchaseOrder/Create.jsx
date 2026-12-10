@@ -22,7 +22,7 @@ export default function PurchaseOrderCreate({ vendor_options = [], komoditas_opt
                             Buat Purchase Order
                         </h1>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                            PO tersimpan sebagai draf. Anda dapat langsung mengonfirmasi untuk mengajukan pesanan ke vendor.
+                            Pilih Simpan Draf untuk menyimpan sementara, atau Simpan &amp; Ajukan untuk langsung mengirim pesanan ke vendor.
                         </p>
                     </div>
                     <Button variant="outline" size="sm" asChild className="cursor-pointer shrink-0 h-8">

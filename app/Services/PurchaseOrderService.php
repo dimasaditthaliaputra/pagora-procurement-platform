@@ -109,7 +109,18 @@ class PurchaseOrderService
     /**
      * Retrieve options for creating / editing a Purchase Order.
      *
-     * @return array{vendor_options: list<array{value: string, label: string}>, komoditas_options: list<array{value: string, label: string, satuan: string, harga_pagu: float|null}>}
+     * @return array{
+     *     vendor_options: list<array{
+     *         value: string,
+     *         label: string,
+     *         pic_name: string|null,
+     *         phone: string|null,
+     *         contact_email: string|null,
+     *         location: string|null,
+     *         is_pkp: bool
+     *     }>,
+     *     komoditas_options: list<array{value: string, label: string, satuan: string, harga_pagu: float|null}>
+     * }
      */
     public function getFormData(User $actor): array
     {
@@ -121,13 +132,31 @@ class PurchaseOrderService
             ->where('tenant_id', $tenantId)
             ->where('status', StatusKerjaSama::Agreed->value)
             ->whereNull('blocked_at')
-            ->with(['vendor:id,uuid,company_name,is_active,blocked_at'])
+            ->with([
+                'vendor:id,uuid,company_name,business_entity,is_pkp,contact_email,phone,city,province,is_active,blocked_at',
+                'vendor.users' => fn ($q) => $q->select(['id', 'vendor_id', 'name'])
+                    ->where('is_active', true)
+                    ->orderBy('id'),
+            ])
             ->get()
             ->filter(fn (KerjaSama $ks) => $ks->vendor && $ks->vendor->is_active && $ks->vendor->blocked_at === null)
-            ->map(fn (KerjaSama $ks) => [
-                'value' => $ks->vendor->uuid,
-                'label' => $ks->vendor->company_name,
-            ])
+            ->map(function (KerjaSama $ks): array {
+                $vendor = $ks->vendor;
+                $picUser = $vendor->users->first();
+                $location = collect([$vendor->city, $vendor->province])
+                    ->filter(fn (?string $part): bool => is_string($part) && trim($part) !== '')
+                    ->implode(', ');
+
+                return [
+                    'value' => $vendor->uuid,
+                    'label' => $vendor->company_name,
+                    'pic_name' => $picUser?->name,
+                    'phone' => $vendor->phone,
+                    'contact_email' => $vendor->contact_email,
+                    'location' => $location !== '' ? $location : null,
+                    'is_pkp' => (bool) $vendor->is_pkp,
+                ];
+            })
             ->values()
             ->all();
 
@@ -153,7 +182,7 @@ class PurchaseOrderService
 
         $komoditasOptions = $commodities->map(function (Komoditas $commodity) use ($ceilingsByComId) {
             $ceiling = $ceilingsByComId->get($commodity->id);
-            $hargaPagu = $ceiling !== null ? (float) $ceiling->recommended_ceiling_price : null;
+            $hargaPagu = $ceiling !== null ? (float) round((float) $ceiling->recommended_ceiling_price) : null;
 
             return [
                 'value' => $commodity->uuid,
@@ -195,7 +224,7 @@ class PurchaseOrderService
         return $this->pricePredictionService
             ->latestCeilingsForCommodities($commodityIds)
             ->mapWithKeys(fn ($prediction, $commodityId): array => [
-                (int) $commodityId => (float) $prediction->recommended_ceiling_price,
+                (int) $commodityId => (float) round((float) $prediction->recommended_ceiling_price),
             ])
             ->all();
     }
@@ -261,6 +290,10 @@ class PurchaseOrderService
 
         $this->invalidatePurchaseOrderDashboards($tenantId, (int) $vendor->id);
 
+        if (! empty($validated['ajukan'])) {
+            return $this->konfirmasi($actor, $po->uuid);
+        }
+
         return $po;
     }
 
@@ -324,6 +357,10 @@ class PurchaseOrderService
 
         $this->invalidatePurchaseOrderDashboards($tenantId, $oldVendorId);
         $this->invalidatePurchaseOrderDashboards($tenantId, (int) $vendor->id);
+
+        if (! empty($validated['ajukan'])) {
+            return $this->konfirmasi($actor, $updatedPo->uuid);
+        }
 
         return $updatedPo;
     }
@@ -579,15 +616,16 @@ class PurchaseOrderService
             }
 
             $qty = (float) $item['jumlah_pesanan'];
+            $unitCeiling = $ceiling !== null ? (float) round((float) $ceiling->recommended_ceiling_price) : null;
 
-            $totalPagu = $ceiling !== null && $totalPagu !== null
-                ? $totalPagu + ($qty * (float) $ceiling->recommended_ceiling_price)
+            $totalPagu = $unitCeiling !== null && $totalPagu !== null
+                ? $totalPagu + round($qty * $unitCeiling)
                 : null;
 
             $items[] = [
                 'komoditas_id' => $commodity->id,
                 'jumlah_pesanan' => $qty,
-                'estimated_unit_price' => (float) $item['harga_satuan_po'],
+                'estimated_unit_price' => (float) round((float) $item['harga_satuan_po']),
             ];
         }
 

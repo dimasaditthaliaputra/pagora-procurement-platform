@@ -116,11 +116,15 @@ class PurchaseOrderController extends Controller
         $user = $request->user();
 
         try {
+            $shouldSubmit = $request->boolean('ajukan');
             $po = $this->service->create($user, $request->validated());
             $ceilings = $this->service->getCeilingsForPurchaseOrder($user, $po);
+            $message = $shouldSubmit
+                ? "Purchase Order {$po->nomor_po} berhasil dibuat dan diajukan ke vendor."
+                : "Draf Purchase Order {$po->nomor_po} berhasil dibuat.";
 
             return ResponseHelper::created(
-                "Draf Purchase Order {$po->nomor_po} berhasil dibuat.",
+                $message,
                 (new PurchaseOrderResource($po))->withCeilings($ceilings),
                 route('purchase-order.show', $po->uuid)
             );
@@ -231,11 +235,15 @@ class PurchaseOrderController extends Controller
         $user = $request->user();
 
         try {
+            $shouldSubmit = $request->boolean('ajukan');
             $po = $this->service->update($user, $uuid, $request->validated());
             $ceilings = $this->service->getCeilingsForPurchaseOrder($user, $po);
+            $message = $shouldSubmit
+                ? "Perubahan pada Purchase Order {$po->nomor_po} disimpan dan diajukan ke vendor."
+                : "Perubahan pada Purchase Order {$po->nomor_po} berhasil disimpan.";
 
             return ResponseHelper::success(
-                "Perubahan pada Purchase Order {$po->nomor_po} berhasil disimpan.",
+                $message,
                 (new PurchaseOrderResource($po))->withCeilings($ceilings),
                 route('purchase-order.show', $po->uuid)
             );

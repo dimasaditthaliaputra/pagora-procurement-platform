@@ -29,6 +29,7 @@ class StorePurchaseOrderRequest extends FormRequest
             'vendor_uuid' => ['required', 'string', 'uuid'],
             'tanggal_po' => ['required', 'date', 'after_or_equal:today'],
             'catatan' => ['nullable', 'string', 'max:1000'],
+            'ajukan' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.komoditas_uuid' => ['required', 'string', 'uuid', 'distinct'],
             'items.*.jumlah_pesanan' => ['required', 'numeric', 'gt:0'],

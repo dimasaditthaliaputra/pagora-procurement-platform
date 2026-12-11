@@ -187,7 +187,7 @@ export function getSengketaColumns({ onSortChange }) {
                                         <DropdownMenuItem asChild className="cursor-pointer">
                                             <a href={dispute.export_url} className="cursor-pointer whitespace-nowrap">
                                                 <Download className="mr-2 size-4 shrink-0" />
-                                                Unduh Dokumen (PDF)
+                                                Unduh Dokumen PDF
                                             </a>
                                         </DropdownMenuItem>
                                     </>

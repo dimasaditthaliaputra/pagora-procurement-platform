@@ -242,10 +242,10 @@ export default function LogSengketaIndex({
                         tone="bg-muted text-foreground"
                     />
                     <StatCard
-                        title="Terbuka (Perlu Ditinjau)"
+                        title="Perlu Ditinjau"
                         value={statistics.open ?? 0}
                         unit="Sengketa"
-                        caption="Belum ditinjau Manajemen / Owner"
+                        caption="Belum ditinjau Manajemen atau Owner"
                         icon={ShieldAlert}
                         tone="bg-amber-500/10 text-amber-600 dark:text-amber-400"
                     />

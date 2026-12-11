@@ -64,6 +64,7 @@ class PembayaranTest extends TestCase
             'services.midtrans.server_key' => self::SERVER_KEY,
             'services.midtrans.client_key' => 'SB-Mid-client-test',
             'services.midtrans.is_production' => false,
+            'services.midtrans.notification_url' => null,
         ]);
 
         $this->tenantA = PerusahaanBuyer::factory()->create();
@@ -131,6 +132,18 @@ class PembayaranTest extends TestCase
 
         $this->assertSame(1, Payment::query()->count());
         Http::assertSentCount(1);
+    }
+
+    public function test_snap_request_overrides_the_notification_url_only_when_configured(): void
+    {
+        $url = 'https://pagora.test/pembayaran/midtrans/notifikasi';
+
+        $this->actingAs($this->purchasingA)->postJson("/pembayaran/{$this->matchedInvoice('1000000')->uuid}")->assertSuccessful();
+        Http::assertSent(fn (Request $request): bool => ! $request->hasHeader('X-Override-Notification'));
+
+        config(['services.midtrans.notification_url' => $url]);
+        $this->actingAs($this->purchasingA)->postJson("/pembayaran/{$this->matchedInvoice('2000000')->uuid}")->assertSuccessful();
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('X-Override-Notification', $url));
     }
 
     public function test_payment_is_refused_unless_the_invoice_is_ready_to_pay(): void

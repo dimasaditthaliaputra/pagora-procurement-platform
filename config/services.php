@@ -55,6 +55,8 @@ return [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
         'timeout' => (int) env('MIDTRANS_TIMEOUT', 20),
+        // Overrides the dashboard Notification URL, for a Midtrans account shared with another app.
+        'notification_url' => env('MIDTRANS_NOTIFICATION_URL'),
     ],
 
     'google' => [

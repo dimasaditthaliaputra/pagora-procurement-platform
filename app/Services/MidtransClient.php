@@ -42,7 +42,11 @@ class MidtransClient
      */
     public function createSnapTransaction(array $payload): array
     {
-        $body = $this->send(fn (PendingRequest $http) => $http->post($this->snapBaseUrl().'/snap/v1/transactions', $payload));
+        $notificationUrl = config('services.midtrans.notification_url');
+
+        $body = $this->send(fn (PendingRequest $http) => $http
+            ->withHeaders(filled($notificationUrl) ? ['X-Override-Notification' => $notificationUrl] : [])
+            ->post($this->snapBaseUrl().'/snap/v1/transactions', $payload));
 
         if (! is_string($body['token'] ?? null)) {
             throw new MidtransException('Midtrans tidak mengembalikan token pembayaran.');

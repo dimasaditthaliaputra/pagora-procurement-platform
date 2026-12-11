@@ -10,7 +10,16 @@ const significant = (text) => text.replace(/[^\d,]/g, '');
  * Rupiah input with live thousand separators ("15.000"). `value` / `onValueChange` use a plain
  * numeric string ("15000", "15000.5"), so it drops into `useForm` without changing validation.
  */
-export function CurrencyInput({ value, onValueChange, maxDecimals = 2, className, ...props }) {
+export function CurrencyInput({
+    value,
+    onValueChange,
+    maxDecimals = 2,
+    allowNegative = false,
+    onKeyDown,
+    onPaste,
+    className,
+    ...props
+}) {
     const [text, setText] = useState(() => formatRupiahInput(value));
     const inputRef = useRef(null);
     const caret = useRef(null);
@@ -45,6 +54,27 @@ export function CurrencyInput({ value, onValueChange, maxDecimals = 2, className
         onValueChange(raw);
     };
 
+    const handleKeyDown = (event) => {
+        if (!allowNegative && ['-', '+', 'e', 'E'].includes(event.key)) {
+            event.preventDefault();
+            return;
+        }
+        if (!allowNegative && event.key === 'ArrowDown' && Number(value || 0) <= 0) {
+            event.preventDefault();
+            return;
+        }
+        onKeyDown?.(event);
+    };
+
+    const handlePaste = (event) => {
+        const pasted = event.clipboardData?.getData('text') ?? '';
+        if (!allowNegative && /^\s*-/.test(pasted)) {
+            event.preventDefault();
+            return;
+        }
+        onPaste?.(event);
+    };
+
     return (
         <div className="relative">
             <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-sm text-muted-foreground">Rp</span>
@@ -55,6 +85,8 @@ export function CurrencyInput({ value, onValueChange, maxDecimals = 2, className
                 autoComplete="off"
                 value={text}
                 onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
                 className={cn('pl-9 tabular-nums', className)}
                 {...props}
             />

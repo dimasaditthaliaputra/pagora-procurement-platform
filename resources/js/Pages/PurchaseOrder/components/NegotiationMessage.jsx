@@ -41,22 +41,47 @@ export function NegotiationMessage({ message, ceilingByItem = {} }) {
     const unit = item?.unit ? ` per ${item.unit}` : '';
 
     if (message.type === 'system') {
-        const tone = message.message?.startsWith('Semua item disepakati') ? 'success' : message.message?.includes('dibatalkan') ? 'danger' : 'default';
-        return <SystemPill icon={tone === 'success' ? CheckCircle2 : Info} tone={tone}>{message.message} · {time}</SystemPill>;
+        const rawMessage = (message.message ?? '').trim().replace(/\.+$/, '');
+        const isAgreed =
+            rawMessage.startsWith('Seluruh item telah disepakati') ||
+            rawMessage.startsWith('Semua item disepakati');
+        const tone = isAgreed ? 'success' : rawMessage.includes('dibatalkan') ? 'danger' : 'default';
+
+        return (
+            <SystemPill icon={tone === 'success' ? CheckCircle2 : Info} tone={tone}>
+                {rawMessage} · {time}
+            </SystemPill>
+        );
     }
 
     if (message.type === 'acceptance') {
+        const roleSuffix = sender?.role_label ? ` (${sender.role_label})` : '';
+
         return (
             <SystemPill icon={CheckCircle2} tone="success">
-                {sender.name} menyetujui {formatRupiah(message.offer_amount)}{unit} untuk {item?.name} · {time}
+                {sender?.name ?? 'Pengguna'}
+                {roleSuffix} menyetujui harga {formatRupiah(message.offer_amount)}
+                {unit} untuk {item?.name} · {time}
             </SystemPill>
         );
     }
 
     if (message.type === 'item_removed') {
+        const actorLabel = sender?.role_label || sender?.name || 'Pembeli';
+        const reason = message.message?.trim();
+
         return (
             <SystemPill icon={MinusCircle} tone="danger">
-                {item?.name} dikeluarkan dari PO{message.message ? ` · ${message.message}` : ''} · {time}
+                <div className="flex flex-col gap-0.5">
+                    <span>
+                        {actorLabel} mengeluarkan {item?.name} dari PO · {time}
+                    </span>
+                    {reason && (
+                        <span className="text-[11px] opacity-90">
+                            Alasan: {reason}
+                        </span>
+                    )}
+                </div>
             </SystemPill>
         );
     }
@@ -91,7 +116,7 @@ export function NegotiationMessage({ message, ceilingByItem = {} }) {
                     {isOffer && (
                         <div>
                             <p className={cn('text-[11px] uppercase tracking-wide', mine ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-                                {vendor ? 'Tawaran Vendor' : 'Harga diajukan'} · {item?.name}
+                                {vendor ? 'Tawaran Vendor' : 'Ajuan Pembeli'} · {item?.name}
                             </p>
                             <p className="text-lg font-bold tabular-nums">
                                 {formatRupiah(message.offer_amount)}

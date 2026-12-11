@@ -55,7 +55,7 @@ export function CancelPurchaseOrderDialog({ purchaseOrder, open, onOpenChange, o
                     <Textarea
                         id="alasan_pembatalan"
                         rows={3}
-                        placeholder="Mis. penyesuaian anggaran atau perubahan kebutuhan produksi"
+                        placeholder="Contoh: Penyesuaian anggaran atau perubahan kebutuhan produksi"
                         value={data.alasan}
                         onChange={(e) => {
                             setData('alasan', e.target.value);

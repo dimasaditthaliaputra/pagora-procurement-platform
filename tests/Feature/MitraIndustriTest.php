@@ -260,40 +260,6 @@ class MitraIndustriTest extends TestCase
         $this->assertSame('Nomor NIB buram dan tidak terbaca.', $doc->rejection_reason);
     }
 
-    public function test_superadmin_can_reject_and_download_vendor_doc_via_mitra_industri(): void
-    {
-        Storage::fake('local');
-        Storage::disk('local')->put('legalitas/nib-reject.pdf', 'dummy-pdf');
-
-        $vendor = $this->createVendor([
-            'contact_email' => 'reject.vendor@rekanan.test',
-            'verification_status' => VerificationStatus::Pending,
-        ]);
-        $doc = DokumenLegalitasVendor::create([
-            'vendor_id' => $vendor->id,
-            'document_type' => 'nib',
-            'document_number' => 'NIB-00001111',
-            'file_path' => 'legalitas/nib-reject.pdf',
-            'verification_status' => VerificationStatus::Pending,
-        ]);
-
-        $this->actingAs($this->superadmin)
-            ->get("/manajemen/mitra-industri/vendor/{$doc->uuid}/file")
-            ->assertOk();
-
-        $this->actingAs($this->superadmin)->post(
-            "/manajemen/mitra-industri/vendor/{$doc->uuid}/verifikasi",
-            [
-                'aksi' => 'reject',
-                'rejection_reason' => 'Nomor NIB buram dan tidak terbaca.',
-            ]
-        )->assertSessionHas('success');
-
-        $doc->refresh();
-        $this->assertSame(VerificationStatus::Rejected, $doc->verification_status);
-        $this->assertSame('Nomor NIB buram dan tidak terbaca.', $doc->rejection_reason);
-    }
-
     public function test_superadmin_can_block_and_unblock_vendor_via_mitra_industri(): void
     {
         $vendor = $this->createVendor(['is_active' => true]);

@@ -19,7 +19,7 @@ enum DisputeResolutionType: string
         return match ($this) {
             self::Reshipment => 'Pengiriman Ulang',
             self::Return => 'Retur',
-            self::CreditNote => 'Potongan Tagihan (Credit Note)',
+            self::CreditNote => 'Potongan Tagihan',
         };
     }
 
@@ -28,7 +28,7 @@ enum DisputeResolutionType: string
         return match ($this) {
             self::Reshipment => 'Vendor mengirim ulang item yang ditolak; PO kembali Dalam Pengiriman lalu diinspeksi ulang.',
             self::Return => 'Barang yang ditolak QC dikembalikan ke Vendor dan tidak ditagihkan.',
-            self::CreditNote => 'Tagihan invoice dikurangi sebesar nominal credit note setelah dikonfirmasi Vendor.',
+            self::CreditNote => 'Nilai tagihan dikurangi sebesar nominal potongan setelah dikonfirmasi Vendor.',
         };
     }
 

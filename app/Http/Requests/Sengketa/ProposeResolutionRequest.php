@@ -28,16 +28,22 @@ class ProposeResolutionRequest extends FormRequest
     {
         $creditNote = DisputeResolutionType::CreditNote->value;
         $return = DisputeResolutionType::Return->value;
+        $isReturn = $this->input('resolution_type') === $return;
+        $maxCreditDate = now('Asia/Jakarta')->toDateString();
 
         return [
             'resolution_type' => ['bail', 'required', Rule::in(DisputeResolutionType::values())],
             'resolution_notes' => ['required', 'string', 'min:5', 'max:2000'],
-            'document_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'document_date' => [
+                'nullable',
+                'date',
+                $isReturn ? 'after_or_equal:today' : "before_or_equal:{$maxCreditDate}",
+            ],
             'invoice_uuid' => ["required_if:resolution_type,{$creditNote}", 'nullable', 'uuid'],
             'amount' => ["required_if:resolution_type,{$creditNote}", 'nullable', 'numeric', 'gt:0', 'max:9999999999999.99'],
             'items' => ["required_if:resolution_type,{$return}", 'nullable', 'array', 'min:1'],
             'items.*.receipt_item_uuid' => ['required', 'uuid', 'distinct'],
-            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999999.999'],
+            'items.*.quantity' => ['required', 'numeric', 'min:1', 'max:999999999999.999'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -55,6 +61,7 @@ class ProposeResolutionRequest extends FormRequest
             'resolution_notes.max' => 'Alasan penyelesaian maksimal 2000 karakter.',
             'document_date.date' => 'Tanggal dokumen tidak valid.',
             'document_date.before_or_equal' => 'Tanggal dokumen tidak boleh melewati hari ini.',
+            'document_date.after_or_equal' => 'Tanggal retur minimal hari ini atau setelahnya.',
             'invoice_uuid.required_if' => 'Pilih invoice yang dipotong.',
             'invoice_uuid.uuid' => 'Invoice tidak valid.',
             'amount.required_if' => 'Nominal credit note wajib diisi.',
@@ -68,7 +75,7 @@ class ProposeResolutionRequest extends FormRequest
             'items.*.receipt_item_uuid.distinct' => 'Item retur tidak boleh dipilih dua kali.',
             'items.*.quantity.required' => 'Kuantitas retur wajib diisi.',
             'items.*.quantity.numeric' => 'Kuantitas retur harus berupa angka.',
-            'items.*.quantity.gt' => 'Kuantitas retur harus lebih dari 0.',
+            'items.*.quantity.min' => 'Kuantitas retur minimal 1.',
             'items.*.quantity.max' => 'Kuantitas retur terlalu besar.',
             'items.*.notes.max' => 'Catatan item retur maksimal 500 karakter.',
         ];

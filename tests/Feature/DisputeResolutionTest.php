@@ -333,6 +333,16 @@ class DisputeResolutionTest extends TestCase
         ['dispute' => $dispute] = $this->qcDispute();
 
         $this->actingAs($this->ownerA)
+            ->get("/log-sengketa/{$dispute->uuid}/penyelesaian")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('LogSengketa/Penyelesaian')
+                ->where('form.can_reship', true)
+                ->has('form.reshipment_items', 1)
+                ->where('form.reshipment_items.0.ordered_quantity', fn ($qty): bool => (float) $qty > 0)
+                ->where('form.reshipment_items.0.rejected_quantity', fn ($qty): bool => (float) $qty > 0));
+
+        $this->actingAs($this->ownerA)
             ->postJson("/log-sengketa/{$dispute->uuid}/penyelesaian", [
                 'resolution_type' => 'reshipment',
                 'resolution_notes' => 'Vendor mengirim ulang 200 kg beras pengganti.',

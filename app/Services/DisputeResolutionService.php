@@ -78,7 +78,8 @@ class DisputeResolutionService
      *
      * @return array{
      *     creditable_invoices: list<array{uuid: string, number: string, total_amount: float, credited_amount: float, remaining_amount: float}>,
-     *     returnable_items: list<array{receipt_item_uuid: string, commodity_name: string, unit: string, rejected_quantity: float, returned_quantity: float, remaining_quantity: float}>,
+     *     returnable_items: list<array{receipt_item_uuid: string, commodity_name: string, unit: string, ordered_quantity: float, rejected_quantity: float, returned_quantity: float, remaining_quantity: float}>,
+     *     reshipment_items: list<array{po_item_uuid: string, receipt_item_uuid: string, commodity_name: string, unit: string, ordered_quantity: float, rejected_quantity: float, shortage_quantity: float, notes: string|null}>,
      *     can_reship: bool
      * }
      */
@@ -107,6 +108,7 @@ class DisputeResolutionService
         );
 
         $returnableItems = $rejectedLines->map(function (PenerimaanBarangItem $line) use ($returned): array {
+            $ordered = round((float) ($line->poItem?->jumlah_pesanan ?? 0), 3);
             $rejected = (float) $line->received_quantity;
             $alreadyReturned = $returned[(int) $line->id] ?? 0.0;
             $commodity = $line->poItem?->komoditas;
@@ -115,15 +117,42 @@ class DisputeResolutionService
                 'receipt_item_uuid' => $line->uuid,
                 'commodity_name' => $commodity?->name ?? 'Komoditas',
                 'unit' => $commodity?->unit ?? 'kg',
+                'ordered_quantity' => $ordered,
                 'rejected_quantity' => $rejected,
                 'returned_quantity' => $alreadyReturned,
                 'remaining_quantity' => round(max(0.0, $rejected - $alreadyReturned), 3),
             ];
         })->values()->all();
 
+        $reshipmentItems = $rejectedLines
+            ->groupBy('purchase_order_item_id')
+            ->map(static function (Collection $lines): array {
+                /** @var PenerimaanBarangItem $latestLine */
+                $latestLine = $lines->sortByDesc('id')->first();
+                $poItem = $latestLine->poItem;
+                $commodity = $poItem?->komoditas;
+                $ordered = round((float) ($poItem?->jumlah_pesanan ?? 0), 3);
+                $rejectedReceived = round((float) $latestLine->received_quantity, 3);
+                $shortage = round(max(0.0, $ordered - $rejectedReceived), 3);
+
+                return [
+                    'po_item_uuid' => $poItem?->uuid ?? $latestLine->uuid,
+                    'receipt_item_uuid' => $latestLine->uuid,
+                    'commodity_name' => $commodity?->name ?? 'Komoditas',
+                    'unit' => $commodity?->unit ?? 'kg',
+                    'ordered_quantity' => $ordered,
+                    'rejected_quantity' => $rejectedReceived,
+                    'shortage_quantity' => $shortage,
+                    'notes' => $latestLine->notes,
+                ];
+            })
+            ->values()
+            ->all();
+
         return [
             'creditable_invoices' => $creditableInvoices,
             'returnable_items' => $returnableItems,
+            'reshipment_items' => $reshipmentItems,
             'can_reship' => $purchaseOrder->status === StatusPurchaseOrder::PartiallyReceived,
         ];
     }

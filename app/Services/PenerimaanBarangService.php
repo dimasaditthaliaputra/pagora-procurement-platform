@@ -391,12 +391,20 @@ class PenerimaanBarangService
         Gate::forUser($actor)->authorize('inspeksi', $po);
 
         /** @var Pengiriman|null $shipment */
-        $shipment = $po->pengiriman->firstWhere('status', StatusPengiriman::InTransit)
-            ?? $po->pengiriman->first();
+        $shipment = $po->pengiriman
+            ->filter(fn (Pengiriman $s): bool => $s->status === StatusPengiriman::Arrived && $s->goodsReceipt === null)
+            ->sortByDesc('id')
+            ->first();
 
         if ($shipment === null) {
+            $hasInTransitShipment = $po->pengiriman->contains(
+                fn (Pengiriman $s): bool => $s->status === StatusPengiriman::InTransit
+            );
+
             throw ValidationException::withMessages([
-                'purchase_order_uuid' => "Purchase Order {$po->nomor_po} belum memiliki laporan pengiriman logistik dari vendor.",
+                'purchase_order_uuid' => $hasInTransitShipment
+                    ? "Pengiriman untuk Purchase Order {$po->nomor_po} masih berstatus Dalam Pengiriman. Konfirmasikan status Tiba di Tujuan terlebih dahulu sebelum melakukan inspeksi QC."
+                    : "Purchase Order {$po->nomor_po} belum memiliki laporan pengiriman berstatus Tiba di Tujuan yang siap diinspeksi.",
             ]);
         }
 
@@ -846,8 +854,11 @@ class PenerimaanBarangService
     public function formatInspectablePurchaseOrder(PurchaseOrder $po): array
     {
         /** @var Pengiriman|null $activeShipment */
-        $activeShipment = $po->pengiriman->firstWhere('status', StatusPengiriman::InTransit)
-            ?? $po->pengiriman->first();
+        $activeShipment = $po->pengiriman
+            ->filter(fn (Pengiriman $s): bool => $s->status === StatusPengiriman::Arrived && $s->goodsReceipt === null)
+            ->sortByDesc('id')
+            ->first()
+            ?? $po->pengiriman->sortByDesc('id')->first();
 
         $inspectableUuids = $this->resolveInspectablePoItems($po)->pluck('uuid')->flip();
         $tenantId = (int) $po->perusahaan_buyer_id;
@@ -884,7 +895,7 @@ class PenerimaanBarangService
             'po_number' => $po->nomor_po,
             'po_date' => $po->tanggal_po?->format('Y-m-d') ?? (string) $po->tanggal_po,
             'status' => $po->status->value,
-            'status_label' => $po->status->label(),
+            'status_label' => StatusPengiriman::Arrived->label(),
             'notes' => $po->catatan,
             'vendor_name' => $po->vendor?->company_name ?? 'Vendor',
             'vendor_phone' => $po->vendor?->phone,

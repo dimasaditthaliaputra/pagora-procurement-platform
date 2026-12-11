@@ -10,9 +10,9 @@ import {
     ClipboardCheck,
     FileText,
     MapPin,
+    Scale,
     ShieldAlert,
     Truck,
-    UserCheck,
 } from 'lucide-react';
 import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
 import DashboardLayout from '@/Layouts/DashboardLayout';
@@ -69,7 +69,7 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                             <span>Hasil Inspeksi Penerimaan Barang</span>
                             {po?.po_number && (
                                 <span className="font-mono text-muted-foreground">
-                                    · {po.po_number}
+                                    {po.po_number}
                                 </span>
                             )}
                             <InspectionOverallBadge
@@ -141,9 +141,8 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <DetailRow label="Petugas Pemeriksa (QC Gudang)">
+                            <DetailRow label="Petugas Pemeriksa">
                                 <span className="inline-flex items-center gap-1.5">
-                                    <UserCheck className="size-4 text-muted-foreground" />
                                     {receipt?.inspector?.name ?? 'QC Gudang'}
                                 </span>
                             </DetailRow>
@@ -154,17 +153,17 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                                 </span>
                             </DetailRow>
                             <DetailRow label="Nomor Plat Dicocokkan di Gudang">
-                                <span className="inline-flex items-center rounded-md border bg-muted/40 px-2.5 py-0.5 font-mono text-sm font-bold tracking-wider">
+                                <span className="uppercase">
                                     {receipt?.matched_plate_number || '-'}
                                 </span>
                             </DetailRow>
                             <DetailRow label="Armada &amp; Jalur Pengiriman">
                                 <span>
-                                    {shipment?.carrier_name ?? '-'} ({shipment?.route ?? '-'})
+                                    {shipment?.carrier_name ?? '-'} - {shipment?.route ?? '-'}
                                 </span>
                             </DetailRow>
                             <DetailRow label="Status Purchase Order">
-                                <Badge variant="outline">{po?.status_label ?? '-'}</Badge>
+                                <span className="font-medium text-foreground">{po?.status_label ?? '-'}</span>
                             </DetailRow>
                             <DetailRow label="Catatan Umum Pemeriksaan">
                                 <span className="font-normal text-muted-foreground">
@@ -187,10 +186,10 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                                     {po?.vendor?.company_name ?? 'Vendor'}
                                 </span>
                             </DetailRow>
-                            <DetailRow label="Perusahaan Buyer">
+                            <DetailRow label="Perusahaan Pembeli">
                                 <span className="inline-flex items-center gap-1.5">
                                     <Building2 className="size-4 text-primary shrink-0" />
-                                    {po?.tenant?.company_name ?? 'Perusahaan Buyer'}
+                                    {po?.tenant?.company_name ?? 'Perusahaan Pembeli'}
                                 </span>
                             </DetailRow>
                             <DetailRow label="Lokasi Gudang Penerimaan">
@@ -221,6 +220,15 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                             const isRejected = item.status === 'rejected';
                             const photos = item.photos ?? [];
                             const dispute = item.dispute;
+                            const orderedQty = Number(item.ordered_quantity ?? 0);
+                            const receivedQty = Number(item.received_quantity ?? 0);
+                            const shortageQty = Number(
+                                item.shortage_quantity ?? Math.max(0, orderedQty - receivedQty)
+                            );
+                            const shrinkagePercent = Number(
+                                item.shrinkage_percent ??
+                                    (orderedQty > 0 ? (shortageQty / orderedQty) * 100 : 0)
+                            );
 
                             return (
                                 <div
@@ -254,19 +262,29 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                                                     Kuantitas Dipesan
                                                 </span>
                                                 <span className="font-semibold text-sm text-foreground tabular-nums">
-                                                    {formatNumber(item.ordered_quantity)}{' '}
+                                                    {formatNumber(orderedQty)}{' '}
                                                     {item.unit}
                                                 </span>
                                             </div>
                                             <div>
                                                 <span className="text-muted-foreground block">
-                                                    Kuantitas Diterima QC
+                                                    Kuantitas Diterima
                                                 </span>
                                                 <span className="font-bold text-sm text-foreground tabular-nums">
-                                                    {formatNumber(item.received_quantity)}{' '}
+                                                    {formatNumber(receivedQty)}{' '}
                                                     {item.unit}
                                                 </span>
                                             </div>
+                                            {isRejected && (
+                                                <div>
+                                                    <span className="text-muted-foreground block">
+                                                        Kuantitas Ditolak &amp; Selisih
+                                                    </span>
+                                                    <span className="font-bold text-sm text-destructive tabular-nums">
+                                                        {formatNumber(shortageQty)} {item.unit} ({formatNumber(shrinkagePercent)}%)
+                                                    </span>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
 
@@ -276,7 +294,7 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-xs font-semibold text-destructive flex items-center gap-1.5">
                                                         <ShieldAlert className="size-3.5" />
-                                                        Laporan Kerusakan / Ketidaksesuaian QC Gudang
+                                                        Laporan Kerusakan &amp; Penolakan QC
                                                     </span>
                                                     {dispute && (
                                                         <DamageTriggerBadge
@@ -286,22 +304,40 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                                                     )}
                                                 </div>
 
-                                                {item.damage_report_url && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        asChild
-                                                        className="h-8 text-xs w-fit cursor-pointer"
-                                                    >
-                                                        <Link href={item.damage_report_url}>
-                                                            <ShieldAlert className="mr-1.5 size-3.5 text-destructive" />
-                                                            Buka Berita Acara Kerusakan
-                                                        </Link>
-                                                    </Button>
-                                                )}
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    {dispute?.uuid && dispute?.can_view_dispute && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            asChild
+                                                            className="h-8 text-xs w-fit cursor-pointer bg-background"
+                                                        >
+                                                            <Link href={`/log-sengketa/${dispute.uuid}`}>
+                                                                <Scale className="mr-1.5 size-3.5 text-primary" />
+                                                                Lihat Log Sengketa
+                                                            </Link>
+                                                        </Button>
+                                                    )}
+                                                    {item.damage_report_url && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            asChild
+                                                            className="h-8 text-xs w-fit cursor-pointer bg-background"
+                                                        >
+                                                            <Link href={item.damage_report_url}>
+                                                                <ShieldAlert className="mr-1.5 size-3.5 text-destructive" />
+                                                                Buka Berita Acara Kerusakan
+                                                            </Link>
+                                                        </Button>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             <div className="space-y-1">
+                                                <span className="text-xs font-medium text-muted-foreground block">
+                                                    Alasan Penolakan
+                                                </span>
                                                 <p className="text-sm text-foreground whitespace-pre-line">
                                                     {item.notes || '-'}
                                                 </p>
@@ -311,8 +347,7 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                                                 <div className="space-y-2">
                                                     <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                                                         <Camera className="size-3.5 text-muted-foreground" />
-                                                        Foto Bukti Ketidaksesuaian ({photos.length}{' '}
-                                                        Foto - Immutable)
+                                                        Foto Bukti Ketidaksesuaian ({photos.length} Foto)
                                                     </span>
                                                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                                                         {photos.map((photo) => (

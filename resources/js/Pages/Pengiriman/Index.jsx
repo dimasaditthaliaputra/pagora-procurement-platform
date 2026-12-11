@@ -24,6 +24,7 @@ import {
     SelectValue,
 } from '@/Components/ui/select';
 import { getColumns } from '@/Pages/Pengiriman/columns';
+import { KonfirmasiTibaDialog } from '@/Pages/Pengiriman/components/KonfirmasiTibaDialog';
 
 export default function PengirimanIndex({
     shipments,
@@ -52,6 +53,7 @@ export default function PengirimanIndex({
     const [status, setStatus] = useState(filters.status ?? 'all');
     const [routeFilter, setRouteFilter] = useState(filters.route ?? 'all');
     const [vendorUuid, setVendorUuid] = useState(filters.vendor_uuid ?? 'all');
+    const [confirmArrivedTarget, setConfirmArrivedTarget] = useState(null);
     const [sorting, setSorting] = useState(() => {
         if (filters.sort) {
             return [{ id: filters.sort, desc: filters.direction === 'desc' }];
@@ -149,7 +151,12 @@ export default function PengirimanIndex({
     };
 
     const columns = useMemo(
-        () => getColumns({ onSortChange: handleSortChange, isVendor }),
+        () =>
+            getColumns({
+                onSortChange: handleSortChange,
+                isVendor,
+                onMarkArrived: (shipment) => setConfirmArrivedTarget(shipment),
+            }),
         [isVendor, sorting]
     );
 
@@ -397,6 +404,16 @@ export default function PengirimanIndex({
                     />
                 </div>
             </div>
+
+            <KonfirmasiTibaDialog
+                shipment={confirmArrivedTarget}
+                open={Boolean(confirmArrivedTarget)}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setConfirmArrivedTarget(null);
+                    }
+                }}
+            />
         </DashboardLayout>
     );
 }

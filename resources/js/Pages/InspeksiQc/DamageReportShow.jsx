@@ -197,7 +197,7 @@ export default function InspeksiQcDamageReportShow({ damage_report: rawReport })
                                 </div>
                             </DetailRow>
                             <DetailRow label="Nomor Plat Armada Dicocokkan">
-                                <span className="inline-flex items-center rounded-md border bg-muted/40 px-2.5 py-0.5 font-mono text-sm font-bold tracking-wider">
+                                <span className="uppercase">
                                     {report?.matched_plate_number || '-'}
                                 </span>
                             </DetailRow>

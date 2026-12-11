@@ -59,6 +59,10 @@ class PengirimanResource extends JsonResource
             ? $po->status->label()
             : ucfirst(str_replace('_', ' ', $poStatusValue));
 
+        $hasBeenInspected = $this->relationLoaded('goodsReceipt')
+            ? $this->goodsReceipt !== null
+            : $this->goodsReceipt()->exists();
+
         return [
             'uuid' => $this->uuid,
             'route' => $this->route,
@@ -104,8 +108,13 @@ class PengirimanResource extends JsonResource
             'can' => [
                 'view' => (bool) $user?->can('view', $this->resource),
                 'view_purchase_order' => $po !== null && (bool) $user?->can('view', $po),
-                'inspect' => $po !== null
+                'mark_arrived' => $po !== null
                     && $statusEnum === StatusPengiriman::InTransit
+                    && $po->status->bisaDiinspeksi()
+                    && (bool) $user?->can('markArrived', $this->resource),
+                'inspect' => $po !== null
+                    && $statusEnum === StatusPengiriman::Arrived
+                    && ! $hasBeenInspected
                     && (bool) $user?->can('inspeksi', $po),
             ],
         ];

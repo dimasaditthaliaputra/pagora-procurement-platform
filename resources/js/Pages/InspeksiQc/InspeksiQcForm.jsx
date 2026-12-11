@@ -240,16 +240,16 @@ export function InspeksiQcForm({
 
         if (!data.purchase_order_uuid) {
             nextErrors.purchase_order_uuid =
-                'Pesanan (Purchase Order) yang berstatus Dalam Pengiriman wajib dipilih.';
+                'Pesanan yang berstatus Tiba di Tujuan wajib dipilih.';
         }
 
         const plate = (data.matched_plate_number || '').trim();
         if (
             plate !== '' &&
-            (plate.length < 3 || plate.length > 20 || !/^[A-Za-z0-9\s\-]+$/.test(plate))
+            (plate.length < 3 || plate.length > 20 || !/^[A-Za-z0-9\s-]+$/.test(plate))
         ) {
             nextErrors.matched_plate_number =
-                'Nomor plat armada harus 3–20 karakter (huruf, angka, spasi, atau tanda hubung).';
+                'Nomor plat armada harus 3-20 karakter (huruf, angka, spasi, atau tanda hubung).';
         }
 
         if (!selectedPo || data.items.length === 0) {
@@ -339,6 +339,19 @@ export function InspeksiQcForm({
         return { accepted, rejected, hasRejection: rejected > 0 };
     }, [data.items]);
 
+    const normalizePlate = (val) => (val || '').trim().replace(/\s+/g, ' ').toUpperCase();
+    const enteredPlate = normalizePlate(data.matched_plate_number);
+    const vendorReportedPlate = selectedPo?.shipment?.vehicle_plate_number ?? '';
+    const normalizedVendorPlate = normalizePlate(vendorReportedPlate);
+    const isPlateMatched =
+        enteredPlate !== '' &&
+        normalizedVendorPlate !== '' &&
+        enteredPlate === normalizedVendorPlate;
+    const isPlateMismatch =
+        enteredPlate !== '' &&
+        normalizedVendorPlate !== '' &&
+        enteredPlate !== normalizedVendorPlate;
+
     const submitButtonLabel = summaryCounts.hasRejection
         ? 'Simpan Form Penolakan'
         : 'Simpan Form Persetujuan';
@@ -348,23 +361,22 @@ export function InspeksiQcForm({
             <form onSubmit={handleOpenConfirm} noValidate className="space-y-6">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                     <div className="lg:col-span-2 space-y-6">
-                        {/* Langkah 1: Pilih Pesanan Berstatus In Transit & Pencocokan Armada */}
+                        {/* Langkah 1: Pilih Pesanan Tiba di Tujuan & Pencocokan Armada */}
                         <Card className="shadow-sm">
                             <CardHeader>
                                 <CardTitle className="text-base font-semibold flex items-center gap-2">
                                     <Truck className="size-4 text-primary" />
-                                    Pilih Pesanan &amp; Pencocokan Armada (In Transit)
+                                    Pilih Pesanan &amp; Pencocokan Armada
                                 </CardTitle>
                                 <CardDescription>
-                                    Pilih pesanan berstatus Dalam Pengiriman (In Transit) untuk
-                                    memuat rincian barang dan mencocokkan plat nomor kendaraan di
-                                    gudang.
+                                    Pilih pesanan berstatus Tiba di Tujuan untuk memuat rincian
+                                    barang dan mencocokkan plat nomor kendaraan di gudang.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-5">
                                 <div className="space-y-2">
                                     <Label htmlFor="purchase_order_uuid">
-                                        Pesanan Dalam Pengiriman (In Transit) *
+                                        Pesanan Tiba di Tujuan *
                                     </Label>
                                     <Combobox
                                         options={comboboxOptions}
@@ -372,11 +384,11 @@ export function InspeksiQcForm({
                                         onChange={handleSelectOrder}
                                         placeholder={
                                             comboboxOptions.length > 0
-                                                ? 'Pilih Purchase Order berstatus In Transit...'
-                                                : 'Tidak ada pesanan berstatus In Transit saat ini'
+                                                ? 'Pilih pesanan berstatus Tiba di Tujuan...'
+                                                : 'Tidak ada pesanan berstatus Tiba di Tujuan saat ini'
                                         }
                                         searchPlaceholder="Cari nomor PO, vendor, atau plat armada..."
-                                        emptyMessage="Pesanan In Transit tidak ditemukan."
+                                        emptyMessage="Pesanan Tiba di Tujuan tidak ditemukan."
                                         disabled={processing || comboboxOptions.length === 0}
                                         error={errors.purchase_order_uuid}
                                         className="min-h-10"
@@ -409,7 +421,7 @@ export function InspeksiQcForm({
                                                 }}
                                                 aria-invalid={Boolean(errors.matched_plate_number)}
                                                 className={cn(
-                                                    'font-mono uppercase tracking-wider min-h-10',
+                                                    'min-h-10',
                                                     errors.matched_plate_number &&
                                                         'border-destructive focus-visible:ring-destructive'
                                                 )}
@@ -418,12 +430,31 @@ export function InspeksiQcForm({
                                                 <p className="text-sm text-destructive">
                                                     {errors.matched_plate_number}
                                                 </p>
+                                            ) : isPlateMatched ? (
+                                                <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                                                    <CheckCircle2 className="size-3.5 shrink-0" />
+                                                    <span>
+                                                        Cocok dengan plat laporan vendor:{' '}
+                                                        <strong className="font-semibold uppercase">
+                                                            {vendorReportedPlate}
+                                                        </strong>
+                                                    </span>
+                                                </p>
+                                            ) : isPlateMismatch ? (
+                                                <p className="text-xs font-medium text-amber-600 dark:text-amber-400 inline-flex items-center gap-1">
+                                                    <AlertTriangle className="size-3.5 shrink-0" />
+                                                    <span>
+                                                        Berbeda dari laporan vendor:{' '}
+                                                        <strong className="font-semibold uppercase">
+                                                            {vendorReportedPlate}
+                                                        </strong>
+                                                    </span>
+                                                </p>
                                             ) : (
                                                 <p className="text-xs text-muted-foreground">
                                                     Dilaporkan vendor:{' '}
-                                                    <strong className="font-mono text-foreground">
-                                                        {selectedPo.shipment
-                                                            ?.vehicle_plate_number ?? '-'}
+                                                    <strong className="font-semibold text-foreground uppercase">
+                                                        {vendorReportedPlate || '-'}
                                                     </strong>
                                                 </p>
                                             )}
@@ -605,7 +636,7 @@ export function InspeksiQcForm({
 
                                                     <div className="rounded-lg border bg-muted/40 px-3 py-1.5 text-left sm:text-right shrink-0">
                                                         <span className="block text-[11px] text-muted-foreground">
-                                                            Kuantitas Pesanan PO (Terkunci)
+                                                            Kuantitas Pesanan
                                                         </span>
                                                         <span className="text-sm font-bold text-foreground tabular-nums">
                                                             {formatNumber(poItem.quantity)}{' '}
@@ -618,8 +649,7 @@ export function InspeksiQcForm({
                                                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start pt-1">
                                                     <div className="md:col-span-6 space-y-2">
                                                         <Label>
-                                                            Apakah Barang Sesuai? (Pilih Opsi
-                                                            Status) *
+                                                            Status Pemeriksaan Barang *
                                                         </Label>
                                                         <div
                                                             role="group"
@@ -1033,9 +1063,9 @@ export function InspeksiQcForm({
                                         Belum Ada Pesanan yang Dipilih
                                     </p>
                                     <p className="text-xs text-muted-foreground max-w-md mt-1">
-                                        Pilih Purchase Order berstatus Dalam Pengiriman (In Transit)
-                                        pada kotak pilihan di atas untuk memuat daftar barang yang
-                                        perlu diinspeksi atau dilaporkan kerusakannya.
+                                        Pilih pesanan berstatus Tiba di Tujuan pada kotak pilihan di
+                                        atas untuk memuat daftar barang yang perlu diinspeksi atau
+                                        dilaporkan kerusakannya.
                                     </p>
                                 </CardContent>
                             </Card>
@@ -1085,7 +1115,7 @@ export function InspeksiQcForm({
                                             <span className="font-mono font-bold text-base text-foreground">
                                                 {selectedPo.po_number}
                                             </span>
-                                            <Badge variant="sky">{selectedPo.status_label}</Badge>
+                                            <Badge variant="green">Tiba di Tujuan</Badge>
                                         </div>
 
                                         {selectedPo.shipment?.is_reshipment && (
@@ -1121,7 +1151,7 @@ export function InspeksiQcForm({
                                                         <span className="text-muted-foreground block">
                                                             Nomor Plat Dilaporkan Vendor
                                                         </span>
-                                                        <span className="inline-flex items-center rounded-md border bg-muted/40 px-2 py-0.5 font-mono font-bold text-foreground mt-0.5">
+                                                        <span className="font-medium text-foreground block mt-0.5 uppercase">
                                                             {
                                                                 selectedPo.shipment
                                                                     .vehicle_plate_number
@@ -1130,7 +1160,7 @@ export function InspeksiQcForm({
                                                     </div>
                                                     <div>
                                                         <span className="text-muted-foreground block">
-                                                            Estimasi Tanggal Tiba (ETA)
+                                                            Perkiraan Tiba
                                                         </span>
                                                         <span className="font-medium text-foreground inline-flex items-center gap-1.5 mt-0.5 tabular-nums">
                                                             <Calendar className="size-3.5 text-muted-foreground" />
@@ -1213,7 +1243,7 @@ export function InspeksiQcForm({
                                         <p>
                                             Laporan kerusakan beserta foto bukti bersifat{' '}
                                             <strong className="text-foreground">
-                                                permanen (immutable)
+                                                permanen
                                             </strong>
                                             , otomatis membuka sengketa &amp;{' '}
                                             <strong className="text-foreground">

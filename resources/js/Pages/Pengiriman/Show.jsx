@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -8,6 +9,7 @@ import {
     FileText,
     Lock,
     MapPin,
+    PackageCheck,
     RefreshCw,
     Truck,
 } from 'lucide-react';
@@ -28,6 +30,7 @@ import {
     TableRow,
 } from '@/Components/ui/table';
 import { ShipmentStatusBadge } from '@/Pages/Pengiriman/columns';
+import { KonfirmasiTibaDialog } from '@/Pages/Pengiriman/components/KonfirmasiTibaDialog';
 
 const LOGISTICS_STEPS = [
     { key: 'disepakati', label: 'PO Disepakati' },
@@ -86,6 +89,7 @@ export default function PengirimanShow({ shipment: rawShipment }) {
     const shipment = rawShipment?.data ?? rawShipment;
     const po = shipment?.purchase_order;
     const items = po?.items ?? [];
+    const [confirmArrivedOpen, setConfirmArrivedOpen] = useState(false);
     const todayIso = getTodayLocalIso();
     const isOverdue =
         shipment?.status === 'in_transit' &&
@@ -134,6 +138,16 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                                 Kembali
                             </Link>
                         </Button>
+                        {shipment?.can?.mark_arrived && (
+                            <Button
+                                size="sm"
+                                onClick={() => setConfirmArrivedOpen(true)}
+                                className="h-8 gap-1.5 shadow-sm cursor-pointer"
+                            >
+                                <PackageCheck className="size-3.5" />
+                                Konfirmasi Tiba di Tujuan
+                            </Button>
+                        )}
                         {shipment?.can?.inspect && po?.uuid && (
                             <Button size="sm" asChild className="h-8 gap-1.5 shadow-sm">
                                 <Link href={`/inspeksi-qc/create?po=${po.uuid}`}>
@@ -208,7 +222,7 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                                 {shipment?.carrier_name ?? '-'}
                             </DetailRow>
                             <DetailRow label="Nomor Plat Armada">
-                                <span className="inline-flex items-center rounded-md bg-muted/50 px-2 py-0.5 font-mono text-sm font-semibold tracking-wider text-foreground">
+                                <span className="uppercase">
                                     {shipment?.vehicle_plate_number ?? '-'}
                                 </span>
                             </DetailRow>
@@ -301,6 +315,12 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                     </CardContent>
                 </Card>
             </div>
+
+            <KonfirmasiTibaDialog
+                shipment={shipment}
+                open={confirmArrivedOpen}
+                onOpenChange={setConfirmArrivedOpen}
+            />
         </DashboardLayout>
     );
 }

@@ -294,6 +294,7 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
             Route::get('/create', 'create')->can('create', Pengiriman::class)->name('create');
             Route::post('/', 'store')->can('create', Pengiriman::class)->name('store');
             Route::get('/{uuid}', 'show')->whereUuid('uuid')->can('viewAny', Pengiriman::class)->name('show');
+            Route::patch('/{uuid}/tiba', 'markArrived')->whereUuid('uuid')->can('viewAny', Pengiriman::class)->name('mark-arrived');
         });
 
     // Inspeksi Barang & Laporan Kerusakan QC Gudang (Goods Receipt — UC-15 + «extend» Melaporkan Kerusakan Barang)

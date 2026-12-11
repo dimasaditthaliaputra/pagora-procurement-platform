@@ -323,7 +323,7 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                         >
                                             <TableCell className="pl-5 font-medium">{ship.route}</TableCell>
                                             <TableCell>{ship.carrier_name}</TableCell>
-                                            <TableCell className="font-mono text-xs font-semibold">
+                                            <TableCell className="font-medium uppercase">
                                                 {ship.vehicle_plate_number}
                                             </TableCell>
                                             <TableCell className="tabular-nums">

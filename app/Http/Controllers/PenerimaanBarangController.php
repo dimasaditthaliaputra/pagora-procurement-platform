@@ -259,9 +259,11 @@ class PenerimaanBarangController extends Controller
             return Inertia::render('InspeksiQc/InTransitOrders', [
                 'orders' => InspectableOrderResource::collection($orders),
                 'statistics' => $statistics,
+                'vendor_options' => $this->penerimaanService->getIndexVendorOptions($user),
                 'filters' => [
                     'search' => $filters['search'] ?? '',
                     'route' => $filters['route'] ?? 'all',
+                    'vendor_uuid' => $filters['vendor_uuid'] ?? 'all',
                     'sort' => $filters['sort'] ?? 'tanggal_po',
                     'direction' => $filters['direction'] ?? 'desc',
                     'per_page' => $perPage,
@@ -269,6 +271,7 @@ class PenerimaanBarangController extends Controller
                 'current_role' => $user->roleName()?->value ?? 'qc_gudang',
                 'can' => [
                     'create' => $user->can('create', PenerimaanBarang::class),
+                    'filter_tenant' => $user->tenant_id !== null,
                 ],
             ]);
         } catch (AuthorizationException $e) {

@@ -9,6 +9,7 @@ declare(strict_types=1);
  */
 
 use App\Enums\NegotiationStatus;
+use App\Enums\StatusPengiriman;
 use App\Enums\StatusPurchaseOrder;
 use App\Models\CommodityCategory;
 use App\Models\Invoice;
@@ -142,6 +143,7 @@ $result = match ($scenario) {
             Pengiriman::factory()->create([
                 'purchase_order_id' => $po->id,
                 'vehicle_plate_number' => 'B 4321 QC',
+                'status' => $options['shipment_status'] ?? StatusPengiriman::Arrived->value,
                 'reported_by' => User::where('email', 'vendor1@pagora.test')->value('id'),
             ]);
         }

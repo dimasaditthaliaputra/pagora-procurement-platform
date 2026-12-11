@@ -413,7 +413,7 @@ export function PengirimanForm({
                                     }}
                                     aria-invalid={Boolean(errors.vehicle_plate_number)}
                                     disabled={processing}
-                                    className={cn('h-9 font-mono', invalidClass(errors.vehicle_plate_number))}
+                                    className={cn('h-9', invalidClass(errors.vehicle_plate_number))}
                                 />
                                 <p className="text-[11px] text-muted-foreground">
                                     Nomor plat ini akan dicocokkan oleh petugas QC Gudang saat barang tiba.
@@ -481,7 +481,7 @@ export function PengirimanForm({
                                     </div>
                                     <div className="flex justify-between gap-2">
                                         <span className="text-muted-foreground">Nomor Plat Armada:</span>
-                                        <span className="font-mono font-semibold">{data.vehicle_plate_number}</span>
+                                        <span className="font-semibold uppercase">{data.vehicle_plate_number}</span>
                                     </div>
                                     <div className="flex justify-between gap-2">
                                         <span className="text-muted-foreground">Perkiraan Tiba:</span>

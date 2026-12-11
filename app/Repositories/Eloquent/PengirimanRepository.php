@@ -59,6 +59,7 @@ class PengirimanRepository implements PengirimanRepositoryInterface
                 'purchaseOrder.tenant:id,uuid,company_name,tax_number,address',
                 'purchaseOrder.poItems.komoditas:id,uuid,name,unit',
                 'reporter:id,uuid,name,email',
+                'goodsReceipt:id,uuid,shipment_id',
             ]);
 
         return $this->applyFiltersAndPaginate($query, $filters, $perPage, isTenant: true);
@@ -82,6 +83,7 @@ class PengirimanRepository implements PengirimanRepositoryInterface
                 'purchaseOrder.tenant:id,uuid,company_name,tax_number,address',
                 'purchaseOrder.poItems.komoditas:id,uuid,name,unit',
                 'reporter:id,uuid,name,email',
+                'goodsReceipt:id,uuid,shipment_id',
             ]);
 
         return $this->applyFiltersAndPaginate($query, $filters, $perPage, isTenant: false);
@@ -111,6 +113,7 @@ class PengirimanRepository implements PengirimanRepositoryInterface
                 'purchaseOrder.pengiriman.reporter:id,uuid,name,email',
                 'reporter:id,uuid,name,email',
                 'dispute',
+                'goodsReceipt:id,uuid,shipment_id',
             ])
             ->first();
     }
@@ -211,6 +214,16 @@ class PengirimanRepository implements PengirimanRepositoryInterface
     public function create(array $attributes): Pengiriman
     {
         return $this->model->newQuery()->create($attributes);
+    }
+
+    /**
+     * Mark an in-transit shipment as arrived at the destination warehouse (`Tiba di Tujuan`).
+     */
+    public function markArrived(Pengiriman $shipment): bool
+    {
+        return $shipment->update([
+            'status' => StatusPengiriman::Arrived->value,
+        ]);
     }
 
     /**

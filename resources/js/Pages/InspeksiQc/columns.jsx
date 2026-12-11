@@ -92,7 +92,7 @@ export function getColumns({ onSortChange, isVendor = false }) {
                         <span className="text-sm font-medium text-foreground">
                             {receipt.shipment?.carrier_name ?? 'Armada Logistik'}
                         </span>
-                        <span className="font-mono text-xs text-muted-foreground">
+                        <span className="text-xs text-muted-foreground uppercase">
                             {receipt.matched_plate_number || receipt.shipment?.vehicle_plate_number || '-'}
                         </span>
                     </div>

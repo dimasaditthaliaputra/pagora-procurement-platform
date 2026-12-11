@@ -286,6 +286,27 @@ class DisputeResolutionTest extends TestCase
     {
         ['dispute' => $dispute, 'rejectedLine' => $line] = $this->qcDispute();
 
+        // Quantity below 1 is rejected
+        $this->actingAs($this->ownerA)
+            ->postJson("/log-sengketa/{$dispute->uuid}/penyelesaian", [
+                'resolution_type' => 'return',
+                'resolution_notes' => 'Barang basah dikembalikan ke Vendor.',
+                'items' => [['receipt_item_uuid' => $line->uuid, 'quantity' => '0']],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('items.0.quantity');
+
+        // Return date before today is rejected
+        $this->actingAs($this->ownerA)
+            ->postJson("/log-sengketa/{$dispute->uuid}/penyelesaian", [
+                'resolution_type' => 'return',
+                'resolution_notes' => 'Barang basah dikembalikan ke Vendor.',
+                'document_date' => now()->subDay()->toDateString(),
+                'items' => [['receipt_item_uuid' => $line->uuid, 'quantity' => '100']],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('document_date');
+
         $this->actingAs($this->ownerA)
             ->postJson("/log-sengketa/{$dispute->uuid}/penyelesaian", [
                 'resolution_type' => 'return',
@@ -299,6 +320,7 @@ class DisputeResolutionTest extends TestCase
             ->postJson("/log-sengketa/{$dispute->uuid}/penyelesaian", [
                 'resolution_type' => 'return',
                 'resolution_notes' => 'Barang basah dikembalikan ke Vendor.',
+                'document_date' => now()->addDay()->toDateString(),
                 'items' => [['receipt_item_uuid' => $line->uuid, 'quantity' => '200', 'notes' => 'Karung basah']],
             ])
             ->assertOk();

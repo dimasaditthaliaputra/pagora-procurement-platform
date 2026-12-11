@@ -31,7 +31,7 @@ function PhotoThumbnail({ photo, position, label, onOpen }) {
             <button
                 type="button"
                 onClick={onOpen}
-                aria-label={`${label} (berkas tidak ditemukan, klik untuk detail)`}
+                aria-label={`${label} tidak ditemukan, klik untuk detail`}
                 className="group relative aspect-square overflow-hidden rounded-lg border border-dashed border-border bg-muted/30 p-3 flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
                 <span className="absolute left-2 top-2 inline-flex items-center rounded-md bg-background/90 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground border border-border/60 tabular-nums">
@@ -150,7 +150,7 @@ export function BuktiFotoLightbox({
                             <span>{current?.title ?? title}</span>
                             {total > 1 && (
                                 <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-                                    {safeIndex + 1} / {total}
+                                    {safeIndex + 1} dari {total}
                                 </span>
                             )}
                         </DialogTitle>
@@ -318,7 +318,7 @@ export function BuktiFotoGallery({ photos = [], commodityName = '', poNumber = '
         <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <Camera className="size-3.5" />
-                Foto Bukti QC ({normalizedPhotos.length})
+                Foto Bukti QC · {normalizedPhotos.length} foto
             </p>
 
             {normalizedPhotos.length > 0 ? (

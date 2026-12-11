@@ -103,15 +103,15 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
         const found = {};
         if (!data.resolution_type) found.resolution_type = 'Pilih jenis penyelesaian.';
         if (data.resolution_notes.trim().length < 5) {
-            found.resolution_notes = data.resolution_notes.trim() === '' ? 'Alasan / catatan penyelesaian wajib diisi.' : 'Alasan penyelesaian minimal 5 karakter.';
+            found.resolution_notes = data.resolution_notes.trim() === '' ? 'Alasan atau catatan penyelesaian wajib diisi.' : 'Alasan penyelesaian minimal 5 karakter.';
         }
 
         if (data.resolution_type === 'credit_note') {
             if (!data.invoice_uuid) found.invoice_uuid = 'Pilih invoice yang dipotong.';
             const amount = Number(data.amount);
-            if (!data.amount || amount <= 0) found.amount = 'Nominal credit note harus lebih dari 0.';
+            if (!data.amount || amount <= 0) found.amount = 'Nominal potongan tagihan harus lebih dari 0.';
             else if (selectedInvoice && amount > selectedInvoice.remaining_amount) {
-                found.amount = `Nominal melebihi sisa nilai invoice (${formatRupiah(selectedInvoice.remaining_amount)}).`;
+                found.amount = `Nominal melebihi sisa nilai tagihan sebesar ${formatRupiah(selectedInvoice.remaining_amount)}.`;
             }
         }
 
@@ -376,7 +376,7 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                             <div className="grid gap-3 sm:grid-cols-2">
                                                 <div className="space-y-1.5">
                                                     <Label htmlFor={`row_qty_${index}`} className="gap-1">
-                                                        Kuantitas Retur ({item.unit})
+                                                        Kuantitas Retur dalam {item.unit}
                                                         <span className="text-destructive">*</span>
                                                     </Label>
                                                     <Input
@@ -519,7 +519,7 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                                 </div>
                                                 <div className="grid gap-0.5 col-span-2 sm:col-span-1">
                                                     <span className="text-muted-foreground">
-                                                        Selisih / Susut
+                                                        Selisih atau Susut
                                                     </span>
                                                     <span className="font-medium text-foreground tabular-nums">
                                                         {formatNumber(item.shortage_quantity)} {item.unit}
@@ -549,7 +549,7 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                 <Card className="shadow-sm">
                     <CardContent className="p-5 space-y-2">
                         <Label htmlFor="resolution_notes" className="gap-1">
-                            Alasan / Catatan Penyelesaian
+                            Alasan atau Catatan Penyelesaian
                             <span className="text-destructive">*</span>
                         </Label>
                         <Textarea
@@ -693,7 +693,7 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                                             <PackageX className="size-3.5 text-destructive" />
-                                            Item Ditolak QC ({allRejectedItems.length})
+                                            Item Ditolak QC · {allRejectedItems.length} item
                                         </span>
                                     </div>
 

@@ -124,7 +124,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                             <Button asChild className="h-9 gap-1.5">
                                 <a href={dispute.export_url}>
                                     <Download className="size-4" />
-                                    Unduh Sengketa (PDF)
+                                    Unduh Sengketa PDF
                                 </a>
                             </Button>
                         )}
@@ -155,7 +155,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                             <CardContent className="p-5 space-y-4">
                                 <div className="rounded-lg border bg-muted/30 p-3">
                                     <p className="text-xs font-medium text-muted-foreground mb-1">
-                                        Alasan / Kronologi Pembukaan Sengketa
+                                        Alasan dan Kronologi Pembukaan Sengketa
                                     </p>
                                     <p className="text-sm text-foreground whitespace-pre-line">
                                         {dispute?.reason || 'Tidak ada catatan alasan.'}
@@ -189,7 +189,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                         </DetailRow>
                                         <DetailRow label="Harga Satuan Final">
                                             <span className="tabular-nums">
-                                                {formatRupiah(item.unit_price)} / {item.unit}
+                                                {formatRupiah(item.unit_price)} per {item.unit}
                                             </span>
                                         </DetailRow>
                                         <DetailRow label="Toleransi Susut">
@@ -205,15 +205,15 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                                         {formatNumber(qc.received_quantity)} {item.unit}
                                                     </span>
                                                 </DetailRow>
-                                                <DetailRow label="Selisih / Susut">
+                                                <DetailRow label="Selisih atau Susut">
                                                     <span
                                                         className={cn(
                                                             'tabular-nums',
                                                             qc.exceeds_tolerance && 'text-destructive'
                                                         )}
                                                     >
-                                                        {formatNumber(qc.shortage_quantity)} {item.unit} (
-                                                        {formatNumber(qc.shrinkage_percentage)}%)
+                                                        {formatNumber(qc.shortage_quantity)} {item.unit} ·{' '}
+                                                        {formatNumber(qc.shrinkage_percentage)}%
                                                     </span>
                                                 </DetailRow>
                                                 <DetailRow label="Petugas QC">{qc.inspector_name}</DetailRow>
@@ -252,7 +252,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                 <CardHeader className="border-b">
                                     <CardTitle className="text-base font-semibold flex items-center gap-2">
                                         <Receipt className="size-4 text-primary" />
-                                        Tagihan Dipersoalkan (3-Way Matching)
+                                        Tagihan Dipersoalkan · 3-Way Matching
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent className="p-5 grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -523,7 +523,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
 
                                     <div className="pt-2 border-t space-y-2">
                                         <p className="text-xs font-medium text-muted-foreground">
-                                            Item PO ({po.items.length})
+                                            Item PO · {po.items.length} item
                                         </p>
                                         <ul className="space-y-1.5">
                                             {po.items.map((poItem) => (

@@ -156,7 +156,7 @@ export function PenyelesaianPanel({ dispute, resolveBlocker }) {
                             <Button asChild variant="outline" className="w-full gap-1.5">
                                 <Link href={`/log-sengketa/${dispute.uuid}/penyelesaian`}>
                                     <Handshake className="size-4" />
-                                    {resolution.type === 'credit_note' ? 'Tambah Credit Note / Ubah Penyelesaian' : 'Ajukan Penyelesaian'}
+                                    {resolution.type === 'credit_note' ? 'Tambah Potongan atau Ubah Penyelesaian' : 'Ajukan Penyelesaian'}
                                 </Link>
                             </Button>
                         )}
@@ -186,7 +186,7 @@ export function PenyelesaianPanel({ dispute, resolveBlocker }) {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <div className="space-y-2">
-                        <Label htmlFor="resolve_note">Catatan Verifikasi (Opsional)</Label>
+                        <Label htmlFor="resolve_note">Catatan Verifikasi</Label>
                         <Textarea
                             id="resolve_note"
                             rows={3}

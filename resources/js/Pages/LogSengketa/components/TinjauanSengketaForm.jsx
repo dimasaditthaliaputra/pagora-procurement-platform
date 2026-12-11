@@ -94,12 +94,12 @@ export function TinjauanSengketaForm({ disputeUuid, poNumber, status, mode = 're
                 <CardHeader className="border-b">
                     <CardTitle className="text-base font-semibold flex items-center gap-2">
                         <MessageSquarePlus className="size-4 text-primary" />
-                        {isVendor ? 'Tanggapi Sengketa' : 'Catat Tinjauan / Mediasi'}
+                        {isVendor ? 'Tanggapi Sengketa' : 'Catat Tinjauan atau Mediasi'}
                     </CardTitle>
                     <CardDescription>
                         {nextStatusLabel
                             ? `Catatan ini akan mengubah status sengketa menjadi ${nextStatusLabel}.`
-                            : 'Catatan ditambahkan ke Log Sengketa secara permanen (tidak dapat diubah atau dihapus).'}
+                            : 'Catatan ditambahkan ke Log Sengketa secara permanen dan tidak dapat diubah atau dihapus.'}
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="p-5">
@@ -130,7 +130,7 @@ export function TinjauanSengketaForm({ disputeUuid, poNumber, status, mode = 're
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Lampiran Bukti (Opsional)</Label>
+                            <Label>Lampiran Bukti</Label>
                             <FileDropzone
                                 value={data.attachment}
                                 accept={ATTACHMENT_ACCEPT}
@@ -139,7 +139,7 @@ export function TinjauanSengketaForm({ disputeUuid, poNumber, status, mode = 're
                                 uploading={processing}
                                 progress={progress?.percentage ?? null}
                                 label="Unggah Lampiran Bukti"
-                                description="JPG, PNG, WEBP, atau PDF (maksimal 5 MB)"
+                                description="Format JPG, PNG, WEBP, atau PDF maksimal 5 MB"
                                 error={errors.attachment}
                                 onChange={(file) => {
                                     setData('attachment', file instanceof File ? file : null);
@@ -201,7 +201,7 @@ export function TinjauanSengketaForm({ disputeUuid, poNumber, status, mode = 're
                                 <p>
                                     Catatan untuk sengketa{' '}
                                     <strong className="font-mono text-foreground">{poNumber}</strong> akan dicatat
-                                    secara <strong className="text-foreground">permanen (immutable)</strong> pada
+                                    secara <strong className="text-foreground">permanen</strong> pada
                                     Log Sengketa dan diberitahukan ke pihak terkait.
                                 </p>
                                 {nextStatusLabel && (

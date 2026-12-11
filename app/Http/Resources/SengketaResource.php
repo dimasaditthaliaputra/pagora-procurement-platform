@@ -48,7 +48,7 @@ class SengketaResource extends JsonResource
         if ($poItem !== null) {
             $unit = $commodity?->unit ?? 'kg';
             $qtyFormatted = rtrim(rtrim(number_format((float) $poItem->jumlah_pesanan, 3, ',', '.'), '0'), ',');
-            $objectSummary = ($commodity?->name ?? 'Item Komoditas')." ({$qtyFormatted} {$unit})";
+            $objectSummary = ($commodity?->name ?? 'Item Komoditas')." · {$qtyFormatted} {$unit}";
         } elseif ($invoice !== null) {
             $objectSummary = 'Invoice '.$invoice->nomor_invoice_vendor;
         } else {
@@ -244,8 +244,8 @@ class SengketaResource extends JsonResource
             if ($invoice !== null) {
                 $matchingStatus = (string) ($invoice->status_matching ?? 'pending');
                 $matchingLabel = match ($matchingStatus) {
-                    'matched' => 'Sesuai (Matched)',
-                    'mismatched' => 'Tidak Sesuai (Mismatched)',
+                    'matched' => 'Sesuai',
+                    'mismatched' => 'Tidak Sesuai',
                     default => 'Menunggu Verifikasi',
                 };
 
@@ -293,7 +293,7 @@ class SengketaResource extends JsonResource
                     'evidence' => 'Bukti Tambahan',
                     'chat_snapshot' => 'Snapshot Negosiasi',
                     'resolution' => 'Penyelesaian',
-                    default => 'Catatan Tinjauan / Mediasi',
+                    default => 'Catatan Tinjauan atau Mediasi',
                 };
 
                 return [

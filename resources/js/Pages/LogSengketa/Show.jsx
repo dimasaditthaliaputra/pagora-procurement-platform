@@ -479,7 +479,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                                     {latestShipment.route} - {latestShipment.carrier_name}
                                                 </p>
                                                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                                                    <p className="text-xs font-mono font-semibold text-foreground group-hover:text-primary transition-colors">
+                                                    <p className="text-xs font-semibold uppercase text-foreground group-hover:text-primary transition-colors">
                                                         {latestShipment.vehicle_plate_number}
                                                     </p>
                                                     {latestShipment.status_label && (
@@ -498,7 +498,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                                 <p className="text-xs text-foreground">
                                                     {latestShipment.route} - {latestShipment.carrier_name}
                                                 </p>
-                                                <p className="text-xs font-mono font-semibold text-foreground">
+                                                <p className="text-xs font-semibold uppercase text-foreground">
                                                     {latestShipment.vehicle_plate_number}
                                                 </p>
                                             </div>

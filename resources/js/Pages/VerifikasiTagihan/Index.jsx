@@ -28,6 +28,7 @@ import { getColumns } from './columns';
 export default function VerifikasiTagihanIndex({
     invoices,
     counts = {},
+    vendor_options = [],
     filters = {},
 }) {
     const data = invoices?.data ?? [];
@@ -42,6 +43,7 @@ export default function VerifikasiTagihanIndex({
 
     const [search, setSearch] = useState(filters.search ?? '');
     const [statusMatching, setStatusMatching] = useState(filters.status_matching ?? 'all');
+    const [vendorUuid, setVendorUuid] = useState(filters.vendor_uuid ?? 'all');
     const [loading, setLoading] = useState(false);
 
     const isFirstRender = useRef(true);
@@ -49,12 +51,14 @@ export default function VerifikasiTagihanIndex({
     useEffect(() => {
         setSearch(filters.search ?? '');
         setStatusMatching(filters.status_matching ?? 'all');
-    }, [filters.search, filters.status_matching]);
+        setVendorUuid(filters.vendor_uuid ?? 'all');
+    }, [filters.search, filters.status_matching, filters.vendor_uuid]);
 
     const applyFilters = (newFilters = {}) => {
         const merged = {
             search: search.trim() || undefined,
             status_matching: statusMatching !== 'all' ? statusMatching : undefined,
+            vendor_uuid: vendorUuid !== 'all' ? vendorUuid : undefined,
             per_page: meta.per_page,
             page: 1,
             ...newFilters,
@@ -98,9 +102,15 @@ export default function VerifikasiTagihanIndex({
         applyFilters({ status_matching: val !== 'all' ? val : undefined });
     };
 
+    const handleVendorChange = (val) => {
+        setVendorUuid(val);
+        applyFilters({ vendor_uuid: val !== 'all' ? val : undefined });
+    };
+
     const handleResetFilters = () => {
         setSearch('');
         setStatusMatching('all');
+        setVendorUuid('all');
         router.get('/verifikasi-tagihan', {}, {
             preserveState: true,
             preserveScroll: true,
@@ -117,6 +127,7 @@ export default function VerifikasiTagihanIndex({
             {
                 search: search.trim() || undefined,
                 status_matching: statusMatching !== 'all' ? statusMatching : undefined,
+                vendor_uuid: vendorUuid !== 'all' ? vendorUuid : undefined,
                 per_page: meta.per_page,
                 page,
             },
@@ -137,6 +148,7 @@ export default function VerifikasiTagihanIndex({
             {
                 search: search.trim() || undefined,
                 status_matching: statusMatching !== 'all' ? statusMatching : undefined,
+                vendor_uuid: vendorUuid !== 'all' ? vendorUuid : undefined,
                 per_page,
                 page: 1,
             },
@@ -168,7 +180,15 @@ export default function VerifikasiTagihanIndex({
         },
     });
 
-    const hasActiveFilters = (filters.search ?? '') !== '' || (filters.status_matching ?? 'all') !== 'all';
+    const vendorFilterOptions = [
+        { value: 'all', label: 'Semua Vendor' },
+        ...vendor_options,
+    ];
+
+    const hasActiveFilters =
+        (filters.search ?? '') !== '' ||
+        (filters.status_matching ?? 'all') !== 'all' ||
+        (filters.vendor_uuid ?? 'all') !== 'all';
 
     const breadcrumbs = [
         { label: 'Verifikasi Tagihan' },
@@ -176,7 +196,7 @@ export default function VerifikasiTagihanIndex({
 
     return (
         <DashboardLayout breadcrumbs={breadcrumbs}>
-            <Head title="Verifikasi Tagihan (3-Way Matching) - PAGORA" />
+            <Head title="Verifikasi Kelayakan Tagihan - PAGORA" />
 
             <div className="space-y-6">
                 {/* Header */}
@@ -185,11 +205,11 @@ export default function VerifikasiTagihanIndex({
                         <div className="flex items-center gap-2">
                             <Receipt className="size-6 text-emerald-600 dark:text-emerald-400" />
                             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                                Verifikasi Kelayakan Tagihan (3-Way Matching)
+                                Verifikasi Kelayakan Tagihan
                             </h1>
                         </div>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Pencocokan otomatis antara Purchase Order, bukti penerimaan gudang (QC), dan invoice tagihan vendor.
+                            Pencocokan otomatis antara Purchase Order, bukti penerimaan gudang, dan tagihan pemasok.
                         </p>
                     </div>
                 </div>
@@ -235,7 +255,7 @@ export default function VerifikasiTagihanIndex({
                             </div>
                             <div>
                                 <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
-                                    Sesuai (Cocok)
+                                    Sesuai
                                 </p>
                                 <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-200">
                                     {counts.matched ?? 0}
@@ -251,7 +271,7 @@ export default function VerifikasiTagihanIndex({
                             </div>
                             <div>
                                 <p className="text-xs font-medium text-rose-800 dark:text-rose-300">
-                                    Tidak Sesuai (Sengketa)
+                                    Tidak Sesuai
                                 </p>
                                 <p className="text-2xl font-bold text-rose-900 dark:text-rose-200">
                                     {counts.mismatched ?? 0}
@@ -264,29 +284,53 @@ export default function VerifikasiTagihanIndex({
                 {/* Search & Filter */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
                     <div className="grid flex-1 grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
-                        <div className="relative w-full min-w-0 sm:col-span-7 lg:col-span-8">
+                        <div className="relative w-full min-w-0 sm:col-span-12 lg:col-span-6">
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                             <Input
-                                placeholder="Cari nomor invoice, nomor PO, atau nama vendor..."
+                                placeholder="Cari nomor tagihan, nomor PO, atau nama vendor..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 className="pl-9 h-9 w-full bg-background"
                             />
                         </div>
 
-                        <div className="w-full min-w-0 sm:col-span-5 lg:col-span-4">
+                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
                             <Select
                                 value={statusMatching}
                                 onValueChange={handleStatusChange}
                             >
                                 <SelectTrigger className="h-9 text-sm w-full bg-background">
-                                    <SelectValue placeholder="Status Pencocokan" />
+                                    <SelectValue placeholder="Semua Status" />
                                 </SelectTrigger>
-                                <SelectContent side="bottom">
+                                <SelectContent position="popper" side="bottom" align="start" avoidCollisions={false}>
                                     <SelectItem value="all">Semua Status</SelectItem>
                                     <SelectItem value="pending">Menunggu Verifikasi</SelectItem>
-                                    <SelectItem value="matched">Sesuai (Cocok)</SelectItem>
+                                    <SelectItem value="matched">Sesuai</SelectItem>
                                     <SelectItem value="mismatched">Tidak Sesuai</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
+                            <Select
+                                value={vendorUuid}
+                                onValueChange={handleVendorChange}
+                            >
+                                <SelectTrigger className="h-9 text-sm w-full bg-background">
+                                    <SelectValue placeholder="Semua Vendor" />
+                                </SelectTrigger>
+                                <SelectContent
+                                    position="popper"
+                                    side="bottom"
+                                    align="start"
+                                    avoidCollisions={false}
+                                    className="max-h-60"
+                                >
+                                    {vendorFilterOptions.map((opt) => (
+                                        <SelectItem key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -313,7 +357,7 @@ export default function VerifikasiTagihanIndex({
                         emptyMessage={
                             hasActiveFilters
                                 ? 'Tidak ada tagihan yang sesuai dengan kriteria filter.'
-                                : 'Belum ada tagihan invoice yang masuk dari vendor rekanan.'
+                                : 'Belum ada tagihan yang masuk dari vendor rekanan.'
                         }
                         onRowClick={(invoice) => router.visit(`/verifikasi-tagihan/${invoice.uuid}`)}
                     />

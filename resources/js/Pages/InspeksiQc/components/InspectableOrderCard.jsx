@@ -50,7 +50,7 @@ export function InspectableOrderCard({ order, canCreate = false }) {
             tabIndex={0}
             onClick={handleCardClick}
             onKeyDown={handleCardKeyDown}
-            className={`flex flex-col gap-3 rounded-xl border border-border/70 bg-card px-4 py-3.5 shadow-2xs transition-colors cursor-pointer hover:border-emerald-500/45 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${INSPECTABLE_TABULAR_GRID}`}
+            className={`flex flex-col gap-3 rounded-xl border border-border/70 bg-card px-4 py-3.5 shadow-2xs transition-colors cursor-pointer hover:border-sky-500/45 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${INSPECTABLE_TABULAR_GRID}`}
         >
             {/* Kolom 1: Nomor PO, Status, & Vendor */}
             <div className="min-w-0 space-y-1">
@@ -86,7 +86,7 @@ export function InspectableOrderCard({ order, canCreate = false }) {
                 {order.shipment ? (
                     <div className="space-y-1 rounded-lg border bg-muted/25 px-3 py-2 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
                         <div className="flex items-center gap-1.5 flex-wrap text-xs">
-                            <Truck className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <Truck className="size-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
                             <span
                                 className="font-semibold text-foreground truncate"
                                 title={order.shipment.carrier_name}

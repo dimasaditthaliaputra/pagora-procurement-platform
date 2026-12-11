@@ -26,6 +26,7 @@ class IndexVerifikasiTagihanRequest extends FormRequest
         return [
             'search' => ['nullable', 'string', 'max:100'],
             'status_matching' => ['nullable', 'string', 'in:all,pending,matched,mismatched'],
+            'vendor_uuid' => ['nullable', 'string', 'max:64'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'sort' => ['nullable', 'string', 'in:nomor_invoice_vendor,tanggal_invoice,jumlah_tagihan,created_at'],
@@ -42,6 +43,7 @@ class IndexVerifikasiTagihanRequest extends FormRequest
         return [
             'search.max' => 'Kata kunci pencarian maksimal 100 karakter.',
             'status_matching.in' => 'Filter status pencocokan tidak valid.',
+            'vendor_uuid.max' => 'Filter vendor tidak valid.',
             'start_date.date' => 'Format tanggal mulai tidak valid.',
             'end_date.date' => 'Format tanggal akhir tidak valid.',
             'end_date.after_or_equal' => 'Tanggal akhir harus sama dengan atau setelah tanggal mulai.',

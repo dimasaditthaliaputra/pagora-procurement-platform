@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
+import { STATUS_PO } from '@/Pages/PurchaseOrder/constants';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -173,7 +174,8 @@ export default function InvoiceShow({ invoice }) {
                             </Info>
 
                             <Info label="Status PO">
-                                {purchaseOrder.status?.label ||
+                                {purchaseOrder.status_label ||
+                                    STATUS_PO[purchaseOrder.status]?.label ||
                                     purchaseOrder.status ||
                                     '-'}
                             </Info>

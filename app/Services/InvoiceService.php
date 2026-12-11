@@ -339,6 +339,22 @@ class InvoiceService
     }
 
     /**
+     * Get vendor filter options for the buyer tenant's invoice verification page.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function getIndexVendorOptions(User $actor): array
+    {
+        if ($actor->tenant_id === null) {
+            return [];
+        }
+
+        return $this->invoiceRepository->getFilterVendorOptionsForTenant(
+            (int) $actor->tenant_id
+        );
+    }
+
+    /**
      * Find an invoice scoped to the authenticated buyer tenant.
      */
     public function findInvoiceForTenant(
@@ -465,8 +481,9 @@ class InvoiceService
 
             $itemMatched = $qtyMatched && $priceMatched && $subtotalMatched;
 
+            $receivedSubtotal = round($acceptedQty * $poUnitPrice, 2);
             $totalPoAmount += $poSubtotal;
-            $totalReceivedAmount += round($acceptedQty * $poUnitPrice, 2);
+            $totalReceivedAmount += $receivedSubtotal;
             $totalInvoicedAmount += $invSubtotal;
 
             $itemsResult[] = [
@@ -481,6 +498,7 @@ class InvoiceService
                 'po_unit_price' => $poUnitPrice,
                 'invoiced_unit_price' => $invUnitPrice,
                 'po_subtotal' => $poSubtotal,
+                'received_subtotal' => $receivedSubtotal,
                 'invoiced_subtotal' => $invSubtotal,
                 'quantity_matched' => $qtyMatched,
                 'price_matched' => $priceMatched,

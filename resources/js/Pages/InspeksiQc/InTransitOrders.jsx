@@ -300,17 +300,19 @@ export default function InspeksiQcInTransitOrders({
                         </div>
                     </div>
 
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleResetFilters}
-                        disabled={!hasActiveFilters || isLoading}
-                        className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start lg:self-auto whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <FilterX className="size-4" />
-                        Reset Filter
-                    </Button>
+                    {hasActiveFilters && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleResetFilters}
+                            disabled={isLoading}
+                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start lg:self-auto whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <FilterX className="size-4" />
+                            Reset Filter
+                        </Button>
+                    )}
                 </div>
 
                 {/* Konten Utama: Skeleton Loading / Tabular Row-Cards / Empty State + Pagination */}

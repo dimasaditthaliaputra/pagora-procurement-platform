@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Enums\CreditNoteStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\StatusPurchaseOrder;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -44,11 +45,33 @@ class InvoiceResource extends JsonResource
 
             'purchase_order' => $this->whenLoaded(
                 'purchaseOrder',
-                fn () => [
-                    'uuid' => $this->purchaseOrder?->uuid,
-                    'nomor_po' => $this->purchaseOrder?->nomor_po,
-                    'status' => $this->purchaseOrder?->status,
-                ]
+                function (): array {
+                    $po = $this->purchaseOrder;
+                    $statusValue = $po?->status instanceof \BackedEnum ? $po->status->value : $po?->status;
+                    $statusLabel = $po?->status instanceof StatusPurchaseOrder
+                        ? $po->status->label()
+                        : (StatusPurchaseOrder::tryFrom((string) $statusValue)?->label() ?? $statusValue);
+
+                    $latestReceipt = null;
+                    if ($po !== null && $po->relationLoaded('penerimaanBarang')) {
+                        $latestReceipt = $po->penerimaanBarang->first();
+                    } elseif ($po !== null && $po->relationLoaded('poItems')) {
+                        $latestReceipt = $po->poItems
+                            ->flatMap(fn ($item) => $item->relationLoaded('penerimaanBarangItems') ? $item->penerimaanBarangItems : collect())
+                            ->map(fn ($pbi) => $pbi->relationLoaded('goodsReceipt') ? $pbi->goodsReceipt : null)
+                            ->filter()
+                            ->sortByDesc('id')
+                            ->first();
+                    }
+
+                    return [
+                        'uuid' => $po?->uuid,
+                        'nomor_po' => $po?->nomor_po,
+                        'status' => $statusValue,
+                        'status_label' => $statusLabel,
+                        'latest_goods_receipt_uuid' => $latestReceipt?->uuid,
+                    ];
+                }
             ),
 
             'vendor' => $this->whenLoaded(
@@ -106,6 +129,8 @@ class InvoiceResource extends JsonResource
             'paid_total' => $this->whenLoaded('payments', fn (): float => (float) $this->payments
                 ->filter(fn (Payment $payment): bool => $payment->payment_status === PaymentStatus::Paid)
                 ->sum('amount')),
+
+            'can_verify' => $request->user()?->can('verify', $this->resource) ?? false,
 
             'created_at' => $this->created_at?->toISOString(),
         ];

@@ -66,7 +66,12 @@ class VerifikasiTagihanController extends Controller
             return Inertia::render('VerifikasiTagihan/Index', [
                 'invoices' => $invoices,
                 'counts' => $counts,
-                'filters' => $filters,
+                'vendor_options' => $this->service->getIndexVendorOptions($user),
+                'filters' => [
+                    'search' => $filters['search'] ?? '',
+                    'status_matching' => $filters['status_matching'] ?? 'all',
+                    'vendor_uuid' => $filters['vendor_uuid'] ?? 'all',
+                ],
             ]);
         } catch (AuthorizationException $e) {
             return ResponseHelper::forbidden($e->getMessage(), null, $request);

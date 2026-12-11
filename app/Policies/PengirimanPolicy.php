@@ -63,4 +63,30 @@ class PengirimanPolicy
             && $user->vendor_id !== null
             && $user->hasPermission('pengiriman.create');
     }
+
+    /**
+     * Determine whether the user can confirm a physical shipment as arrived at the destination warehouse (`Tiba di Tujuan`).
+     */
+    public function markArrived(User $user, Pengiriman $pengiriman): bool
+    {
+        if ($user->isSuperadmin()) {
+            return false;
+        }
+
+        $purchaseOrder = $pengiriman->purchaseOrder;
+        if ($purchaseOrder === null) {
+            return false;
+        }
+
+        if ($user->tenant_id !== null && (int) $user->tenant_id === (int) $purchaseOrder->perusahaan_buyer_id) {
+            return ($user->isQcGudang() || $user->isOwner())
+                && $user->hasPermission('pengiriman.view_any');
+        }
+
+        if ($user->vendor_id !== null && $user->isVendor() && (int) $user->vendor_id === (int) $purchaseOrder->vendor_id) {
+            return $user->hasPermission('pengiriman.create');
+        }
+
+        return false;
+    }
 }

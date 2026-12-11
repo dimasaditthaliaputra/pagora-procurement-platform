@@ -195,4 +195,43 @@ class PengirimanController extends Controller
             return ResponseHelper::serverError('Gagal memuat detail pengiriman logistik.', $e, $request);
         }
     }
+
+    /**
+     * Confirm an in-transit shipment has arrived at the destination warehouse (`Tiba di Tujuan`).
+     */
+    public function markArrived(Request $request, string $uuid): JsonResponse|RedirectResponse
+    {
+        /** @var User|null $user */
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return ResponseHelper::unauthorized('Sesi tidak valid.');
+        }
+
+        try {
+            $shipment = $this->service->markArrived($user, $uuid);
+            $poNumber = $shipment->purchaseOrder?->nomor_po ?? '';
+
+            return ResponseHelper::success(
+                "Pengiriman {$poNumber} telah dikonfirmasi Tiba di Tujuan dan siap untuk inspeksi QC.",
+                new PengirimanResource($shipment),
+                route('pengiriman.show', $shipment->uuid),
+                $request
+            );
+        } catch (ModelNotFoundException) {
+            if ($request->expectsJson()) {
+                return ResponseHelper::notFound('Data pengiriman tidak ditemukan.', null, $request);
+            }
+            abort(404, 'Data pengiriman tidak ditemukan.');
+        } catch (ValidationException $e) {
+            return ResponseHelper::validationError($e->errors(), 'Terjadi kesalahan validasi data.', $request);
+        } catch (AuthorizationException $e) {
+            if ($request->expectsJson()) {
+                return ResponseHelper::forbidden($e->getMessage(), null, $request);
+            }
+            abort(403, $e->getMessage());
+        } catch (Throwable $e) {
+            return ResponseHelper::serverError('Gagal mengonfirmasi kedatangan pengiriman.', $e, $request);
+        }
+    }
 }

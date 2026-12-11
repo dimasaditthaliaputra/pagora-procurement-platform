@@ -26,8 +26,8 @@ export default function InspeksiQcCreate({
             <Head
                 title={
                     damage_mode
-                        ? 'Form Laporan Kerusakan Barang (QC Gudang) - PAGORA'
-                        : 'Form Pengecekan Barang (QC Gudang) - PAGORA'
+                        ? 'Form Laporan Kerusakan Barang - PAGORA'
+                        : 'Form Pengecekan Barang - PAGORA'
                 }
             />
 
@@ -41,7 +41,7 @@ export default function InspeksiQcCreate({
                                 <ClipboardCheck className="size-6 text-primary shrink-0" />
                             )}
                             {damage_mode
-                                ? 'Laporkan Kerusakan Barang (Bagian Inspeksi QC)'
+                                ? 'Form Laporan Kerusakan Barang'
                                 : 'Form Pengecekan & Inspeksi Barang'}
                         </h1>
                         <p className="text-sm text-muted-foreground mt-1 max-w-2xl">

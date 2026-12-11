@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import {
     Calendar,
     ClipboardCheck,
@@ -29,9 +29,28 @@ export function InspectableOrderTableHeader() {
 }
 
 export function InspectableOrderCard({ order, canCreate = false }) {
+    const detailHref = order.shipment?.uuid
+        ? `/pengiriman/${order.shipment.uuid}`
+        : `/purchase-order/${order.uuid}`;
+
+    const handleCardClick = () => {
+        router.visit(detailHref);
+    };
+
+    const handleCardKeyDown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            router.visit(detailHref);
+        }
+    };
+
     return (
         <div
-            className={`flex flex-col gap-3 rounded-xl border border-border/70 bg-card px-4 py-3.5 shadow-2xs transition-colors hover:border-sky-500/45 ${INSPECTABLE_TABULAR_GRID}`}
+            role="button"
+            tabIndex={0}
+            onClick={handleCardClick}
+            onKeyDown={handleCardKeyDown}
+            className={`flex flex-col gap-3 rounded-xl border border-border/70 bg-card px-4 py-3.5 shadow-2xs transition-colors cursor-pointer hover:border-emerald-500/45 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${INSPECTABLE_TABULAR_GRID}`}
         >
             {/* Kolom 1: Nomor PO, Status, & Vendor */}
             <div className="min-w-0 space-y-1">
@@ -39,8 +58,8 @@ export function InspectableOrderCard({ order, canCreate = false }) {
                     <span className="font-mono text-sm font-bold text-foreground">
                         {order.po_number}
                     </span>
-                    <Badge variant="sky" className="text-[10px] px-1.5 py-0">
-                        Dalam Pengiriman
+                    <Badge variant="green" className="text-[10px] px-1.5 py-0">
+                        Tiba di Tujuan
                     </Badge>
                     {order.shipment?.is_reshipment && (
                         <Badge variant="warning" className="gap-1 text-[10px] px-1.5 py-0">
@@ -67,7 +86,7 @@ export function InspectableOrderCard({ order, canCreate = false }) {
                 {order.shipment ? (
                     <div className="space-y-1 rounded-lg border bg-muted/25 px-3 py-2 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
                         <div className="flex items-center gap-1.5 flex-wrap text-xs">
-                            <Truck className="size-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                            <Truck className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                             <span
                                 className="font-semibold text-foreground truncate"
                                 title={order.shipment.carrier_name}
@@ -75,7 +94,7 @@ export function InspectableOrderCard({ order, canCreate = false }) {
                                 {order.shipment.carrier_name}
                             </span>
                             {order.shipment.vehicle_plate_number && (
-                                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                                <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-foreground uppercase">
                                     {order.shipment.vehicle_plate_number}
                                 </span>
                             )}
@@ -94,7 +113,7 @@ export function InspectableOrderCard({ order, canCreate = false }) {
                 )}
             </div>
 
-            {/* Kolom 3: Jumlah Item & Estimasi Tanggal Tiba (ETA) */}
+            {/* Kolom 3: Jumlah Item & Perkiraan Tiba */}
             <div className="flex flex-row items-center justify-between gap-2 lg:flex-col lg:items-start lg:justify-center lg:gap-1 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-foreground tabular-nums">
                     <Package className="size-3.5 text-muted-foreground shrink-0" />
@@ -109,14 +128,20 @@ export function InspectableOrderCard({ order, canCreate = false }) {
             </div>
 
             {/* Kolom 4: Tombol Aksi Inspeksi */}
-            <div className="flex items-center justify-end border-t border-border/60 pt-3 lg:border-t-0 lg:pt-0">
+            <div
+                className="flex items-center justify-end border-t border-border/60 pt-3 lg:border-t-0 lg:pt-0"
+                onClick={(e) => e.stopPropagation()}
+            >
                 {canCreate ? (
                     <Button
                         asChild
                         size="sm"
                         className="h-9 w-full sm:w-auto px-3.5 text-xs font-semibold cursor-pointer shadow-2xs"
                     >
-                        <Link href={`/inspeksi-qc/create?po=${order.uuid}`}>
+                        <Link
+                            href={`/inspeksi-qc/create?po=${order.uuid}`}
+                            onClick={(e) => e.stopPropagation()}
+                        >
                             <ClipboardCheck className="size-3.5" />
                             Buat Form Pengecekan
                         </Link>
@@ -128,7 +153,10 @@ export function InspectableOrderCard({ order, canCreate = false }) {
                         size="sm"
                         className="h-9 w-full sm:w-auto px-3.5 text-xs font-semibold cursor-pointer bg-background"
                     >
-                        <Link href={order.shipment?.uuid ? `/pengiriman/${order.shipment.uuid}` : `/purchase-order/${order.uuid}`}>
+                        <Link
+                            href={detailHref}
+                            onClick={(e) => e.stopPropagation()}
+                        >
                             {order.shipment?.uuid ? (
                                 <>
                                     <Truck className="size-3.5" />

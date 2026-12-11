@@ -293,6 +293,73 @@ class PengirimanService
     }
 
     /**
+     * Confirm arrival of an in-transit shipment at the destination warehouse (`Tiba di Tujuan`).
+     *
+     * @throws AuthorizationException|ModelNotFoundException|ValidationException
+     */
+    public function markArrived(User $actor, string $uuid): Pengiriman
+    {
+        $shipment = $this->findByUuidForUser($actor, $uuid);
+
+        Gate::forUser($actor)->authorize('markArrived', $shipment);
+
+        if ($shipment->status !== StatusPengiriman::InTransit) {
+            throw ValidationException::withMessages([
+                'status' => 'Pengiriman ini sudah berstatus Tiba di Tujuan.',
+            ]);
+        }
+
+        $po = $shipment->purchaseOrder;
+        if ($po === null || ! $po->status->bisaDiinspeksi()) {
+            throw ValidationException::withMessages([
+                'status' => 'Purchase Order tidak dalam status yang dapat dikonfirmasi kedatangannya.',
+            ]);
+        }
+
+        DB::transaction(function () use ($shipment): void {
+            $this->pengirimanRepository->markArrived($shipment);
+        });
+
+        $po->loadMissing(['vendor', 'tenant']);
+        $vendorName = $po->vendor?->company_name ?? 'Vendor';
+        $recipients = $this->getTenantLogisticsNotificationRecipients((int) $po->perusahaan_buyer_id);
+        $shipmentPayload = [
+            'shipment_uuid' => $shipment->uuid,
+            'po_uuid' => $po->uuid,
+            'nomor_po' => $po->nomor_po,
+            'vehicle_plate_number' => $shipment->vehicle_plate_number,
+        ];
+
+        foreach ($recipients as $recipient) {
+            if ((int) $recipient->id === (int) $actor->id) {
+                continue;
+            }
+
+            if ($recipient->can('create', PenerimaanBarang::class)) {
+                $this->notificationService->sendIfEligible(
+                    $recipient,
+                    'shipment',
+                    "Barang Tiba di Tujuan: {$po->nomor_po}",
+                    "Pengiriman PO {$po->nomor_po} dari {$vendorName} ({$shipment->carrier_name} - {$shipment->vehicle_plate_number}) telah tiba di tujuan dan siap untuk inspeksi QC.",
+                    "/inspeksi-qc/create?po={$po->uuid}",
+                    $shipmentPayload
+                );
+            } else {
+                $this->notificationService->sendIfEligible(
+                    $recipient,
+                    'shipment',
+                    "Pengiriman Tiba di Tujuan: {$po->nomor_po}",
+                    "Pengiriman PO {$po->nomor_po} dari {$vendorName} telah dikonfirmasi Tiba di Tujuan.",
+                    "/pengiriman/{$shipment->uuid}",
+                    $shipmentPayload
+                );
+            }
+        }
+
+        return $this->findByUuidForUser($actor, $shipment->uuid);
+    }
+
+    /**
      * Resolve an open dispute ID when reporting a reshipment for a `partially_received` PO (UC-17, BR-09).
      */
     private function resolveOpenDisputeId(PurchaseOrder $po): ?int

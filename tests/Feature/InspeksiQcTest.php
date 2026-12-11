@@ -156,6 +156,7 @@ class InspeksiQcTest extends TestCase
         ?User $creator = null,
         ?User $reporter = null,
         StatusPurchaseOrder $status = StatusPurchaseOrder::DalamPengiriman,
+        StatusPengiriman $shipmentStatus = StatusPengiriman::Arrived,
     ): array {
         $tenant ??= $this->tenantA;
         $vendor ??= $this->vendorA;
@@ -206,7 +207,7 @@ class InspeksiQcTest extends TestCase
             'carrier_name' => 'Ekspedisi Nusantara Jaya',
             'vehicle_plate_number' => 'L 8821 PG',
             'estimated_arrival_date' => now()->addDay()->toDateString(),
-            'status' => StatusPengiriman::InTransit->value,
+            'status' => $shipmentStatus->value,
             'reported_by' => $reporter->id,
         ]);
 
@@ -461,6 +462,14 @@ class InspeksiQcTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame(StatusPurchaseOrder::DalamPengiriman, $po->fresh()->status);
+
+        $reshipment = Pengiriman::where('purchase_order_id', $po->id)
+            ->orderByDesc('id')
+            ->firstOrFail();
+
+        $this->actingAs($this->qcA)
+            ->patch("/pengiriman/{$reshipment->uuid}/tiba")
+            ->assertRedirect(route('pengiriman.show', $reshipment->uuid));
 
         // QC inspects only the remaining unaccepted item (itemB) and approves it
         $this->actingAs($this->qcA)->post('/inspeksi-qc', [
@@ -869,6 +878,56 @@ class InspeksiQcTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('can.filter_tenant', false)
                 ->has('vendor_options', 0)
+            );
+    }
+
+    public function test_in_transit_shipment_is_excluded_from_queue_and_cannot_be_inspected_until_confirmed_arrived(): void
+    {
+        [$po, $shipment, $itemA, $itemB] = $this->createInTransitOrderWithTwoItems(
+            shipmentStatus: StatusPengiriman::InTransit,
+        );
+
+        // In-transit shipment is not yet in QC inspection queue
+        $this->actingAs($this->qcA)
+            ->get('/inspeksi-qc')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('statistics.in_transit_orders', 0)
+                ->has('inspectable_orders', 0)
+            );
+
+        // Attempting QC inspection before confirming arrival returns 422 validation error
+        $this->actingAs($this->qcA)->postJson('/inspeksi-qc', [
+            'purchase_order_uuid' => $po->uuid,
+            'matched_plate_number' => 'L 8821 PG',
+            'items' => [
+                [
+                    'po_item_uuid' => $itemA->uuid,
+                    'status' => StatusItemPenerimaan::Accepted->value,
+                    'received_quantity' => 500,
+                ],
+                [
+                    'po_item_uuid' => $itemB->uuid,
+                    'status' => StatusItemPenerimaan::Accepted->value,
+                    'received_quantity' => 300,
+                ],
+            ],
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['purchase_order_uuid']);
+
+        // Confirming shipment arrival moves it into the ready-to-inspect queue
+        $this->actingAs($this->qcA)
+            ->patch("/pengiriman/{$shipment->uuid}/tiba")
+            ->assertRedirect();
+
+        $this->actingAs($this->qcA)
+            ->get('/inspeksi-qc')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('statistics.in_transit_orders', 1)
+                ->has('inspectable_orders', 1)
+                ->where('inspectable_orders.0.uuid', $po->uuid)
+                ->where('inspectable_orders.0.status_label', 'Tiba di Tujuan')
             );
     }
 }

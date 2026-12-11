@@ -314,7 +314,8 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
                         $vq->whereRaw('LOWER(company_name) LIKE ?', [$term]);
                     })
                     ->orWhereHas('pengiriman', function (Builder $sq) use ($term): void {
-                        $sq->where('status', StatusPengiriman::InTransit->value)
+                        $sq->where('status', StatusPengiriman::Arrived->value)
+                            ->whereDoesntHave('goodsReceipt')
                             ->where(function (Builder $inner) use ($term): void {
                                 $inner->whereRaw('LOWER(carrier_name) LIKE ?', [$term])
                                     ->orWhereRaw('LOWER(vehicle_plate_number) LIKE ?', [$term])
@@ -327,8 +328,16 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
         if (! empty($filters['route']) && is_string($filters['route']) && $filters['route'] !== 'all') {
             $routeFilter = $filters['route'];
             $query->whereHas('pengiriman', function (Builder $sq) use ($routeFilter): void {
-                $sq->where('status', StatusPengiriman::InTransit->value)
+                $sq->where('status', StatusPengiriman::Arrived->value)
+                    ->whereDoesntHave('goodsReceipt')
                     ->where('route', $routeFilter);
+            });
+        }
+
+        $vendorUuid = trim((string) ($filters['vendor_uuid'] ?? ''));
+        if ($vendorUuid !== '' && $vendorUuid !== 'all') {
+            $query->whereHas('vendor', function (Builder $vq) use ($vendorUuid): void {
+                $vq->where('uuid', $vendorUuid);
             });
         }
 
@@ -341,7 +350,12 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
             $etaSubquery = Pengiriman::query()
                 ->select('estimated_arrival_date')
                 ->whereColumn('shipments.purchase_order_id', 'purchase_order.id')
-                ->where('shipments.status', StatusPengiriman::InTransit->value)
+                ->where('shipments.status', StatusPengiriman::Arrived->value)
+                ->whereNotExists(function ($sub): void {
+                    $sub->selectRaw('1')
+                        ->from('goods_receipts')
+                        ->whereColumn('goods_receipts.shipment_id', 'shipments.id');
+                })
                 ->orderByDesc('shipments.id')
                 ->limit(1);
 
@@ -370,10 +384,15 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
         return $this->purchaseOrderModel->newQuery()
             ->where('perusahaan_buyer_id', $tenantId)
             ->where('status', StatusPurchaseOrder::DalamPengiriman->value)
+            ->whereHas('pengiriman', function (Builder $sq): void {
+                $sq->where('status', StatusPengiriman::Arrived->value)
+                    ->whereDoesntHave('goodsReceipt');
+            })
             ->with([
                 'vendor:id,uuid,company_name,phone,address',
                 'tenant:id,uuid,company_name,address',
                 'pengiriman.reporter:id,uuid,name',
+                'pengiriman.goodsReceipt:id,uuid,shipment_id',
                 'poItems.komoditas:id,uuid,name,unit,default_shrinkage_tolerance',
                 'poItems.komoditas.tenantCommodities' => static fn ($q) => $q->where('tenant_id', $tenantId),
                 'poItems.penerimaanBarangItems',
@@ -392,6 +411,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
                 'vendor:id,uuid,company_name,phone,address',
                 'tenant:id,uuid,company_name,address',
                 'pengiriman.reporter:id,uuid,name',
+                'pengiriman.goodsReceipt:id,uuid,shipment_id',
                 'poItems.komoditas:id,uuid,name,unit,default_shrinkage_tolerance',
                 'poItems.komoditas.tenantCommodities' => static fn ($q) => $q->where('tenant_id', $tenantId),
                 'poItems.penerimaanBarangItems',
@@ -409,6 +429,10 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
         $inTransitOrders = $this->purchaseOrderModel->newQuery()
             ->where('perusahaan_buyer_id', $tenantId)
             ->where('status', StatusPurchaseOrder::DalamPengiriman->value)
+            ->whereHas('pengiriman', function (Builder $sq): void {
+                $sq->where('status', StatusPengiriman::Arrived->value)
+                    ->whereDoesntHave('goodsReceipt');
+            })
             ->count();
 
         $base = fn (): Builder => $this->model->newQuery()
@@ -443,6 +467,10 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
         $inTransitOrders = $this->purchaseOrderModel->newQuery()
             ->where('vendor_id', $vendorId)
             ->where('status', StatusPurchaseOrder::DalamPengiriman->value)
+            ->whereHas('pengiriman', function (Builder $sq): void {
+                $sq->where('status', StatusPengiriman::Arrived->value)
+                    ->whereDoesntHave('goodsReceipt');
+            })
             ->count();
 
         $base = fn (): Builder => $this->model->newQuery()

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Calendar, ChevronRight, ClipboardCheck, Eye, MoreHorizontal, RefreshCw, Truck } from 'lucide-react';
+import { Calendar, ChevronRight, ClipboardCheck, Eye, MoreHorizontal, PackageCheck, RefreshCw, Truck } from 'lucide-react';
 import { DataTableColumnHeader } from '@/Components/data-table/data-table-column-header';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -35,7 +35,7 @@ export function ShipmentStatusBadge({ status, label }) {
     );
 }
 
-export function getColumns({ onSortChange, isVendor = false }) {
+export function getColumns({ onSortChange, isVendor = false, onMarkArrived }) {
     const todayIso = getTodayLocalIso();
 
     return [
@@ -90,7 +90,7 @@ export function getColumns({ onSortChange, isVendor = false }) {
                     <div className="text-sm font-medium text-foreground">
                         <span>{row.original.carrier_name}</span>
                         {row.original.vehicle_plate_number ? (
-                            <span className="font-mono text-xs font-normal text-muted-foreground">
+                            <span className="text-xs font-normal text-muted-foreground uppercase">
                                 {' '}- {row.original.vehicle_plate_number}
                             </span>
                         ) : null}
@@ -163,13 +163,18 @@ export function getColumns({ onSortChange, isVendor = false }) {
             header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => {
                 const shipment = row.original;
-                const canInspect = Boolean(
+                const canMarkArrived = Boolean(
                     shipment.status === 'in_transit' &&
+                    shipment.can?.mark_arrived &&
+                    onMarkArrived
+                );
+                const canInspect = Boolean(
+                    shipment.status === 'arrived' &&
                     shipment.can?.inspect &&
                     shipment.purchase_order?.uuid
                 );
 
-                if (!canInspect) {
+                if (!canMarkArrived && !canInspect) {
                     return (
                         <div className="flex items-center justify-end">
                             <Link
@@ -203,7 +208,7 @@ export function getColumns({ onSortChange, isVendor = false }) {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent
                                 align="end"
-                                className="min-w-[210px]"
+                                className="min-w-[220px]"
                                 onClick={(e) => e.stopPropagation()}
                             >
                                 <DropdownMenuLabel>Aksi Pengiriman</DropdownMenuLabel>
@@ -213,12 +218,26 @@ export function getColumns({ onSortChange, isVendor = false }) {
                                         Lihat Detail
                                     </Link>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                    <Link href={`/inspeksi-qc/create?po=${shipment.purchase_order.uuid}`} className="cursor-pointer whitespace-nowrap">
-                                        <ClipboardCheck className="mr-2 size-4 shrink-0" />
-                                        Lakukan Inspeksi Barang
-                                    </Link>
-                                </DropdownMenuItem>
+                                {canMarkArrived && (
+                                    <DropdownMenuItem
+                                        className="cursor-pointer whitespace-nowrap"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onMarkArrived(shipment);
+                                        }}
+                                    >
+                                        <PackageCheck className="mr-2 size-4 shrink-0 text-emerald-600" />
+                                        Konfirmasi Tiba di Tujuan
+                                    </DropdownMenuItem>
+                                )}
+                                {canInspect && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/inspeksi-qc/create?po=${shipment.purchase_order.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                            <ClipboardCheck className="mr-2 size-4 shrink-0" />
+                                            Lakukan Inspeksi Barang
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>

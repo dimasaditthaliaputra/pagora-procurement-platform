@@ -558,7 +558,8 @@ class PengirimanTest extends TestCase
     public function test_inspect_permission_flag_respects_role_and_shipment_status(): void
     {
         $inTransitPo = $this->createPo($this->tenantA, $this->vendorA, $this->purchasingA, StatusPurchaseOrder::DalamPengiriman);
-        $arrivedPo = $this->createPo($this->tenantA, $this->vendorA, $this->purchasingA, StatusPurchaseOrder::DiterimaGudang);
+        $arrivedReadyPo = $this->createPo($this->tenantA, $this->vendorA, $this->purchasingA, StatusPurchaseOrder::DalamPengiriman);
+        $completedPo = $this->createPo($this->tenantA, $this->vendorA, $this->purchasingA, StatusPurchaseOrder::DiterimaGudang);
 
         $inTransitShipment = Pengiriman::factory()->create([
             'purchase_order_id' => $inTransitPo->id,
@@ -566,46 +567,101 @@ class PengirimanTest extends TestCase
             'reported_by' => $this->vendorUserA->id,
         ]);
 
-        $arrivedShipment = Pengiriman::factory()->arrived()->create([
-            'purchase_order_id' => $arrivedPo->id,
+        $arrivedReadyShipment = Pengiriman::factory()->arrived()->create([
+            'purchase_order_id' => $arrivedReadyPo->id,
             'reported_by' => $this->vendorUserA->id,
         ]);
 
+        $completedShipment = Pengiriman::factory()->arrived()->create([
+            'purchase_order_id' => $completedPo->id,
+            'reported_by' => $this->vendorUserA->id,
+        ]);
+
+        // While still InTransit: mark_arrived is true, inspect is false until arrived
         $this->actingAs($this->qcA)
             ->get("/pengiriman/{$inTransitShipment->uuid}")
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', true));
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('shipment.data.can.mark_arrived', true)
+                ->where('shipment.data.can.inspect', false)
+            );
 
+        // Once Arrived and uninspected: QC Gudang sees inspect = true
         $this->actingAs($this->qcA)
-            ->get("/pengiriman/{$arrivedShipment->uuid}")
+            ->get("/pengiriman/{$arrivedReadyShipment->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('shipment.data.can.mark_arrived', false)
+                ->where('shipment.data.can.inspect', true)
+            );
+
+        // Once completed/inspected: inspect = false
+        $this->actingAs($this->qcA)
+            ->get("/pengiriman/{$completedShipment->uuid}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', false));
 
         // By default Owner does not hold penerimaan_barang.create unless granted in Role & Hak Akses
         $this->actingAs($this->ownerA)
-            ->get("/pengiriman/{$inTransitShipment->uuid}")
+            ->get("/pengiriman/{$arrivedReadyShipment->uuid}")
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', false));
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('shipment.data.can.mark_arrived', false)
+                ->where('shipment.data.can.inspect', false)
+            );
 
         $ownerRole = Role::where('name', RoleName::Owner->value)->firstOrFail();
         $qcCreatePermissionId = Permission::where('name', 'penerimaan_barang.create')->value('id');
         $ownerRole->permissions()->syncWithoutDetaching([$qcCreatePermissionId]);
 
         $this->actingAs($this->ownerA->fresh())
-            ->get("/pengiriman/{$inTransitShipment->uuid}")
+            ->get("/pengiriman/{$arrivedReadyShipment->uuid}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', true));
 
         $this->actingAs($this->ownerA->fresh())
-            ->get("/pengiriman/{$arrivedShipment->uuid}")
+            ->get("/pengiriman/{$completedShipment->uuid}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', false));
 
         foreach ([$this->purchasingA, $this->vendorUserA] as $nonInspector) {
             $this->actingAs($nonInspector)
-                ->get("/pengiriman/{$inTransitShipment->uuid}")
+                ->get("/pengiriman/{$arrivedReadyShipment->uuid}")
                 ->assertOk()
                 ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', false));
         }
+    }
+
+    public function test_authorized_actors_can_confirm_shipment_arrived_and_unauthorized_roles_are_forbidden(): void
+    {
+        $po = $this->createPo($this->tenantA, $this->vendorA, $this->purchasingA, StatusPurchaseOrder::DalamPengiriman);
+        $shipment = Pengiriman::factory()->create([
+            'purchase_order_id' => $po->id,
+            'status' => StatusPengiriman::InTransit,
+            'reported_by' => $this->vendorUserA->id,
+        ]);
+
+        // Cross-tenant / cross-vendor receive 404
+        $this->actingAs($this->ownerB)->patch("/pengiriman/{$shipment->uuid}/tiba")->assertNotFound();
+        $this->actingAs($this->vendorUserB)->patch("/pengiriman/{$shipment->uuid}/tiba")->assertNotFound();
+
+        // Unauthorized roles receive 403
+        foreach ([$this->purchasingA, $this->manajemenA, $this->superadmin] as $forbiddenUser) {
+            $this->actingAs($forbiddenUser)
+                ->patch("/pengiriman/{$shipment->uuid}/tiba")
+                ->assertForbidden();
+        }
+
+        // Authorized QC confirms arrival
+        $this->actingAs($this->qcA)
+            ->patch("/pengiriman/{$shipment->uuid}/tiba")
+            ->assertRedirect(route('pengiriman.show', $shipment->uuid));
+
+        $this->assertSame(StatusPengiriman::Arrived, $shipment->fresh()->status);
+
+        // Confirming again returns 422 validation error
+        $this->actingAs($this->ownerA)
+            ->patchJson("/pengiriman/{$shipment->uuid}/tiba")
+            ->assertStatus(422);
     }
 }

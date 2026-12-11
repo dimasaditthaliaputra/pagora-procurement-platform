@@ -36,7 +36,7 @@ class PenerimaanBarangResource extends JsonResource
         $rejectedCount = 0;
 
         $mappedItems = $this->relationLoaded('items')
-            ? $this->items->map(function (PenerimaanBarangItem $item) use (&$acceptedCount, &$rejectedCount): array {
+            ? $this->items->map(function (PenerimaanBarangItem $item) use (&$acceptedCount, &$rejectedCount, $user): array {
                 $statusEnum = $item->status instanceof StatusItemPenerimaan
                     ? $item->status
                     : StatusItemPenerimaan::tryFrom((string) $item->status);
@@ -102,9 +102,17 @@ class PenerimaanBarangResource extends JsonResource
                         'status_label' => $dispute->status->label(),
                         'opened_at' => $dispute->opened_at?->toISOString(),
                         'resolved_at' => $dispute->resolved_at?->toISOString(),
+                        'can_view_dispute' => (bool) $user?->can('view', $dispute),
                         'logs' => $disputeLogs,
                     ];
                 }
+
+                $orderedQty = round((float) ($poItem?->jumlah_pesanan ?? 0), 3);
+                $receivedQty = round((float) $item->received_quantity, 3);
+                $shortageQty = max(0.0, round($orderedQty - $receivedQty, 3));
+                $shrinkagePercent = $orderedQty > 0
+                    ? round(($shortageQty / $orderedQty) * 100, 2)
+                    : 0.0;
 
                 return [
                     'uuid' => $item->uuid,
@@ -112,8 +120,10 @@ class PenerimaanBarangResource extends JsonResource
                     'commodity_uuid' => $commodity?->uuid,
                     'commodity_name' => $commodity?->name ?? 'Komoditas',
                     'unit' => $commodity?->unit ?? 'kg',
-                    'ordered_quantity' => (float) ($poItem?->jumlah_pesanan ?? 0),
-                    'received_quantity' => (float) $item->received_quantity,
+                    'ordered_quantity' => $orderedQty,
+                    'received_quantity' => $receivedQty,
+                    'shortage_quantity' => $shortageQty,
+                    'shrinkage_percent' => $shrinkagePercent,
                     'unit_price' => (float) ($poItem?->harga_satuan_po ?? 0),
                     'subtotal' => (float) ($poItem?->subtotal ?? 0),
                     'status' => $statusValue,

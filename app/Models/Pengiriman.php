@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -116,5 +117,13 @@ class Pengiriman extends Model
     public function pelapor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reported_by');
+    }
+
+    /**
+     * Goods receipt recorded after physical QC inspection for this shipment.
+     */
+    public function goodsReceipt(): HasOne
+    {
+        return $this->hasOne(PenerimaanBarang::class, 'shipment_id');
     }
 }

@@ -47,9 +47,7 @@ class PengirimanSeeder extends Seeder
                 'carrier_name' => $isVendor2 ? 'JNE Cargo' : 'Wahana Express',
                 'vehicle_plate_number' => $isVendor2 ? 'S 1234 AB' : 'L 5678 CD',
                 'estimated_arrival_date' => now()->subDays(2)->toDateString(),
-                'status' => $po->status === StatusPurchaseOrder::DalamPengiriman
-                    ? StatusPengiriman::InTransit->value
-                    : StatusPengiriman::Arrived->value,
+                'status' => StatusPengiriman::Arrived->value,
                 'reported_by' => $isVendor2 ? $userVendor2->id : $userVendor1->id,
             ]);
         }

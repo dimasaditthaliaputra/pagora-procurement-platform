@@ -217,7 +217,7 @@ class LaporanKerusakanQcTest extends TestCase
             'carrier_name' => 'PT Lintas Logistik Jawa',
             'vehicle_plate_number' => 'W 9182 UQ',
             'estimated_arrival_date' => now()->addDay()->toDateString(),
-            'status' => StatusPengiriman::InTransit->value,
+            'status' => StatusPengiriman::Arrived->value,
             'reported_by' => $reporter->id,
         ]);
 

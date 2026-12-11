@@ -64,4 +64,9 @@ interface PengirimanRepositoryInterface
      * @param  array<string, mixed>  $attributes
      */
     public function create(array $attributes): Pengiriman;
+
+    /**
+     * Mark an in-transit shipment as arrived at the destination warehouse (`Tiba di Tujuan`).
+     */
+    public function markArrived(Pengiriman $shipment): bool;
 }

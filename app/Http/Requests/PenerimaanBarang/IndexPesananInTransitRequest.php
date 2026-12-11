@@ -31,6 +31,14 @@ class IndexPesananInTransitRequest extends FormRequest
                 'string',
                 Rule::in(['all', 'Darat', 'Laut', 'Udara', 'Kereta Api']),
             ],
+            'vendor_uuid' => [
+                'nullable',
+                'string',
+                Rule::when(
+                    fn (): bool => filled($this->input('vendor_uuid')) && $this->input('vendor_uuid') !== 'all',
+                    ['uuid']
+                ),
+            ],
             'sort' => [
                 'nullable',
                 'string',

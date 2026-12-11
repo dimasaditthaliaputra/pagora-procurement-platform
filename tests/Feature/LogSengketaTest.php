@@ -380,6 +380,8 @@ class LogSengketaTest extends TestCase
     public function test_show_returns_deeply_loaded_dispute_resource_without_leaking_ids(): void
     {
         $dispute = $this->createDispute($this->tenantA, $this->vendorA);
+        $po = $dispute->purchaseOrder()->firstOrFail();
+        $shipment = $po->pengiriman()->firstOrFail();
 
         $response = $this->actingAs($this->manajemenA)
             ->get("/log-sengketa/{$dispute->uuid}")
@@ -392,11 +394,15 @@ class LogSengketaTest extends TestCase
                 ->where('status', StatusSengketa::Open->value)
                 ->where('trigger_type', PemicuSengketa::GoodsMismatch->value)
                 ->has('purchase_order')
+                ->where('purchase_order.show_url', "/purchase-order/{$po->uuid}")
+                ->where('purchase_order.latest_shipment.show_url', "/pengiriman/{$shipment->uuid}")
                 ->has('disputed_item')
                 ->has('logs', 1)
                 ->has('can')
                 ->where('can.review', true)
                 ->where('can.export', true)
+                ->where('can.view_po', true)
+                ->where('can.view_latest_shipment', true)
                 ->missing('id')
                 ->missing('purchase_order_id')
                 ->missing('penerimaan_barang_item_id')

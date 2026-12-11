@@ -59,6 +59,15 @@ class SengketaResource extends JsonResource
             ? (int) $this->logs_count
             : ($this->relationLoaded('logs') ? $this->logs->count() : 0);
 
+        $canViewPo = $po !== null && ($user?->can('view', $po) ?? false);
+        $latestShipment = ($po !== null && $po->relationLoaded('pengiriman'))
+            ? $po->pengiriman->first()
+            : null;
+        if ($latestShipment !== null && $po !== null) {
+            $latestShipment->setRelation('purchaseOrder', $po);
+        }
+        $canViewLatestShipment = $latestShipment !== null && ($user?->can('view', $latestShipment) ?? false);
+
         $payload = [
             'uuid' => $this->uuid,
             'short_code' => $shortCode,
@@ -92,18 +101,14 @@ class SengketaResource extends JsonResource
                 'respond' => $user?->can('respond', $this->resource) ?? false,
                 'propose_resolution' => $user?->can('proposeResolution', $this->resource) ?? false,
                 'resolve' => $user?->can('resolve', $this->resource) ?? false,
-                'view_po' => $po !== null && ($user?->can('view', $po) ?? false),
+                'view_po' => $canViewPo,
+                'view_latest_shipment' => $canViewLatestShipment,
             ],
         ];
 
         // Full detail payload when deep relations are loaded (`Show` view)
         if ($this->relationLoaded('logs')) {
             $tenantId = $po !== null ? (int) $po->perusahaan_buyer_id : null;
-
-            // Purchase Order detail
-            $latestShipment = ($po !== null && $po->relationLoaded('pengiriman'))
-                ? $po->pengiriman->first()
-                : null;
 
             $poItemsPayload = ($po !== null && $po->relationLoaded('poItems'))
                 ? $po->poItems->map(static function ($item): array {
@@ -125,6 +130,8 @@ class SengketaResource extends JsonResource
             $poPayload = $po !== null ? [
                 'uuid' => $po->uuid,
                 'po_number' => $po->nomor_po,
+                'show_url' => $canViewPo ? route('purchase-order.show', $po->uuid, false) : null,
+                'can_view' => $canViewPo,
                 'po_date' => $po->tanggal_po?->format('Y-m-d'),
                 'status' => $po->status->value,
                 'status_label' => $po->status->label(),
@@ -139,6 +146,8 @@ class SengketaResource extends JsonResource
                 'items' => $poItemsPayload,
                 'latest_shipment' => $latestShipment !== null ? [
                     'uuid' => $latestShipment->uuid,
+                    'show_url' => $canViewLatestShipment ? route('pengiriman.show', $latestShipment->uuid, false) : null,
+                    'can_view' => $canViewLatestShipment,
                     'route' => $latestShipment->route,
                     'carrier_name' => $latestShipment->carrier_name,
                     'vehicle_plate_number' => $latestShipment->vehicle_plate_number,

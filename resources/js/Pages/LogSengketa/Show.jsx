@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
+    ArrowUpRight,
     Building2,
     ClipboardCheck,
     Download,
@@ -53,6 +54,13 @@ const LOG_TYPE_STYLES = {
 export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
     const dispute = rawDispute?.data ?? rawDispute;
     const po = dispute?.purchase_order;
+    const latestShipment = po?.latest_shipment;
+    const poShowUrl = (dispute?.can?.view_po && po?.uuid)
+        ? (po.show_url ?? `/purchase-order/${po.uuid}`)
+        : null;
+    const latestShipmentShowUrl = (dispute?.can?.view_latest_shipment && latestShipment?.uuid)
+        ? (latestShipment.show_url ?? `/pengiriman/${latestShipment.uuid}`)
+        : null;
     const item = dispute?.disputed_item;
     const qc = item?.qc_inspection;
     const invoice = dispute?.disputed_invoice;
@@ -78,7 +86,19 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                         <h1 className="text-xl font-bold tracking-tight flex flex-wrap items-center gap-2">
                             <Scale className="size-5 text-primary" />
                             <span>Detail Sengketa</span>
-                            <span className="font-mono text-muted-foreground">· {dispute?.po_number}</span>
+                            <span className="text-muted-foreground">·</span>
+                            {poShowUrl ? (
+                                <Link
+                                    href={poShowUrl}
+                                    title="Buka Dokumen Purchase Order"
+                                    className="inline-flex items-center gap-1 font-mono text-muted-foreground hover:text-primary transition-colors group"
+                                >
+                                    <span>{dispute?.po_number}</span>
+                                    <ArrowUpRight className="size-4 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                </Link>
+                            ) : (
+                                <span className="font-mono text-muted-foreground">{dispute?.po_number}</span>
+                            )}
                         </h1>
                         <div className="flex flex-wrap items-center gap-2">
                             <SengketaStatusBadge status={dispute?.status} label={dispute?.status_label} />
@@ -397,10 +417,34 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent className="p-5 space-y-3 text-sm">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="font-mono font-bold text-foreground">{po.po_number}</span>
-                                        <Badge variant="sky">{po.status_label}</Badge>
-                                    </div>
+                                    {poShowUrl ? (
+                                        <Link
+                                            href={poShowUrl}
+                                            className="group block rounded-lg border bg-muted/20 p-3 space-y-1.5 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 group-hover:text-primary transition-colors">
+                                                    <FileText className="size-3.5" />
+                                                    Dokumen PO
+                                                </span>
+                                                <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary">
+                                                    Buka PO
+                                                    <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="font-mono font-bold text-foreground group-hover:text-primary transition-colors">
+                                                    {po.po_number}
+                                                </span>
+                                                <Badge variant="sky">{po.status_label}</Badge>
+                                            </div>
+                                        </Link>
+                                    ) : (
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="font-mono font-bold text-foreground">{po.po_number}</span>
+                                            <Badge variant="sky">{po.status_label}</Badge>
+                                        </div>
+                                    )}
                                     <DetailRow label="Vendor">
                                         {po.vendor_name}
                                         {po.vendor_email && (
@@ -415,19 +459,50 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                         <span className="tabular-nums">{formatRupiah(po.total_amount)}</span>
                                     </DetailRow>
 
-                                    {po.latest_shipment && (
-                                        <div className="rounded-lg border bg-muted/20 p-3 space-y-1">
-                                            <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                                                <Truck className="size-3.5" />
-                                                Pengiriman Terakhir
-                                            </p>
-                                            <p className="text-xs text-foreground">
-                                                {po.latest_shipment.route} - {po.latest_shipment.carrier_name}
-                                            </p>
-                                            <p className="text-xs font-mono font-semibold text-foreground">
-                                                {po.latest_shipment.vehicle_plate_number}
-                                            </p>
-                                        </div>
+                                    {latestShipment && (
+                                        latestShipmentShowUrl ? (
+                                            <Link
+                                                href={latestShipmentShowUrl}
+                                                className="group block rounded-lg border bg-muted/20 p-3 space-y-1 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 group-hover:text-primary transition-colors">
+                                                        <Truck className="size-3.5" />
+                                                        Pengiriman Terakhir
+                                                    </p>
+                                                    <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary">
+                                                        Detail
+                                                        <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                                    </span>
+                                                </div>
+                                                <p className="text-xs text-foreground">
+                                                    {latestShipment.route} - {latestShipment.carrier_name}
+                                                </p>
+                                                <div className="flex items-center justify-between gap-2 pt-0.5">
+                                                    <p className="text-xs font-mono font-semibold text-foreground group-hover:text-primary transition-colors">
+                                                        {latestShipment.vehicle_plate_number}
+                                                    </p>
+                                                    {latestShipment.status_label && (
+                                                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                                                            {latestShipment.status_label}
+                                                        </Badge>
+                                                    )}
+                                                </div>
+                                            </Link>
+                                        ) : (
+                                            <div className="rounded-lg border bg-muted/20 p-3 space-y-1">
+                                                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                                                    <Truck className="size-3.5" />
+                                                    Pengiriman Terakhir
+                                                </p>
+                                                <p className="text-xs text-foreground">
+                                                    {latestShipment.route} - {latestShipment.carrier_name}
+                                                </p>
+                                                <p className="text-xs font-mono font-semibold text-foreground">
+                                                    {latestShipment.vehicle_plate_number}
+                                                </p>
+                                            </div>
+                                        )
                                     )}
 
                                     <div className="pt-2 border-t space-y-2">

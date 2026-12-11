@@ -193,7 +193,13 @@ export function PenyelesaianPanel({ dispute, resolveBlocker }) {
                             value={resolveNote}
                             disabled={resolving}
                             onChange={(e) => setResolveNote(e.target.value)}
-                            placeholder="Contoh: Credit note telah diterima dan barang retur sudah dikembalikan."
+                            placeholder={
+                                resolution.type === 'reshipment'
+                                    ? 'Contoh: Barang pengiriman ulang telah diterima dan lulus pemeriksaan QC.'
+                                    : resolution.type === 'return'
+                                      ? 'Contoh: Barang yang ditolak QC telah dikembalikan dan dikonfirmasi oleh Vendor.'
+                                      : 'Contoh: Credit note potongan tagihan telah dikonfirmasi dan diverifikasi.'
+                            }
                         />
                     </div>
                     <AlertDialogFooter>

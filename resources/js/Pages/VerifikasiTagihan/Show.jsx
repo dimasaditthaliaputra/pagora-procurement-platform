@@ -6,6 +6,7 @@ import {
     Building2,
     CalendarDays,
     CheckCircle2,
+    ClipboardCheck,
     Download,
     FileCheck,
     FileText,
@@ -41,6 +42,7 @@ import {
 } from '@/Components/ui/dialog';
 import { LoadingButton } from '@/Components/loading-button';
 import { PembayaranCard } from '@/Pages/VerifikasiTagihan/components/PembayaranCard';
+import { STATUS_PO } from '@/Pages/PurchaseOrder/constants';
 import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
 import { notify } from '@/lib/notify';
 
@@ -57,16 +59,16 @@ function InfoItem({ label, children, icon: Icon }) {
 }
 
 function MatchingBadge({ status }) {
-    if (status === 'matched') {
+    if (status === 'matched' || status === 'cocok') {
         return (
             <Badge className="bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1">
                 <ShieldCheck className="size-3.5" />
-                Sesuai (Cocok)
+                Sesuai
             </Badge>
         );
     }
 
-    if (status === 'mismatched') {
+    if (status === 'mismatched' || status === 'gagal') {
         return (
             <Badge variant="destructive" className="flex items-center gap-1">
                 <ShieldAlert className="size-3.5" />
@@ -95,7 +97,7 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                     <Receipt className="mx-auto mb-3 size-10 text-muted-foreground" />
                     <h2 className="font-semibold text-foreground">Tagihan Tidak Ditemukan</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Data invoice tagihan tidak tersedia atau Anda tidak memiliki akses.
+                        Data tagihan tidak tersedia atau Anda tidak memiliki akses.
                     </p>
                     <Button asChild className="mt-4">
                         <Link href="/verifikasi-tagihan">Kembali ke Daftar Tagihan</Link>
@@ -110,13 +112,18 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
     const matchingData = matching_evaluation || data.matching_result || { items: [], summary: {} };
     const matchingItems = matchingData.items || [];
     const isPending = data.status_matching === 'pending';
-    const isMatched = data.status_matching === 'matched';
-    const isMismatched = data.status_matching === 'mismatched';
+    const isMatched = data.status_matching === 'matched' || data.status_matching === 'cocok';
+    const isMismatched = data.status_matching === 'mismatched' || data.status_matching === 'gagal';
     const disputeList = data.sengketa || [];
     const latestDispute = disputeList[0] || null;
     const creditNotes = data.credit_notes || [];
     const confirmedCreditTotal = Number(data.confirmed_credit_total || 0);
-    const isReverification = isMismatched && can_verify;
+    const isReverification = isMismatched && Boolean(can_verify);
+    const poStatusMeta = STATUS_PO[purchaseOrder.status] ?? {
+        label: purchaseOrder.status_label || purchaseOrder.status || '-',
+        variant: 'outline',
+    };
+    const poStatusLabel = purchaseOrder.status_label || poStatusMeta.label;
 
     const handleExecuteVerification = () => {
         setSubmitting(true);
@@ -128,7 +135,7 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                 onSuccess: () => {
                     setConfirmDialogOpen(false);
                     setSubmitting(false);
-                    notify.success('Verifikasi 3-Way Matching berhasil diproses.');
+                    notify.success('Verifikasi tagihan berhasil diproses.');
                 },
                 onError: (errors) => {
                     setSubmitting(false);
@@ -162,7 +169,7 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                             <MatchingBadge status={data.status_matching} />
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Pencocokan 3-Way Matching · Tanggal Invoice: {formatDate(data.tanggal_invoice)}
+                            Pencocokan Tiga Dokumen · Tanggal Tagihan: {formatDate(data.tanggal_invoice)}
                         </p>
                     </div>
 
@@ -181,14 +188,25 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                             </a>
                         </Button>
 
-                        {can_verify && (
+                        {can_verify && isPending && (
                             <Button
                                 size="sm"
-                                className="bg-emerald-600 text-white hover:bg-emerald-700 gap-1.5 shadow-xs"
+                                className="bg-emerald-600 text-white hover:bg-emerald-700 gap-1.5 shadow-xs cursor-pointer"
                                 onClick={() => setConfirmDialogOpen(true)}
                             >
                                 <FileCheck className="size-4" />
-                                {isReverification ? 'Verifikasi Ulang dengan Credit Note' : 'Eksekusi Verifikasi 3-Way Matching'}
+                                Setujui &amp; Verifikasi Tagihan
+                            </Button>
+                        )}
+
+                        {can_verify && isReverification && (
+                            <Button
+                                size="sm"
+                                className="bg-emerald-600 text-white hover:bg-emerald-700 gap-1.5 shadow-xs cursor-pointer"
+                                onClick={() => setConfirmDialogOpen(true)}
+                            >
+                                <FileCheck className="size-4" />
+                                Verifikasi Ulang dengan Credit Note
                             </Button>
                         )}
                     </div>
@@ -199,10 +217,10 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                     <Alert className="border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30">
                         <CheckCircle2 className="size-5 text-emerald-600 dark:text-emerald-400" />
                         <AlertTitle className="text-emerald-900 dark:text-emerald-200 font-semibold">
-                            Tagihan Sesuai & Disetujui (3-Way Matching Berhasil)
+                            Tagihan Sesuai &amp; Disetujui
                         </AlertTitle>
                         <AlertDescription className="text-emerald-800 dark:text-emerald-300 text-xs mt-1">
-                            Seluruh parameter kuantitas, harga kesepakatan, dan subtotal telah dicocokkan dengan Purchase Order dan bukti penerimaan QC Gudang. Status Purchase Order kini <strong>Siap Dibayar (ready_to_pay)</strong>.
+                            Seluruh parameter kuantitas, harga kesepakatan, dan subtotal telah dicocokkan dengan Purchase Order dan bukti penerimaan QC Gudang. Status Purchase Order kini <strong>Siap Dibayar</strong>.
                             {data.diverifikasi_pada && (
                                 <span className="block mt-0.5">
                                     Diverifikasi pada: {formatDate(data.diverifikasi_pada)}
@@ -214,34 +232,34 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                 )}
 
                 {isMismatched && (
-                    <Alert variant="destructive">
-                        <AlertTriangle className="size-5" />
-                        <AlertTitle className="font-semibold">
-                            Hasil 3-Way Matching: Tidak Sesuai (Sengketa Pengadaan Terbuka)
+                    <Alert className="border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
+                        <AlertTriangle className="size-5 text-rose-600 dark:text-rose-400" />
+                        <AlertTitle className="font-semibold text-rose-900 dark:text-rose-200">
+                            Tagihan Tidak Sesuai - Sengketa Pengadaan Terbuka
                         </AlertTitle>
-                        <AlertDescription className="text-xs mt-1 space-y-2">
+                        <AlertDescription className="text-xs mt-1 space-y-2.5 text-rose-800 dark:text-rose-300">
                             <p>
-                                Tagihan ini memiliki ketidaksesuaian antara kuantitas penerimaan gudang, harga kesepakatan PO, atau nominal tagihan. Sistem telah membuka sengketa pengadaan secara otomatis untuk penanganan lebih lanjut.
+                                Ditemukan selisih antara dokumen tagihan pemasok dengan kuantitas penerimaan gudang atau harga kesepakatan Purchase Order. Pembayaran ditahan hingga sengketa diselesaikan.
                             </p>
                             {isReverification && (
-                                <p className="font-medium">
+                                <p className="font-medium text-emerald-800 dark:text-emerald-300">
                                     Sengketa telah Selesai. Verifikasi ulang akan memperhitungkan credit note yang dikonfirmasi Vendor
                                     {matchingData.is_matched ? ' dan hasilnya kini Sesuai.' : ', namun tagihan masih belum sesuai.'}
                                 </p>
                             )}
-                            {latestDispute && (
-                                <div className="mt-2 rounded-md bg-destructive/10 p-2.5 text-xs">
-                                    <p className="font-semibold text-destructive-foreground">
+                            {latestDispute ? (
+                                <div className="rounded-md border border-rose-200/80 bg-rose-100/70 p-3 text-xs dark:border-rose-900/60 dark:bg-rose-900/30">
+                                    <p className="font-semibold text-rose-950 dark:text-rose-100">
                                         Pemicu Sengketa: {latestDispute.trigger_label || latestDispute.trigger_type}
                                     </p>
-                                    <p className="mt-0.5 text-destructive-foreground/90 italic">
-                                        "{latestDispute.reason}"
+                                    <p className="mt-0.5 text-rose-900/90 dark:text-rose-200">
+                                        {latestDispute.reason}
                                     </p>
-                                    <div className="mt-2">
+                                    <div className="mt-2.5">
                                         <Button
                                             size="sm"
-                                            variant="secondary"
-                                            className="h-7 text-xs gap-1.5"
+                                            variant="destructive"
+                                            className="h-8 text-xs gap-1.5 cursor-pointer"
                                             asChild
                                         >
                                             <Link href={`/log-sengketa/${latestDispute.uuid}`}>
@@ -250,6 +268,20 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                                             </Link>
                                         </Button>
                                     </div>
+                                </div>
+                            ) : (
+                                <div>
+                                    <Button
+                                        size="sm"
+                                        variant="destructive"
+                                        className="h-8 text-xs gap-1.5 cursor-pointer"
+                                        asChild
+                                    >
+                                        <Link href="/log-sengketa">
+                                            <Scale className="size-3.5" />
+                                            Lihat Log Sengketa
+                                        </Link>
+                                    </Button>
                                 </div>
                             )}
                         </AlertDescription>
@@ -270,28 +302,28 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                         </AlertTitle>
                         <AlertDescription className="text-xs mt-1">
                             {matchingData.is_matched
-                                ? 'Data pada invoice telah dicocokkan dengan PO dan bukti penerimaan QC Gudang. Silakan tekan tombol "Eksekusi Verifikasi 3-Way Matching" untuk mengonfirmasi kelayakan dan mengubah status PO menjadi Siap Dibayar.'
-                                : 'Ditemukan perbedaan antara tagihan dengan kuantitas yang diterima di gudang atau harga PO. Jika Anda mengeksekusi verifikasi, sistem akan menetapkan status Tidak Sesuai dan membuka sengketa otomatis.'}
+                                ? 'Data pada tagihan telah dicocokkan dengan Purchase Order dan bukti penerimaan QC Gudang. Silakan tekan tombol "Setujui & Verifikasi Tagihan" untuk mengonfirmasi kelayakan dan mengubah status PO menjadi Siap Dibayar.'
+                                : 'Ditemukan perbedaan antara tagihan pemasok dengan kuantitas yang diterima di gudang atau harga PO. Jika Anda memproses verifikasi, sistem akan menetapkan status Tidak Sesuai dan membuka sengketa otomatis.'}
                         </AlertDescription>
                     </Alert>
                 )}
 
                 {/* Info Cards */}
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    {/* Invoice Info */}
+                    {/* Tagihan Info */}
                     <Card className="shadow-xs">
                         <CardHeader className="border-b px-5 py-3.5">
                             <CardTitle className="text-base font-semibold flex items-center gap-2">
                                 <Receipt className="size-4 text-emerald-600 dark:text-emerald-400" />
-                                Rincian Invoice Vendor
+                                Rincian Tagihan Vendor
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="grid gap-3.5 p-5 sm:grid-cols-2">
-                            <InfoItem label="Nomor Invoice" icon={Hash}>
+                            <InfoItem label="Nomor Tagihan" icon={Hash}>
                                 <span className="font-mono">{data.nomor_invoice_vendor}</span>
                             </InfoItem>
 
-                            <InfoItem label="Tanggal Invoice" icon={CalendarDays}>
+                            <InfoItem label="Tanggal Tagihan" icon={CalendarDays}>
                                 {formatDate(data.tanggal_invoice)}
                             </InfoItem>
 
@@ -301,7 +333,7 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                                 </span>
                             </InfoItem>
 
-                            <InfoItem label="Status 3-Way Matching">
+                            <InfoItem label="Status Pencocokan">
                                 <MatchingBadge status={data.status_matching} />
                             </InfoItem>
 
@@ -345,26 +377,39 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                         <CardHeader className="border-b px-5 py-3.5">
                             <CardTitle className="text-base font-semibold flex items-center gap-2">
                                 <FileText className="size-4 text-emerald-600 dark:text-emerald-400" />
-                                Rincian Purchase Order & Vendor
+                                Rincian Purchase Order &amp; Vendor
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="grid gap-3.5 p-5 sm:grid-cols-2">
                             <InfoItem label="Nomor PO" icon={FileText}>
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-col gap-1.5">
                                     <span className="font-mono">{purchaseOrder.nomor_po || '-'}</span>
-                                    {purchaseOrder.uuid && (
-                                        <Button variant="ghost" size="sm" className="h-6 px-1.5 text-xs text-primary" asChild>
-                                            <Link href={`/purchase-order/${purchaseOrder.uuid}`}>
-                                                Lihat PO
-                                            </Link>
-                                        </Button>
+                                    {(purchaseOrder.uuid || purchaseOrder.latest_goods_receipt_uuid) && (
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            {purchaseOrder.uuid && (
+                                                <Button variant="outline" size="sm" className="h-6 px-2 text-xs" asChild>
+                                                    <Link href={`/purchase-order/${purchaseOrder.uuid}`}>
+                                                        <FileText className="mr-1 size-3" />
+                                                        Lihat PO
+                                                    </Link>
+                                                </Button>
+                                            )}
+                                            {purchaseOrder.latest_goods_receipt_uuid && (
+                                                <Button variant="outline" size="sm" className="h-6 px-2 text-xs text-primary border-primary/30 hover:bg-primary/5" asChild>
+                                                    <Link href={`/inspeksi-qc/${purchaseOrder.latest_goods_receipt_uuid}`}>
+                                                        <ClipboardCheck className="mr-1 size-3" />
+                                                        Lihat Hasil Inspeksi
+                                                    </Link>
+                                                </Button>
+                                            )}
+                                        </div>
                                     )}
                                 </div>
                             </InfoItem>
 
                             <InfoItem label="Status PO">
-                                <Badge variant="outline">
-                                    {purchaseOrder.status?.label || purchaseOrder.status || '-'}
+                                <Badge variant={poStatusMeta.variant}>
+                                    {poStatusLabel}
                                 </Badge>
                             </InfoItem>
 
@@ -386,10 +431,10 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                             <div>
                                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                                     <Package className="size-4 text-emerald-600 dark:text-emerald-400" />
-                                    Tabel Pencocokan 3 Dokumen (PO vs Penerimaan QC vs Invoice)
+                                    Tabel Pencocokan Tiga Dokumen
                                 </CardTitle>
                                 <CardDescription className="text-xs mt-0.5">
-                                    Membandingkan 3 referensi per item: kuantitas & harga final PO, kuantitas diterima Gudang, kuantitas & nominal Invoice (Toleransi selisih = 0 per PRD Q-31).
+                                    Membandingkan kuantitas dan harga pada Purchase Order, kuantitas diterima di gudang, serta tagihan pemasok tanpa toleransi selisih.
                                 </CardDescription>
                             </div>
                         </div>
@@ -401,40 +446,50 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                                 <TableHeader>
                                     <TableRow className="bg-muted/40">
                                         <TableHead className="pl-5 min-w-[160px]">Komoditas</TableHead>
-                                        <TableHead className="text-center bg-blue-50/50 dark:bg-blue-950/20" colSpan={2}>
+                                        <TableHead className="text-center bg-blue-50/50 dark:bg-blue-950/20" colSpan={3}>
                                             <div className="font-semibold text-blue-900 dark:text-blue-300">
                                                 1. Purchase Order
                                             </div>
                                         </TableHead>
-                                        <TableHead className="text-center bg-amber-50/50 dark:bg-amber-950/20" colSpan={1}>
+                                        <TableHead className="text-center bg-amber-50/50 dark:bg-amber-950/20" colSpan={2}>
                                             <div className="font-semibold text-amber-900 dark:text-amber-300">
                                                 2. QC Gudang
                                             </div>
                                         </TableHead>
                                         <TableHead className="text-center bg-emerald-50/50 dark:bg-emerald-950/20" colSpan={3}>
                                             <div className="font-semibold text-emerald-900 dark:text-emerald-300">
-                                                3. Tagihan (Invoice)
+                                                3. Tagihan Pemasok
                                             </div>
                                         </TableHead>
-                                        <TableHead className="pr-5 text-center min-w-[130px]">Hasil Evaluasi</TableHead>
+                                        <TableHead className="pr-5 text-center min-w-[180px]">Hasil Evaluasi</TableHead>
                                     </TableRow>
                                     <TableRow className="text-xs text-muted-foreground border-b">
                                         <TableHead className="pl-5">Item</TableHead>
-                                        <TableHead className="text-right">Qty Pesan</TableHead>
-                                        <TableHead className="text-right">Harga Satuan</TableHead>
-                                        <TableHead className="text-right font-medium text-amber-900 dark:text-amber-300">
-                                            Qty Diterima
+                                        <TableHead className="text-right whitespace-nowrap">Kuantitas Pesan</TableHead>
+                                        <TableHead className="text-right whitespace-nowrap">Harga Satuan</TableHead>
+                                        <TableHead className="text-right whitespace-nowrap">Subtotal</TableHead>
+                                        <TableHead className="text-right font-medium text-amber-900 dark:text-amber-300 whitespace-nowrap">
+                                            Kuantitas Diterima
                                         </TableHead>
-                                        <TableHead className="text-right">Qty Ditagih</TableHead>
-                                        <TableHead className="text-right">Harga Satuan</TableHead>
-                                        <TableHead className="text-right">Subtotal</TableHead>
-                                        <TableHead className="pr-5 text-center">Status</TableHead>
+                                        <TableHead className="text-right font-medium text-amber-900 dark:text-amber-300 whitespace-nowrap">
+                                            Subtotal
+                                        </TableHead>
+                                        <TableHead className="text-right whitespace-nowrap">Kuantitas Ditagih</TableHead>
+                                        <TableHead className="text-right whitespace-nowrap">Harga Satuan</TableHead>
+                                        <TableHead className="text-right whitespace-nowrap">Subtotal</TableHead>
+                                        <TableHead className="pr-5 text-center whitespace-nowrap">Status</TableHead>
                                     </TableRow>
                                 </TableHeader>
 
                                 <TableBody>
                                     {matchingItems.map((item, idx) => {
                                         const isItemMatched = item.is_matched;
+                                        const receivedSubtotal =
+                                            item.received_subtotal ??
+                                            Math.round(Number(item.received_quantity || 0) * Number(item.po_unit_price || 0) * 100) / 100;
+                                        const qtyDiff = Number(item.invoiced_quantity || 0) - Number(item.received_quantity || 0);
+                                        const nominalDiff = Number(item.invoiced_subtotal || 0) - Number(receivedSubtotal || 0);
+                                        const priceDiff = Number(item.invoiced_unit_price || 0) - Number(item.po_unit_price || 0);
 
                                         return (
                                             <TableRow
@@ -450,17 +505,22 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                                                 </TableCell>
 
                                                 {/* PO Qty */}
-                                                <TableCell className="text-right tabular-nums">
+                                                <TableCell className="text-right tabular-nums whitespace-nowrap">
                                                     {formatNumber(item.po_quantity)} {item.unit}
                                                 </TableCell>
 
                                                 {/* PO Price */}
-                                                <TableCell className="text-right tabular-nums">
+                                                <TableCell className="text-right tabular-nums whitespace-nowrap">
                                                     {formatRupiah(item.po_unit_price)}
                                                 </TableCell>
 
+                                                {/* PO Subtotal */}
+                                                <TableCell className="text-right tabular-nums font-medium whitespace-nowrap">
+                                                    {formatRupiah(item.po_subtotal)}
+                                                </TableCell>
+
                                                 {/* QC Received Qty */}
-                                                <TableCell className="text-right tabular-nums font-semibold text-amber-700 dark:text-amber-400">
+                                                <TableCell className="text-right tabular-nums font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">
                                                     {formatNumber(item.received_quantity)} {item.unit}
                                                     {item.rejected_quantity > 0 && (
                                                         <span className="block text-[11px] text-rose-500 font-normal">
@@ -469,8 +529,13 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                                                     )}
                                                 </TableCell>
 
+                                                {/* QC Received Subtotal */}
+                                                <TableCell className="text-right tabular-nums font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                                                    {formatRupiah(receivedSubtotal)}
+                                                </TableCell>
+
                                                 {/* Invoice Invoiced Qty */}
-                                                <TableCell className="text-right tabular-nums font-semibold">
+                                                <TableCell className="text-right tabular-nums font-semibold whitespace-nowrap">
                                                     <div className="flex items-center justify-end gap-1">
                                                         <span>{formatNumber(item.invoiced_quantity)} {item.unit}</span>
                                                         {item.quantity_matched ? (
@@ -482,7 +547,7 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                                                 </TableCell>
 
                                                 {/* Invoice Unit Price */}
-                                                <TableCell className="text-right tabular-nums">
+                                                <TableCell className="text-right tabular-nums whitespace-nowrap">
                                                     <div className="flex items-center justify-end gap-1">
                                                         <span>{formatRupiah(item.invoiced_unit_price)}</span>
                                                         {item.price_matched ? (
@@ -494,7 +559,7 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                                                 </TableCell>
 
                                                 {/* Invoice Subtotal */}
-                                                <TableCell className="text-right tabular-nums font-semibold">
+                                                <TableCell className="text-right tabular-nums font-semibold whitespace-nowrap">
                                                     <div className="flex items-center justify-end gap-1">
                                                         <span>{formatRupiah(item.invoiced_subtotal)}</span>
                                                         {item.subtotal_matched ? (
@@ -514,13 +579,33 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                                                     ) : (
                                                         <div className="flex flex-col items-center gap-1">
                                                             <Badge variant="destructive" className="text-[11px]">
-                                                                Selisih
+                                                                Tidak Sesuai
                                                             </Badge>
-                                                            {item.notes && item.notes.length > 0 && (
-                                                                <span className="text-[10px] text-destructive max-w-[180px] leading-tight">
-                                                                    {item.notes[0]}
-                                                                </span>
-                                                            )}
+                                                            <div className="space-y-0.5 text-[11px] font-medium text-rose-600 dark:text-rose-400 leading-tight text-center">
+                                                                {!item.quantity_matched && Math.abs(qtyDiff) >= 0.0001 && (
+                                                                    <p>
+                                                                        Selisih kuantitas: {qtyDiff > 0 ? '+' : ''}
+                                                                        {formatNumber(qtyDiff)} {item.unit}
+                                                                    </p>
+                                                                )}
+                                                                {(!item.price_matched || !item.subtotal_matched || Math.abs(nominalDiff) >= 1) && (
+                                                                    <p>
+                                                                        Selisih nominal:{' '}
+                                                                        {nominalDiff >= 0
+                                                                            ? `+${formatRupiah(nominalDiff)}`
+                                                                            : `-${formatRupiah(Math.abs(nominalDiff))}`}
+                                                                    </p>
+                                                                )}
+                                                                {!item.price_matched && Math.abs(priceDiff) >= 0.01 && (
+                                                                    <p>
+                                                                        Selisih harga:{' '}
+                                                                        {priceDiff >= 0
+                                                                            ? `+${formatRupiah(priceDiff)}`
+                                                                            : `-${formatRupiah(Math.abs(priceDiff))}`}
+                                                                        /{item.unit}
+                                                                    </p>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     )}
                                                 </TableCell>
@@ -530,7 +615,7 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
 
                                     {matchingItems.length === 0 && (
                                         <TableRow>
-                                            <TableCell colSpan={8} className="p-8 text-center text-muted-foreground">
+                                            <TableCell colSpan={10} className="p-8 text-center text-muted-foreground">
                                                 Tidak ada rincian barang untuk dicocokkan.
                                             </TableCell>
                                         </TableRow>
@@ -540,15 +625,19 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                                 <TableFooter>
                                     <TableRow className="font-bold">
                                         <TableCell className="pl-5">Total Nominal</TableCell>
-                                        <TableCell className="text-right" colSpan={2}>
+                                        <TableCell colSpan={2} />
+                                        <TableCell className="text-right tabular-nums whitespace-nowrap">
                                             {formatRupiah(matchingData.summary?.total_po_amount || 0)}
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell />
+                                        <TableCell className="text-right tabular-nums whitespace-nowrap">
                                             {formatRupiah(matchingData.summary?.total_received_amount || 0)}
                                         </TableCell>
-                                        <TableCell className="text-right pr-5" colSpan={4}>
+                                        <TableCell colSpan={2} />
+                                        <TableCell className="text-right tabular-nums whitespace-nowrap">
                                             {formatRupiah(matchingData.summary?.total_invoiced_amount || data.jumlah_tagihan)}
                                         </TableCell>
+                                        <TableCell className="pr-5" />
                                     </TableRow>
                                 </TableFooter>
                             </Table>
@@ -584,26 +673,26 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <FileCheck className="size-5 text-emerald-600" />
-                            Konfirmasi Verifikasi 3-Way Matching
+                            Konfirmasi Verifikasi Tagihan
                         </DialogTitle>
                         <DialogDescription className="text-xs pt-1">
                             {matchingData.summary?.settled_by_credit_note ? (
                                 <span>
-                                    Tagihan Invoice <strong>{data.nomor_invoice_vendor}</strong> dikurangi credit note yang dikonfirmasi ({formatRupiah(matchingData.summary.confirmed_credit_total)}) kini sama dengan nilai barang yang diterima. Nilai yang dibayar: <strong>{formatRupiah(matchingData.summary.payable_amount)}</strong>.
+                                    Tagihan <strong>{data.nomor_invoice_vendor}</strong> dikurangi credit note yang dikonfirmasi ({formatRupiah(matchingData.summary.confirmed_credit_total)}) kini sama dengan nilai barang yang diterima. Nilai yang dibayar: <strong>{formatRupiah(matchingData.summary.payable_amount)}</strong>.
                                     <br /><br />
-                                    Setelah disetujui, status Purchase Order akan diperbarui menjadi <strong>Siap Dibayar (ready_to_pay)</strong>.
+                                    Setelah disetujui, status Purchase Order akan diperbarui menjadi <strong>Siap Dibayar</strong>.
                                 </span>
                             ) : matchingData.is_matched ? (
                                 <span>
-                                    Seluruh data pada Invoice <strong>{data.nomor_invoice_vendor}</strong> telah dicocokkan dengan Purchase Order dan catatan penerimaan QC Gudang. Kuantitas dan harga <strong>Sesuai</strong> tanpa selisih.
+                                    Seluruh data pada tagihan <strong>{data.nomor_invoice_vendor}</strong> telah dicocokkan dengan Purchase Order dan catatan penerimaan QC Gudang. Kuantitas dan harga <strong>Sesuai</strong> tanpa selisih.
                                     <br /><br />
-                                    Setelah disetujui, status Purchase Order akan diperbarui menjadi <strong>Siap Dibayar (ready_to_pay)</strong>.
+                                    Setelah disetujui, status Purchase Order akan diperbarui menjadi <strong>Siap Dibayar</strong>.
                                 </span>
                             ) : (
                                 <span>
                                     Ditemukan <strong>ketidaksesuaian</strong> pada data tagihan.
                                     <br /><br />
-                                    Jika Anda melanjutkan eksekusi, status invoice akan dicatat sebagai <strong>Tidak Sesuai (mismatched)</strong> dan sistem akan <strong>membuka sengketa pengadaan secara otomatis</strong> untuk kendala transaksi ini.
+                                    Jika Anda melanjutkan proses ini, status tagihan akan dicatat sebagai <strong>Tidak Sesuai</strong> dan sistem akan <strong>membuka sengketa pengadaan secara otomatis</strong> untuk kendala transaksi ini.
                                 </span>
                             )}
                         </DialogDescription>
@@ -624,7 +713,7 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                             onClick={handleExecuteVerification}
                             className={matchingData.is_matched ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-rose-600 hover:bg-rose-700 text-white'}
                         >
-                            {matchingData.is_matched ? 'Setujui & Tandai Sesuai' : 'Konfirmasi & Buka Sengketa'}
+                            {matchingData.is_matched ? 'Setujui & Verifikasi Tagihan' : 'Konfirmasi & Buka Sengketa'}
                         </LoadingButton>
                     </DialogFooter>
                 </DialogContent>

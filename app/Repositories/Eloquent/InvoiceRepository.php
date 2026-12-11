@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\StatusKerjaSama;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\PoItem;
 use App\Models\PurchaseOrder;
+use App\Models\Vendor;
 use App\Repositories\Contracts\InvoiceRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -65,6 +67,7 @@ class InvoiceRepository implements InvoiceRepositoryInterface
                 )
             )
             ->orderBy($sort, $direction)
+            ->orderBy('id', $direction)
             ->paginate(min($perPage, 100))
             ->withQueryString();
     }
@@ -259,6 +262,7 @@ class InvoiceRepository implements InvoiceRepositoryInterface
                 'vendor:id,uuid,company_name,contact_email,phone',
                 'verifikator:id,uuid,name',
                 'items.purchaseOrderItem.komoditas:id,uuid,name,unit',
+                'sengketa:id,uuid,invoice_id,status',
             ])
             ->when(! empty($filters['search']), function ($query) use ($filters, $op): void {
                 $term = '%'.trim((string) $filters['search']).'%';
@@ -281,9 +285,17 @@ class InvoiceRepository implements InvoiceRepositoryInterface
                     $filters['status_matching']
                 )
             )
+            ->when(
+                ! empty($filters['vendor_uuid']) &&
+                $filters['vendor_uuid'] !== 'all',
+                fn ($query) => $query->whereHas('vendor', function ($vendor) use ($filters): void {
+                    $vendor->where('uuid', $filters['vendor_uuid']);
+                })
+            )
             ->when(! empty($filters['start_date']), fn ($query) => $query->whereDate('tanggal_invoice', '>=', $filters['start_date']))
             ->when(! empty($filters['end_date']), fn ($query) => $query->whereDate('tanggal_invoice', '<=', $filters['end_date']))
             ->orderBy($sort, $direction)
+            ->orderBy('id', $direction)
             ->paginate(min($perPage, 100))
             ->withQueryString();
     }
@@ -304,6 +316,7 @@ class InvoiceRepository implements InvoiceRepositoryInterface
                 'purchaseOrder.tenant',
                 'purchaseOrder.poItems.komoditas',
                 'purchaseOrder.poItems.penerimaanBarangItems.goodsReceipt',
+                'purchaseOrder.penerimaanBarang:id,uuid,purchase_order_id,inspected_at',
                 'vendor',
                 'verifikator',
                 'items.purchaseOrderItem.komoditas',
@@ -359,5 +372,32 @@ class InvoiceRepository implements InvoiceRepositoryInterface
             ->where('uuid', $uuid)
             ->lockForUpdate()
             ->first();
+    }
+
+    /**
+     * Get partner and billed vendor options for the buyer company filter bar.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function getFilterVendorOptionsForTenant(int $tenantId): array
+    {
+        return Vendor::query()
+            ->where(function ($query) use ($tenantId): void {
+                $query->whereHas('partnerships', function ($partnershipQ) use ($tenantId): void {
+                    $partnershipQ->where('tenant_id', $tenantId)
+                        ->whereIn('status', [StatusKerjaSama::Agreed->value, StatusKerjaSama::Blocked->value]);
+                })->orWhereHas('purchaseOrders', function ($poQ) use ($tenantId): void {
+                    $poQ->where('perusahaan_buyer_id', $tenantId)
+                        ->whereHas('invoices');
+                });
+            })
+            ->orderBy('company_name')
+            ->get(['uuid', 'company_name'])
+            ->map(fn (Vendor $vendor): array => [
+                'value' => $vendor->uuid,
+                'label' => $vendor->company_name,
+            ])
+            ->values()
+            ->all();
     }
 }

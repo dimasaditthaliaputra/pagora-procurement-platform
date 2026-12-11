@@ -288,12 +288,12 @@ export default function InspeksiQcIndex({
 
                 {/* Antrean Ringkasan Pesanan Tiba di Tujuan (Maks. 4 Terbaru) */}
                 {(can.create || can.view_queue) && inspectable_orders.length > 0 && (
-                    <Card className="border-emerald-500/30 bg-emerald-500/5 shadow-2xs">
+                    <Card className="border-sky-500/30 bg-sky-500/5 shadow-2xs">
                         <CardHeader className="pb-3">
                             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                                 <div>
                                     <CardTitle className="text-base font-semibold flex items-center gap-2">
-                                        <Truck className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                        <Truck className="size-4 text-sky-600 dark:text-sky-400 shrink-0" />
                                         Daftar Pesanan Siap Diinspeksi
                                     </CardTitle>
                                     <CardDescription className="text-xs mt-0.5">
@@ -306,14 +306,14 @@ export default function InspeksiQcIndex({
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                    <Badge variant="green" className="w-fit tabular-nums">
+                                    <Badge variant="sky" className="w-fit tabular-nums">
                                         {stats.in_transit_orders || inspectable_orders.length} Pesanan Siap Diinspeksi
                                     </Badge>
                                     <Button
                                         variant="outline"
                                         size="sm"
                                         asChild
-                                        className="h-8 gap-1.5 cursor-pointer bg-background/90 border-emerald-500/35 text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+                                        className="h-8 gap-1.5 cursor-pointer bg-background/90 border-sky-500/35 text-sky-700 hover:bg-sky-500/10 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-300"
                                     >
                                         <Link href="/inspeksi-qc/pesanan-in-transit">
                                             Lihat Semua
@@ -384,17 +384,18 @@ export default function InspeksiQcIndex({
                         )}
                     </div>
 
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleResetFilter}
-                        disabled={!hasFilter}
-                        className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start lg:self-auto whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <FilterX className="size-4" />
-                        Reset Filter
-                    </Button>
+                    {hasFilter && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleResetFilter}
+                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start lg:self-auto whitespace-nowrap"
+                        >
+                            <FilterX className="size-4" />
+                            Reset Filter
+                        </Button>
+                    )}
                 </div>
 
                 <div className="space-y-4">

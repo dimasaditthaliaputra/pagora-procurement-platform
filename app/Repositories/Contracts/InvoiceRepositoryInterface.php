@@ -102,4 +102,11 @@ interface InvoiceRepositoryInterface
      * Find an invoice of the given purchase order and lock its row (credit note ceiling, BR-16).
      */
     public function lockForPurchaseOrder(int $purchaseOrderId, string $uuid): ?Invoice;
+
+    /**
+     * Get partner and billed vendor options for the buyer company filter bar.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function getFilterVendorOptionsForTenant(int $tenantId): array;
 }

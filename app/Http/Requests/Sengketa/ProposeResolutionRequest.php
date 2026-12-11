@@ -56,7 +56,7 @@ class ProposeResolutionRequest extends FormRequest
         return [
             'resolution_type.required' => 'Pilih jenis penyelesaian.',
             'resolution_type.in' => 'Jenis penyelesaian tidak valid.',
-            'resolution_notes.required' => 'Alasan / catatan penyelesaian wajib diisi.',
+            'resolution_notes.required' => 'Alasan atau catatan penyelesaian wajib diisi.',
             'resolution_notes.min' => 'Alasan penyelesaian minimal 5 karakter.',
             'resolution_notes.max' => 'Alasan penyelesaian maksimal 2000 karakter.',
             'document_date.date' => 'Tanggal dokumen tidak valid.',

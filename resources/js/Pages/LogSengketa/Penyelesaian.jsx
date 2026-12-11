@@ -1,12 +1,23 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, FileMinus2, Handshake, PackageX, Truck } from 'lucide-react';
+import {
+    ArrowLeft,
+    ArrowUpRight,
+    FileMinus2,
+    FileText,
+    Handshake,
+    PackageX,
+    Receipt,
+    Scale,
+    Truck,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { notify } from '@/lib/notify';
-import { formatNumber, formatRupiah } from '@/lib/format';
+import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { CurrencyInput } from '@/Components/currency-input';
 import { LoadingButton } from '@/Components/loading-button';
 import { Alert, AlertDescription } from '@/Components/ui/alert';
+import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -14,6 +25,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
+import { SengketaStatusBadge, SengketaTriggerBadge } from '@/Pages/LogSengketa/columns';
 
 const TYPE_ICONS = { reshipment: Truck, return: PackageX, credit_note: FileMinus2 };
 
@@ -29,8 +41,15 @@ function FieldError({ message }) {
  */
 export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: options }) {
     const dispute = rawDispute?.data ?? rawDispute;
+    const po = dispute?.purchase_order;
+    const poShowUrl = (dispute?.can?.view_po && po?.uuid)
+        ? (po.show_url ?? `/purchase-order/${po.uuid}`)
+        : null;
+    const disputedItem = dispute?.disputed_item;
+    const disputedInvoice = dispute?.disputed_invoice;
     const invoices = options.creditable_invoices ?? [];
-    const returnable = (options.returnable_items ?? []).filter((item) => item.remaining_quantity > 0);
+    const allRejectedItems = options.returnable_items ?? [];
+    const returnable = allRejectedItems.filter((item) => item.remaining_quantity > 0);
     const today = new Date().toISOString().split('T')[0];
 
     const available = {
@@ -141,7 +160,7 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
         <DashboardLayout breadcrumbs={breadcrumbs}>
             <Head title={`Penyelesaian Sengketa ${dispute.po_number} - PAGORA`} />
 
-            <form onSubmit={submit} noValidate className="flex flex-col gap-5 w-full max-w-3xl">
+            <div className="flex flex-col gap-5 w-full">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div>
                         <h1 className="text-xl font-bold tracking-tight flex items-center gap-2">
@@ -149,10 +168,10 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                             Ajukan Penyelesaian Sengketa
                         </h1>
                         <p className="text-sm text-muted-foreground mt-1">
-                            {dispute.po_number} · {dispute.vendor_name} · {dispute.trigger_type_label}
+                            Pilih mekanisme penyelesaian sengketa untuk dikirimkan dan dikonfirmasi oleh Vendor.
                         </p>
                     </div>
-                    <Button variant="outline" asChild className="h-9 gap-1.5 self-start">
+                    <Button variant="outline" asChild className="h-9 gap-1.5 self-start shrink-0">
                         <Link href={`/log-sengketa/${dispute.uuid}`}>
                             <ArrowLeft className="size-4" />
                             Kembali
@@ -160,7 +179,9 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                     </Button>
                 </div>
 
-                <Card className="shadow-sm">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+                    <form onSubmit={submit} noValidate className="lg:col-span-2 flex flex-col gap-5">
+                        <Card className="shadow-sm">
                     <CardHeader className="border-b">
                         <CardTitle className="text-base font-semibold">Jenis Penyelesaian</CardTitle>
                         <CardDescription>Semua jenis penyelesaian wajib dikonfirmasi Vendor.</CardDescription>
@@ -413,7 +434,169 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                         </LoadingButton>
                     </CardFooter>
                 </Card>
-            </form>
+                    </form>
+
+                    {/* Panel Samping: Ringkasan Sengketa */}
+                    <aside className="lg:col-span-1 lg:sticky lg:top-6 space-y-5">
+                        <Card className="shadow-sm">
+                            <CardHeader className="pb-3 border-b">
+                                <div className="flex items-center justify-between gap-2">
+                                    <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                                        <Scale className="size-4 text-primary shrink-0" />
+                                        Ringkasan Sengketa
+                                    </CardTitle>
+                                    <SengketaStatusBadge
+                                        status={dispute.status}
+                                        label={dispute.status_label}
+                                    />
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-5 space-y-4 text-sm">
+                                {poShowUrl ? (
+                                    <Link
+                                        href={poShowUrl}
+                                        className="group block rounded-lg border bg-muted/20 p-3 space-y-1.5 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 group-hover:text-primary transition-colors">
+                                                <FileText className="size-3.5" />
+                                                Nomor PO
+                                            </span>
+                                            <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary">
+                                                Buka PO
+                                                <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="font-mono font-bold text-foreground group-hover:text-primary transition-colors">
+                                                {dispute.po_number}
+                                            </span>
+                                            {dispute.po_status_label && (
+                                                <Badge variant="sky">{dispute.po_status_label}</Badge>
+                                            )}
+                                        </div>
+                                    </Link>
+                                ) : (
+                                    <div className="grid gap-0.5">
+                                        <span className="text-xs text-muted-foreground">Nomor PO</span>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="font-mono font-bold text-foreground">
+                                                {dispute.po_number}
+                                            </span>
+                                            {dispute.po_status_label && (
+                                                <Badge variant="sky">{dispute.po_status_label}</Badge>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="grid gap-0.5">
+                                    <span className="text-xs text-muted-foreground">Vendor</span>
+                                    <span className="font-medium text-foreground">{dispute.vendor_name}</span>
+                                    {dispute.vendor_email && (
+                                        <span className="text-xs text-muted-foreground">{dispute.vendor_email}</span>
+                                    )}
+                                </div>
+
+                                <div className="grid gap-1.5">
+                                    <span className="text-xs text-muted-foreground">Kategori Sengketa</span>
+                                    <div>
+                                        <SengketaTriggerBadge
+                                            triggerType={dispute.trigger_type}
+                                            label={dispute.trigger_type_label}
+                                        />
+                                    </div>
+                                </div>
+
+                                {dispute.reason && (
+                                    <div className="rounded-lg border bg-muted/30 p-3 space-y-1">
+                                        <span className="text-xs font-medium text-muted-foreground block">
+                                            Alasan Pembukaan Sengketa
+                                        </span>
+                                        <p className="text-xs text-foreground leading-relaxed whitespace-pre-line">
+                                            {dispute.reason}
+                                        </p>
+                                    </div>
+                                )}
+
+                                {disputedInvoice && (
+                                    <div className="pt-3 border-t space-y-1.5">
+                                        <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                                            <Receipt className="size-3.5" />
+                                            Tagihan Terkait
+                                        </span>
+                                        <div className="rounded-lg border bg-muted/20 p-3 space-y-1">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-mono font-semibold text-foreground">
+                                                    {disputedInvoice.vendor_invoice_number}
+                                                </span>
+                                                <span className="text-xs font-semibold tabular-nums text-foreground">
+                                                    {formatRupiah(disputedInvoice.total_amount)}
+                                                </span>
+                                            </div>
+                                            {disputedInvoice.invoice_date && (
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    Tanggal {formatDate(disputedInvoice.invoice_date)} ·{' '}
+                                                    {disputedInvoice.matching_status_label}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="pt-3 border-t space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                                            <PackageX className="size-3.5 text-destructive" />
+                                            Item Ditolak QC ({allRejectedItems.length})
+                                        </span>
+                                    </div>
+
+                                    {allRejectedItems.length > 0 ? (
+                                        <ul className="space-y-2">
+                                            {allRejectedItems.map((rejectedItem) => (
+                                                <li
+                                                    key={rejectedItem.receipt_item_uuid}
+                                                    className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 space-y-1"
+                                                >
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <span className="text-xs font-semibold text-foreground">
+                                                            {rejectedItem.commodity_name}
+                                                        </span>
+                                                        <span className="text-xs font-semibold text-destructive tabular-nums shrink-0">
+                                                            {formatNumber(rejectedItem.rejected_quantity)}{' '}
+                                                            {rejectedItem.unit}
+                                                        </span>
+                                                    </div>
+                                                    {rejectedItem.returned_quantity > 0 && (
+                                                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                                                            Sudah diretur {formatNumber(rejectedItem.returned_quantity)}{' '}
+                                                            {rejectedItem.unit} · sisa{' '}
+                                                            {formatNumber(rejectedItem.remaining_quantity)}{' '}
+                                                            {rejectedItem.unit}
+                                                        </p>
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="text-xs text-muted-foreground">
+                                            Tidak ada item yang ditolak pada pemeriksaan QC.
+                                        </p>
+                                    )}
+
+                                    {disputedItem?.qc_inspection?.notes && (
+                                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                            <strong className="text-foreground font-medium">Catatan QC:</strong>{' '}
+                                            {disputedItem.qc_inspection.notes}
+                                        </p>
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </aside>
+                </div>
+            </div>
         </DashboardLayout>
     );
 }

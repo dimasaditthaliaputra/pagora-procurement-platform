@@ -39,11 +39,11 @@ test.describe.serial('Sengketa diselesaikan dengan credit note (UC-18)', () => {
         await expect(page.getByText(/200\.000/).first()).toBeVisible();
     });
 
-    test('[SELESAI-02] sebelum Vendor mengonfirmasi, "Tetapkan Selesai" nonaktif dengan alasan yang jelas', async () => {
+    test('[SELESAI-02] sebelum Vendor mengonfirmasi, tombol "Tetapkan Selesai" belum ditampilkan', async () => {
         const page = pages.manajemen;
         await page.goto(`/log-sengketa/${disputeUuid}`);
 
-        await expect(page.getByRole('button', { name: 'Tetapkan Selesai' })).toBeDisabled();
+        await expect(page.getByRole('button', { name: 'Tetapkan Selesai' })).toHaveCount(0);
         await expect(page.getByText(/belum dikonfirmasi oleh Vendor|menunggu konfirmasi Vendor/i).first()).toBeVisible();
     });
 

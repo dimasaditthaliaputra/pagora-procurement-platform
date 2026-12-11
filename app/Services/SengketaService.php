@@ -62,7 +62,8 @@ class SengketaService
      *     in_mediation: int,
      *     resolved: int,
      *     qc_triggered: int,
-     *     invoice_triggered: int
+     *     invoice_triggered: int,
+     *     manual_triggered: int
      * }
      *
      * @throws AuthorizationException
@@ -224,12 +225,14 @@ class SengketaService
     }
 
     /**
-     * Resolve a private-disk QC rejection photo belonging to a dispute (`RULES` §8.7).
+     * Resolve a QC rejection photo belonging to a dispute across private/public storage (`RULES` §8.7).
+     *
+     * @return array{disk: string, path: string}
      *
      * @throws AuthorizationException
      * @throws ModelNotFoundException
      */
-    public function resolveQcPhotoPath(User $actor, string $disputeUuid, string $receiptItemUuid, int $photoIndex): string
+    public function resolveQcPhotoFile(User $actor, string $disputeUuid, string $receiptItemUuid, int $photoIndex): array
     {
         $sengketa = $this->findForUser($actor, $disputeUuid);
 
@@ -255,13 +258,51 @@ class SengketaService
         }
 
         $photos = is_array($matchedItem->rejection_photos) ? array_values($matchedItem->rejection_photos) : [];
-        $path = $photos[$photoIndex] ?? null;
+        $rawPath = $photos[$photoIndex] ?? null;
 
-        if (! is_string($path) || $path === '' || ! Storage::disk(self::STORAGE_DISK)->exists($path)) {
+        $resolved = is_string($rawPath) ? $this->locateEvidenceFile($rawPath) : null;
+        if ($resolved === null) {
             throw new ModelNotFoundException('Berkas foto bukti pemeriksaan QC tidak ditemukan.');
         }
 
-        return $path;
+        return $resolved;
+    }
+
+    /**
+     * Resolve a private-disk QC rejection photo belonging to a dispute (`RULES` §8.7).
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     */
+    public function resolveQcPhotoPath(User $actor, string $disputeUuid, string $receiptItemUuid, int $photoIndex): string
+    {
+        return $this->resolveQcPhotoFile($actor, $disputeUuid, $receiptItemUuid, $photoIndex)['path'];
+    }
+
+    /**
+     * Resolve an attachment belonging to a `dispute_logs` entry of this dispute (`RULES` §8.7).
+     *
+     * @return array{disk: string, path: string}
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     */
+    public function resolveLogAttachmentFile(User $actor, string $disputeUuid, string $logUuid): array
+    {
+        $sengketa = $this->findForUser($actor, $disputeUuid);
+
+        /** @var LogSengketa|null $log */
+        $log = $sengketa->logs->firstWhere('uuid', $logUuid);
+        if ($log === null || ! is_string($log->attachment_path) || $log->attachment_path === '') {
+            throw new ModelNotFoundException('Lampiran bukti log sengketa tidak ditemukan.');
+        }
+
+        $resolved = $this->locateEvidenceFile($log->attachment_path);
+        if ($resolved === null) {
+            throw new ModelNotFoundException('Berkas lampiran log sengketa tidak ditemukan.');
+        }
+
+        return $resolved;
     }
 
     /**
@@ -272,19 +313,49 @@ class SengketaService
      */
     public function resolveLogAttachmentPath(User $actor, string $disputeUuid, string $logUuid): string
     {
-        $sengketa = $this->findForUser($actor, $disputeUuid);
+        return $this->resolveLogAttachmentFile($actor, $disputeUuid, $logUuid)['path'];
+    }
 
-        /** @var LogSengketa|null $log */
-        $log = $sengketa->logs->firstWhere('uuid', $logUuid);
-        if ($log === null || ! is_string($log->attachment_path) || $log->attachment_path === '') {
-            throw new ModelNotFoundException('Lampiran bukti log sengketa tidak ditemukan.');
+    /**
+     * Locate a stored evidence file on `local` (primary) or `public` (fallback) disk after normalizing relative prefixes.
+     *
+     * @return array{disk: string, path: string}|null
+     */
+    private function locateEvidenceFile(string $rawPath): ?array
+    {
+        $trimmed = trim(str_replace('\\', '/', $rawPath));
+        $trimmed = ltrim($trimmed, '/');
+
+        if ($trimmed === '' || str_contains($trimmed, '..')) {
+            return null;
         }
 
-        if (! Storage::disk(self::STORAGE_DISK)->exists($log->attachment_path)) {
-            throw new ModelNotFoundException('Berkas lampiran log sengketa tidak ditemukan.');
+        $candidates = [$trimmed];
+        foreach (['storage/', 'private/', 'public/'] as $prefix) {
+            if (str_starts_with($trimmed, $prefix)) {
+                $stripped = substr($trimmed, strlen($prefix));
+                if ($stripped !== '') {
+                    $candidates[] = $stripped;
+                }
+            }
         }
 
-        return $log->attachment_path;
+        foreach ([self::STORAGE_DISK, 'public'] as $diskName) {
+            foreach ($candidates as $candidate) {
+                try {
+                    if (Storage::disk($diskName)->exists($candidate)) {
+                        return [
+                            'disk' => $diskName,
+                            'path' => $candidate,
+                        ];
+                    }
+                } catch (Throwable) {
+                    continue;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function notifyStakeholdersOnReview(User $actor, Sengketa $sengketa): void

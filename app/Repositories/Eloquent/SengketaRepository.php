@@ -132,6 +132,9 @@ class SengketaRepository implements SengketaRepositoryInterface
                 PemicuSengketa::QuantityMismatch->value,
                 PemicuSengketa::AmountMismatch->value,
             ])->count(),
+            'manual_triggered' => (clone $base)
+                ->where('trigger_type', PemicuSengketa::SettlementDisagreement->value)
+                ->count(),
         ];
     }
 

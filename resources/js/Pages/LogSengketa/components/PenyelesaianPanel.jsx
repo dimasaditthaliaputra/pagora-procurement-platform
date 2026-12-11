@@ -32,6 +32,19 @@ function formatDateTime(value) {
 export function PenyelesaianPanel({ dispute, resolveBlocker }) {
     const resolution = dispute.resolution ?? {};
     const isResolved = dispute.status === 'resolved';
+    const canShowResolveButton =
+        Boolean(dispute.can?.resolve) &&
+        Boolean(resolution.type) &&
+        Boolean(resolution.vendor_confirmed_at) &&
+        !resolveBlocker;
+    const showPendingConfirmationHint =
+        Boolean(dispute.can?.resolve) &&
+        Boolean(resolution.type) &&
+        Boolean(resolveBlocker);
+    const hasGovernanceActions =
+        Boolean(dispute.can?.propose_resolution) ||
+        canShowResolveButton ||
+        showPendingConfirmationHint;
     const [resolveOpen, setResolveOpen] = useState(false);
     const [resolveNote, setResolveNote] = useState('');
     const [resolving, setResolving] = useState(false);
@@ -137,28 +150,27 @@ export function PenyelesaianPanel({ dispute, resolveBlocker }) {
                         </Button>
                     )}
 
-                {(dispute.can?.propose_resolution || dispute.can?.resolve) && (
-                    <div className="flex flex-col gap-2 pt-1 border-t">
+                {hasGovernanceActions && (
+                    <div className="flex flex-col gap-2 pt-4 border-t">
                         {dispute.can?.propose_resolution && (
-                            <Button asChild variant="outline" className="w-full gap-1.5 mt-3">
+                            <Button asChild variant="outline" className="w-full gap-1.5">
                                 <Link href={`/log-sengketa/${dispute.uuid}/penyelesaian`}>
                                     <Handshake className="size-4" />
                                     {resolution.type === 'credit_note' ? 'Tambah Credit Note / Ubah Penyelesaian' : 'Ajukan Penyelesaian'}
                                 </Link>
                             </Button>
                         )}
-                        {dispute.can?.resolve && (
-                            <>
-                                <Button
-                                    className="w-full gap-1.5 cursor-pointer"
-                                    disabled={Boolean(resolveBlocker)}
-                                    onClick={() => setResolveOpen(true)}
-                                >
-                                    <CheckCircle2 className="size-4" />
-                                    Tetapkan Selesai
-                                </Button>
-                                {resolveBlocker && <p className="text-xs text-muted-foreground">{resolveBlocker}</p>}
-                            </>
+                        {canShowResolveButton && (
+                            <Button
+                                className="w-full gap-1.5 cursor-pointer"
+                                onClick={() => setResolveOpen(true)}
+                            >
+                                <CheckCircle2 className="size-4" />
+                                Tetapkan Selesai
+                            </Button>
+                        )}
+                        {showPendingConfirmationHint && (
+                            <p className="text-xs text-muted-foreground">{resolveBlocker}</p>
                         )}
                     </div>
                 )}

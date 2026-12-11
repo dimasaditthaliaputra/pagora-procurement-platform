@@ -380,6 +380,8 @@ class LogSengketaTest extends TestCase
     public function test_show_returns_deeply_loaded_dispute_resource_without_leaking_ids(): void
     {
         $dispute = $this->createDispute($this->tenantA, $this->vendorA);
+        $po = $dispute->purchaseOrder()->firstOrFail();
+        $shipment = $po->pengiriman()->firstOrFail();
 
         $response = $this->actingAs($this->manajemenA)
             ->get("/log-sengketa/{$dispute->uuid}")
@@ -392,11 +394,15 @@ class LogSengketaTest extends TestCase
                 ->where('status', StatusSengketa::Open->value)
                 ->where('trigger_type', PemicuSengketa::GoodsMismatch->value)
                 ->has('purchase_order')
+                ->where('purchase_order.show_url', "/purchase-order/{$po->uuid}")
+                ->where('purchase_order.latest_shipment.show_url', "/pengiriman/{$shipment->uuid}")
                 ->has('disputed_item')
                 ->has('logs', 1)
                 ->has('can')
                 ->where('can.review', true)
                 ->where('can.export', true)
+                ->where('can.view_po', true)
+                ->where('can.view_latest_shipment', true)
                 ->missing('id')
                 ->missing('purchase_order_id')
                 ->missing('penerimaan_barang_item_id')
@@ -502,10 +508,13 @@ class LogSengketaTest extends TestCase
         $dispute = $this->createDispute($this->tenantA, $this->vendorA);
         $receiptItem = PenerimaanBarangItem::where('purchase_order_item_id', $dispute->purchase_order_item_id)->firstOrFail();
 
-        // Photo streaming succeeds for authorized Manajemen of Tenant A
-        $this->actingAs($this->manajemenA)
-            ->get("/log-sengketa/{$dispute->uuid}/foto-qc/{$receiptItem->uuid}/0")
-            ->assertOk();
+        // Photo streaming succeeds for authorized Manajemen of Tenant A with inline disposition and image Content-Type
+        $photoResponse = $this->actingAs($this->manajemenA)
+            ->get("/log-sengketa/{$dispute->uuid}/foto-qc/{$receiptItem->uuid}/0");
+
+        $photoResponse->assertOk();
+        $photoResponse->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertStringContainsString('inline', (string) $photoResponse->headers->get('Content-Disposition'));
 
         // Cross-tenant user B gets 404
         $this->actingAs($this->manajemenB)
@@ -520,6 +529,14 @@ class LogSengketaTest extends TestCase
 
         $this->actingAs($this->manajemenB)
             ->get("/log-sengketa/{$dispute->uuid}/lampiran/{$log->uuid}")
+            ->assertNotFound();
+
+        // Missing file on disk returns clean 404 (triggers frontend fallback card instead of 500)
+        $storedPath = $receiptItem->rejection_photos[0];
+        Storage::disk(PenerimaanBarangService::STORAGE_DISK)->delete($storedPath);
+
+        $this->actingAs($this->manajemenA)
+            ->get("/log-sengketa/{$dispute->uuid}/foto-qc/{$receiptItem->uuid}/0")
             ->assertNotFound();
     }
 
@@ -541,5 +558,28 @@ class LogSengketaTest extends TestCase
                 'message' => 'Upaya ilegal mengakses sengketa tenant lain.',
             ])
             ->assertNotFound();
+    }
+
+    public function test_statistics_cover_all_dispute_statuses_and_trigger_types_without_missing_counts(): void
+    {
+        $this->createDispute($this->tenantA, $this->vendorA, StatusSengketa::Open, PemicuSengketa::GoodsMismatch);
+        $this->createDispute($this->tenantA, $this->vendorA, StatusSengketa::AwaitingResponse, PemicuSengketa::AmountMismatch);
+        $this->createDispute($this->tenantA, $this->vendorA, StatusSengketa::InMediation, PemicuSengketa::QcRejected);
+        $this->createDispute($this->tenantA, $this->vendorA, StatusSengketa::Resolved, PemicuSengketa::SettlementDisagreement);
+
+        $this->actingAs($this->manajemenA)
+            ->get('/log-sengketa')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('LogSengketa/Index')
+                ->where('statistics.total', 4)
+                ->where('statistics.open', 1)
+                ->where('statistics.awaiting_response', 1)
+                ->where('statistics.in_mediation', 1)
+                ->where('statistics.resolved', 1)
+                ->where('statistics.qc_triggered', 2)
+                ->where('statistics.invoice_triggered', 1)
+                ->where('statistics.manual_triggered', 1)
+            );
     }
 }

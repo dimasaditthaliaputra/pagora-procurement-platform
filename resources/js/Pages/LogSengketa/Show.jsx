@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
+    ArrowUpRight,
     Building2,
-    Camera,
     ClipboardCheck,
     Download,
     FileText,
     History,
+    Image as ImageIcon,
     Lock,
     MessagesSquare,
     Paperclip,
@@ -22,14 +23,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/Components/ui/dialog';
 import { SengketaStatusBadge, SengketaTriggerBadge } from '@/Pages/LogSengketa/columns';
+import { BuktiFotoGallery, BuktiFotoLightbox } from '@/Pages/LogSengketa/components/BuktiFotoGallery';
 import { DokumenPenyelesaianCard } from '@/Pages/LogSengketa/components/DokumenPenyelesaianCard';
 import { PenyelesaianPanel } from '@/Pages/LogSengketa/components/PenyelesaianPanel';
 import { TinjauanSengketaForm } from '@/Pages/LogSengketa/components/TinjauanSengketaForm';
@@ -59,6 +54,13 @@ const LOG_TYPE_STYLES = {
 export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
     const dispute = rawDispute?.data ?? rawDispute;
     const po = dispute?.purchase_order;
+    const latestShipment = po?.latest_shipment;
+    const poShowUrl = (dispute?.can?.view_po && po?.uuid)
+        ? (po.show_url ?? `/purchase-order/${po.uuid}`)
+        : null;
+    const latestShipmentShowUrl = (dispute?.can?.view_latest_shipment && latestShipment?.uuid)
+        ? (latestShipment.show_url ?? `/pengiriman/${latestShipment.uuid}`)
+        : null;
     const item = dispute?.disputed_item;
     const qc = item?.qc_inspection;
     const invoice = dispute?.disputed_invoice;
@@ -66,7 +68,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
     const logs = dispute?.logs ?? [];
     const isResolved = dispute?.status === 'resolved';
 
-    const [previewPhoto, setPreviewPhoto] = useState(null);
+    const [previewLogAttachment, setPreviewLogAttachment] = useState(null);
 
     const breadcrumbs = [
         { label: 'Log Sengketa', href: '/log-sengketa' },
@@ -84,7 +86,19 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                         <h1 className="text-xl font-bold tracking-tight flex flex-wrap items-center gap-2">
                             <Scale className="size-5 text-primary" />
                             <span>Detail Sengketa</span>
-                            <span className="font-mono text-muted-foreground">· {dispute?.po_number}</span>
+                            <span className="text-muted-foreground">·</span>
+                            {poShowUrl ? (
+                                <Link
+                                    href={poShowUrl}
+                                    title="Buka Dokumen Purchase Order"
+                                    className="inline-flex items-center gap-1 font-mono text-muted-foreground hover:text-primary transition-colors group"
+                                >
+                                    <span>{dispute?.po_number}</span>
+                                    <ArrowUpRight className="size-4 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                </Link>
+                            ) : (
+                                <span className="font-mono text-muted-foreground">{dispute?.po_number}</span>
+                            )}
                         </h1>
                         <div className="flex flex-wrap items-center gap-2">
                             <SengketaStatusBadge status={dispute?.status} label={dispute?.status_label} />
@@ -217,33 +231,11 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                                 </div>
                                             )}
 
-                                            <div className="space-y-2">
-                                                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                                                    <Camera className="size-3.5" />
-                                                    Foto Bukti QC ({qc.photos.length})
-                                                </p>
-                                                {qc.photos.length > 0 ? (
-                                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                                        {qc.photos.map((photo) => (
-                                                            <button
-                                                                key={photo.index}
-                                                                type="button"
-                                                                onClick={() => setPreviewPhoto(photo)}
-                                                                className="group relative aspect-square overflow-hidden rounded-lg border bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                                                            >
-                                                                <img
-                                                                    src={photo.url}
-                                                                    alt={`Foto bukti QC ${photo.index + 1}`}
-                                                                    loading="lazy"
-                                                                    className="size-full object-cover transition-transform group-hover:scale-105"
-                                                                />
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <p className="text-xs text-muted-foreground">Tidak ada foto bukti.</p>
-                                                )}
-                                            </div>
+                                            <BuktiFotoGallery
+                                                photos={qc.photos ?? []}
+                                                commodityName={item.commodity_name}
+                                                poNumber={dispute?.po_number}
+                                            />
                                         </>
                                     ) : (
                                         <p className="text-xs text-muted-foreground">
@@ -279,20 +271,36 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                         <DokumenPenyelesaianCard dispute={dispute} />
 
                         {/* Riwayat Smart Negotiation Chat */}
-                        <Card className="shadow-sm">
-                            <CardHeader className="border-b">
-                                <CardTitle className="text-base font-semibold flex items-center gap-2">
-                                    <MessagesSquare className="size-4 text-primary" />
-                                    Riwayat Negosiasi PO
-                                    <Badge variant="outline" className="ml-auto">{messages.length} pesan</Badge>
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-5">
-                                {messages.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        Tidak ada riwayat negosiasi untuk Purchase Order ini.
-                                    </p>
-                                ) : (
+                        {messages.length === 0 ? (
+                            <Card size="sm" className="shadow-sm py-3">
+                                <CardContent className="px-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                                        <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                                            <MessagesSquare className="size-4 text-muted-foreground shrink-0" />
+                                            Riwayat Negosiasi PO
+                                        </span>
+                                        <span className="text-muted-foreground hidden sm:inline" aria-hidden="true">
+                                            ·
+                                        </span>
+                                        <p className="text-xs text-muted-foreground">
+                                            Tidak ada riwayat negosiasi untuk Purchase Order ini.
+                                        </p>
+                                    </div>
+                                    <Badge variant="outline" className="text-muted-foreground shrink-0">
+                                        0 pesan
+                                    </Badge>
+                                </CardContent>
+                            </Card>
+                        ) : (
+                            <Card className="shadow-sm">
+                                <CardHeader className="border-b">
+                                    <CardTitle className="text-base font-semibold flex items-center gap-2">
+                                        <MessagesSquare className="size-4 text-primary" />
+                                        Riwayat Negosiasi PO
+                                        <Badge variant="outline" className="ml-auto">{messages.length} pesan</Badge>
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="p-5">
                                     <div className="max-h-96 overflow-y-auto space-y-3 pr-1">
                                         {messages.map((msg) => (
                                             <div
@@ -323,9 +331,9 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                             </div>
                                         ))}
                                     </div>
-                                )}
-                            </CardContent>
-                        </Card>
+                                </CardContent>
+                            </Card>
+                        )}
 
                         {/* Jejak Audit Log Sengketa */}
                         <Card className="shadow-sm">
@@ -366,15 +374,34 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                                     <p className="mt-1.5 text-sm text-foreground whitespace-pre-line">{log.message}</p>
                                                 )}
                                                 {log.has_attachment && (
-                                                    <a
-                                                        href={log.attachment_url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="mt-2 inline-flex items-center gap-1.5 rounded-md border bg-muted/30 px-2 py-1 text-xs font-medium text-foreground hover:bg-muted"
-                                                    >
-                                                        <Paperclip className="size-3.5" />
-                                                        {log.attachment_is_image ? 'Lihat Foto Bukti' : 'Buka Lampiran'}
-                                                    </a>
+                                                    log.attachment_is_image ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setPreviewLogAttachment({
+                                                                    url: log.attachment_url,
+                                                                    filename: log.attachment_name,
+                                                                    title: 'Lampiran Foto Bukti Log Sengketa',
+                                                                    subtitle: `${log.author_name} · ${formatDateTime(log.created_at)}`,
+                                                                    alt: log.attachment_name || 'Lampiran foto bukti sengketa',
+                                                                })
+                                                            }
+                                                            className="mt-2 inline-flex items-center gap-1.5 rounded-md border bg-muted/30 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
+                                                        >
+                                                            <ImageIcon className="size-3.5 text-primary" />
+                                                            Lihat Foto Bukti
+                                                        </button>
+                                                    ) : (
+                                                        <a
+                                                            href={log.attachment_url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="mt-2 inline-flex items-center gap-1.5 rounded-md border bg-muted/30 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+                                                        >
+                                                            <Paperclip className="size-3.5" />
+                                                            Buka Lampiran
+                                                        </a>
+                                                    )
                                                 )}
                                             </li>
                                         ))}
@@ -406,10 +433,34 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent className="p-5 space-y-3 text-sm">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="font-mono font-bold text-foreground">{po.po_number}</span>
-                                        <Badge variant="sky">{po.status_label}</Badge>
-                                    </div>
+                                    {poShowUrl ? (
+                                        <Link
+                                            href={poShowUrl}
+                                            className="group block rounded-lg border bg-muted/20 p-3 space-y-1.5 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 group-hover:text-primary transition-colors">
+                                                    <FileText className="size-3.5" />
+                                                    Dokumen PO
+                                                </span>
+                                                <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary">
+                                                    Buka PO
+                                                    <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="font-mono font-bold text-foreground group-hover:text-primary transition-colors">
+                                                    {po.po_number}
+                                                </span>
+                                                <Badge variant="sky">{po.status_label}</Badge>
+                                            </div>
+                                        </Link>
+                                    ) : (
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="font-mono font-bold text-foreground">{po.po_number}</span>
+                                            <Badge variant="sky">{po.status_label}</Badge>
+                                        </div>
+                                    )}
                                     <DetailRow label="Vendor">
                                         {po.vendor_name}
                                         {po.vendor_email && (
@@ -424,19 +475,50 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                         <span className="tabular-nums">{formatRupiah(po.total_amount)}</span>
                                     </DetailRow>
 
-                                    {po.latest_shipment && (
-                                        <div className="rounded-lg border bg-muted/20 p-3 space-y-1">
-                                            <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                                                <Truck className="size-3.5" />
-                                                Pengiriman Terakhir
-                                            </p>
-                                            <p className="text-xs text-foreground">
-                                                {po.latest_shipment.route} - {po.latest_shipment.carrier_name}
-                                            </p>
-                                            <p className="text-xs font-mono font-semibold text-foreground">
-                                                {po.latest_shipment.vehicle_plate_number}
-                                            </p>
-                                        </div>
+                                    {latestShipment && (
+                                        latestShipmentShowUrl ? (
+                                            <Link
+                                                href={latestShipmentShowUrl}
+                                                className="group block rounded-lg border bg-muted/20 p-3 space-y-1 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 group-hover:text-primary transition-colors">
+                                                        <Truck className="size-3.5" />
+                                                        Pengiriman Terakhir
+                                                    </p>
+                                                    <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary">
+                                                        Detail
+                                                        <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                                    </span>
+                                                </div>
+                                                <p className="text-xs text-foreground">
+                                                    {latestShipment.route} - {latestShipment.carrier_name}
+                                                </p>
+                                                <div className="flex items-center justify-between gap-2 pt-0.5">
+                                                    <p className="text-xs font-semibold uppercase text-foreground group-hover:text-primary transition-colors">
+                                                        {latestShipment.vehicle_plate_number}
+                                                    </p>
+                                                    {latestShipment.status_label && (
+                                                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                                                            {latestShipment.status_label}
+                                                        </Badge>
+                                                    )}
+                                                </div>
+                                            </Link>
+                                        ) : (
+                                            <div className="rounded-lg border bg-muted/20 p-3 space-y-1">
+                                                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                                                    <Truck className="size-3.5" />
+                                                    Pengiriman Terakhir
+                                                </p>
+                                                <p className="text-xs text-foreground">
+                                                    {latestShipment.route} - {latestShipment.carrier_name}
+                                                </p>
+                                                <p className="text-xs font-semibold uppercase text-foreground">
+                                                    {latestShipment.vehicle_plate_number}
+                                                </p>
+                                            </div>
+                                        )
                                     )}
 
                                     <div className="pt-2 border-t space-y-2">
@@ -467,21 +549,16 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                 </div>
             </div>
 
-            <Dialog open={Boolean(previewPhoto)} onOpenChange={(open) => !open && setPreviewPhoto(null)}>
-                <DialogContent className="sm:max-w-3xl">
-                    <DialogHeader>
-                        <DialogTitle>Foto Bukti Pemeriksaan QC</DialogTitle>
-                        <DialogDescription>{item?.commodity_name} · {dispute?.po_number}</DialogDescription>
-                    </DialogHeader>
-                    {previewPhoto && (
-                        <img
-                            src={previewPhoto.url}
-                            alt="Pratinjau foto bukti QC"
-                            className="w-full max-h-[70vh] object-contain rounded-lg bg-muted"
-                        />
-                    )}
-                </DialogContent>
-            </Dialog>
+            <BuktiFotoLightbox
+                open={Boolean(previewLogAttachment)}
+                onOpenChange={(open) => {
+                    if (!open) setPreviewLogAttachment(null);
+                }}
+                items={previewLogAttachment ? [previewLogAttachment] : []}
+                activeIndex={0}
+                title="Lampiran Foto Bukti Log Sengketa"
+                subtitle={dispute?.po_number ?? ''}
+            />
         </DashboardLayout>
     );
 }

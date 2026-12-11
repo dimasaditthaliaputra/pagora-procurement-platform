@@ -29,10 +29,10 @@ enum PemicuSengketa: string
     public function description(): string
     {
         return match ($this) {
-            self::GoodsMismatch => 'Kemasan pecah/basah, kondisi fisik barang rusak/cacat, jenis barang keliru, atau bobot fisik menyusut melebihi batas toleransi.',
-            self::QcRejected => 'Spesifikasi mutu atau kualitas bahan baku (kadar air, ukuran, kesegaran, grade) tidak memenuhi standar penerimaan QC Gudang.',
-            self::QuantityMismatch => 'Kuantitas pada tagihan (invoice) melebihi kuantitas barang yang diterima di gudang pada 3-Way Matching.',
-            self::AmountMismatch => 'Harga satuan atau nilai total pada tagihan (invoice) tidak sesuai dengan harga kesepakatan Purchase Order.',
+            self::GoodsMismatch => 'Kemasan pecah atau basah, kondisi fisik barang rusak atau cacat, jenis barang keliru, atau bobot fisik menyusut melebihi batas toleransi.',
+            self::QcRejected => 'Spesifikasi mutu atau kualitas bahan baku seperti kadar air, ukuran, kesegaran, dan mutu tidak memenuhi standar penerimaan QC Gudang.',
+            self::QuantityMismatch => 'Kuantitas pada tagihan melebihi kuantitas barang yang diterima di gudang pada pencocokan tiga dokumen.',
+            self::AmountMismatch => 'Harga satuan atau nilai total pada tagihan tidak sesuai dengan harga kesepakatan Purchase Order.',
             self::SettlementDisagreement => 'Vendor dan perusahaan pembeli belum menyepakati penyelesaian atas kendala transaksi pengadaan.',
         };
     }

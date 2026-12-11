@@ -1,16 +1,22 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usePage, router, Link } from '@inertiajs/react';
 import {
+    AlertTriangle,
     Bell,
     CheckCheck,
+    ClipboardCheck,
     FileText,
     MessageSquare,
     Handshake,
+    Package,
+    ReceiptText,
     ShieldCheck,
     Info,
     ExternalLink,
     Loader2,
     Check,
+    Truck,
+    Users,
 } from 'lucide-react';
 import {
     Popover,
@@ -83,7 +89,7 @@ export function NotificationBell({ className }) {
                     .querySelector('meta[name="csrf-token"]')
                     ?.getAttribute('content');
 
-                fetch(`/notifications/${item.uuid}/read`, {
+                await fetch(`/notifications/${item.uuid}/read`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -153,7 +159,22 @@ export function NotificationBell({ className }) {
             case 'partnership':
                 return <Handshake className="size-4 text-amber-400" />;
             case 'verification':
+            case 'tenant':
+            case 'vendor':
                 return <ShieldCheck className="size-4 text-indigo-400" />;
+            case 'shipment':
+                return <Truck className="size-4 text-cyan-400" />;
+            case 'goods_receipt':
+            case 'inspection':
+                return <ClipboardCheck className="size-4 text-teal-400" />;
+            case 'invoice':
+                return <ReceiptText className="size-4 text-violet-400" />;
+            case 'dispute':
+                return <AlertTriangle className="size-4 text-rose-400" />;
+            case 'employee':
+                return <Users className="size-4 text-blue-400" />;
+            case 'commodity':
+                return <Package className="size-4 text-orange-400" />;
             default:
                 return <Info className="size-4 text-zinc-400" />;
         }

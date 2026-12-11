@@ -1,16 +1,22 @@
 import { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import {
+    AlertTriangle,
     Bell,
     CheckCheck,
+    ClipboardCheck,
     FileText,
     MessageSquare,
     Handshake,
+    Package,
+    ReceiptText,
     ShieldCheck,
     Info,
     ExternalLink,
     Clock,
     Check,
+    Truck,
+    Users,
 } from 'lucide-react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { Button } from '@/Components/ui/button';
@@ -86,7 +92,22 @@ export default function NotificationIndex({
             case 'partnership':
                 return <Handshake className="size-5 text-amber-500" />;
             case 'verification':
+            case 'tenant':
+            case 'vendor':
                 return <ShieldCheck className="size-5 text-indigo-500" />;
+            case 'shipment':
+                return <Truck className="size-5 text-cyan-500" />;
+            case 'goods_receipt':
+            case 'inspection':
+                return <ClipboardCheck className="size-5 text-teal-500" />;
+            case 'invoice':
+                return <ReceiptText className="size-5 text-violet-500" />;
+            case 'dispute':
+                return <AlertTriangle className="size-5 text-rose-500" />;
+            case 'employee':
+                return <Users className="size-5 text-blue-500" />;
+            case 'commodity':
+                return <Package className="size-5 text-orange-500" />;
             default:
                 return <Info className="size-5 text-zinc-400" />;
         }
@@ -113,9 +134,48 @@ export default function NotificationIndex({
                     </Badge>
                 );
             case 'verification':
+            case 'tenant':
+            case 'vendor':
                 return (
                     <Badge variant="outline" className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20 text-xs">
                         Verifikasi
+                    </Badge>
+                );
+            case 'shipment':
+                return (
+                    <Badge variant="outline" className="bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20 text-xs">
+                        Pengiriman
+                    </Badge>
+                );
+            case 'goods_receipt':
+            case 'inspection':
+                return (
+                    <Badge variant="outline" className="bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20 text-xs">
+                        Inspeksi QC
+                    </Badge>
+                );
+            case 'invoice':
+                return (
+                    <Badge variant="outline" className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20 text-xs">
+                        Tagihan
+                    </Badge>
+                );
+            case 'dispute':
+                return (
+                    <Badge variant="outline" className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 text-xs">
+                        Sengketa
+                    </Badge>
+                );
+            case 'employee':
+                return (
+                    <Badge variant="outline" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20 text-xs">
+                        Staf Internal
+                    </Badge>
+                );
+            case 'commodity':
+                return (
+                    <Badge variant="outline" className="bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20 text-xs">
+                        Komoditas
                     </Badge>
                 );
             default:

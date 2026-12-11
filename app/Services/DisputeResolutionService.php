@@ -184,7 +184,7 @@ class DisputeResolutionService
             return $sengketa;
         });
 
-        $this->notify($actor, $sengketa, 'Penyelesaian Sengketa Diajukan', "{$actor->name} mengajukan penyelesaian {$type->label()} untuk sengketa PO {$this->poNumber($sengketa)}. Mohon konfirmasi.");
+        $this->notify($actor, $sengketa, 'Solusi Sengketa Diajukan', "{$actor->name} mengajukan usulan {$type->label()} untuk menyelesaikan sengketa PO {$this->poNumber($sengketa)}. Mohon konfirmasinya ya!");
 
         return $sengketa;
     }
@@ -217,7 +217,8 @@ class DisputeResolutionService
             return $sengketa;
         });
 
-        $this->notify($actor, $sengketa, $accepted ? 'Pengiriman Ulang Disetujui Vendor' : 'Pengiriman Ulang Ditolak Vendor', "{$actor->name} ".($accepted ? 'menyetujui' : 'menolak')." pengiriman ulang untuk sengketa PO {$this->poNumber($sengketa)}.");
+        $vendorName = $sengketa->purchaseOrder?->vendor?->company_name ?? $actor->name;
+        $this->notify($actor, $sengketa, $accepted ? 'Pengiriman Ulang Disetujui Vendor' : 'Pengiriman Ulang Ditolak Vendor', "{$vendorName} ".($accepted ? 'menyetujui' : 'belum dapat menyetujui')." rencana pengiriman ulang untuk sengketa PO {$this->poNumber($sengketa)}.");
 
         return $sengketa;
     }
@@ -252,7 +253,8 @@ class DisputeResolutionService
             return $creditNote;
         });
 
-        $this->notify($actor, $creditNote->sengketa, $accepted ? 'Credit Note Dikonfirmasi Vendor' : 'Credit Note Ditolak Vendor', "{$actor->name} ".($accepted ? 'mengonfirmasi' : 'menolak')." credit note {$creditNote->credit_note_number}.");
+        $vendorName = $creditNote->sengketa->purchaseOrder?->vendor?->company_name ?? $actor->name;
+        $this->notify($actor, $creditNote->sengketa, $accepted ? 'Credit Note Dikonfirmasi Vendor' : 'Credit Note Ditolak Vendor', "{$vendorName} ".($accepted ? 'mengonfirmasi' : 'menolak')." credit note {$creditNote->credit_note_number} untuk PO {$this->poNumber($creditNote->sengketa)}.");
 
         return $creditNote;
     }
@@ -286,7 +288,8 @@ class DisputeResolutionService
             return $purchaseReturn;
         });
 
-        $this->notify($actor, $purchaseReturn->sengketa, $accepted ? 'Retur Dikonfirmasi Vendor' : 'Retur Ditolak Vendor', "{$actor->name} ".($accepted ? 'mengonfirmasi' : 'menolak')." retur {$purchaseReturn->return_number}.");
+        $vendorName = $purchaseReturn->sengketa->purchaseOrder?->vendor?->company_name ?? $actor->name;
+        $this->notify($actor, $purchaseReturn->sengketa, $accepted ? 'Retur Dikonfirmasi Vendor' : 'Retur Ditolak Vendor', "{$vendorName} ".($accepted ? 'mengonfirmasi' : 'menolak')." dokumen retur {$purchaseReturn->return_number}.");
 
         return $purchaseReturn;
     }
@@ -309,7 +312,8 @@ class DisputeResolutionService
             return $purchaseReturn;
         });
 
-        $this->notify($actor, $purchaseReturn->sengketa, 'Retur Selesai', "Barang retur {$purchaseReturn->return_number} sudah diterima kembali oleh Vendor.");
+        $vendorName = $purchaseReturn->sengketa->purchaseOrder?->vendor?->company_name ?? 'Vendor';
+        $this->notify($actor, $purchaseReturn->sengketa, 'Retur Barang Selesai', "Barang retur {$purchaseReturn->return_number} sudah diterima kembali oleh {$vendorName}.");
 
         return $purchaseReturn;
     }
@@ -342,7 +346,7 @@ class DisputeResolutionService
             return $sengketa;
         });
 
-        $this->notify($actor, $sengketa, 'Sengketa Selesai', "Sengketa PO {$this->poNumber($sengketa)} ditetapkan Selesai ({$sengketa->resolution_type->label()}).");
+        $this->notify($actor, $sengketa, 'Sengketa Selesai', "Kabar baik! Sengketa PO {$this->poNumber($sengketa)} telah dinyatakan selesai ({$sengketa->resolution_type->label()}).");
 
         return $sengketa;
     }

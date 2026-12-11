@@ -644,6 +644,25 @@ class AuthService
             session()->forget(['google_user', 'google_auth_flow']);
         }
 
+        try {
+            $superadminRoleId = Role::where('name', RoleName::Superadmin->value)->value('id');
+            if ($superadminRoleId !== null) {
+                $superadmins = User::where('role_id', $superadminRoleId)
+                    ->where('is_active', true)
+                    ->get();
+
+                app(NotificationService::class)->sendToMany(
+                    $superadmins,
+                    'verification',
+                    "Pendaftaran Tenant Baru: {$namaPerusahaan}",
+                    "Ada perusahaan pembeli baru ({$namaPerusahaan}) yang baru mendaftar dan menunggu pemeriksaan legalitas dari Anda.",
+                    '/manajemen/mitra-industri?tab=tenant'
+                );
+            }
+        } catch (Throwable) {
+            // Jangan gagalkan registrasi jika pembuatan notifikasi gagal
+        }
+
         return [
             'success' => true,
             'code' => 201,

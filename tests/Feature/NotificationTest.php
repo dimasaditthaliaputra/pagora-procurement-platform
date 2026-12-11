@@ -7,9 +7,11 @@ namespace Tests\Feature;
 use App\Enums\RoleName;
 use App\Enums\StatusKerjaSama;
 use App\Enums\StatusPurchaseOrder;
+use App\Models\Invoice;
 use App\Models\KerjaSama;
 use App\Models\Komoditas;
 use App\Models\Notification;
+use App\Models\Permission;
 use App\Models\PerusahaanBuyer;
 use App\Models\PoItem;
 use App\Models\PurchaseOrder;
@@ -377,5 +379,349 @@ class NotificationTest extends TestCase
         $this->assertNotNull($buyerNotif);
         $this->assertStringContainsString('PO-202611-9999', $buyerNotif->title);
         $this->assertFalse($buyerNotif->isRead());
+    }
+
+    public function test_inaccessible_domain_notifications_are_hidden_across_roles_and_rbac_changes(): void
+    {
+        $qcRole = Role::where('name', RoleName::QcGudang->value)->firstOrFail();
+        $ownerRole = Role::where('name', RoleName::Owner->value)->firstOrFail();
+
+        $qcUser = User::factory()->create([
+            'role_id' => $qcRole->id,
+            'tenant_id' => $this->tenant->id,
+            'is_active' => true,
+        ]);
+
+        $ownerUser = User::factory()->create([
+            'role_id' => $ownerRole->id,
+            'tenant_id' => $this->tenant->id,
+            'is_active' => true,
+        ]);
+
+        // Vendor must NOT see tenant-only (/master/vendor, /verifikasi-tagihan) or superadmin (/manajemen/mitra-industri) links
+        $hiddenVendorNotif = Notification::factory()->create([
+            'user_id' => $this->vendorUser->id,
+            'type' => 'partnership',
+            'title' => 'Tautan Internal Tenant',
+            'action_url' => '/master/vendor',
+        ]);
+        Notification::factory()->create([
+            'user_id' => $this->vendorUser->id,
+            'type' => 'verification',
+            'title' => 'Tautan Superadmin',
+            'action_url' => '/manajemen/mitra-industri',
+        ]);
+        $validVendorNotif = Notification::factory()->create([
+            'user_id' => $this->vendorUser->id,
+            'type' => 'partnership',
+            'title' => 'Calon Mitra Baru',
+            'action_url' => '/kerja-sama/calon-mitra',
+        ]);
+
+        $vendorResponse = $this->actingAs($this->vendorUser)->getJson('/notifications?limit=10');
+        $vendorResponse->assertOk()
+            ->assertJsonCount(1, 'notifications')
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('notifications.0.uuid', $validVendorNotif->uuid);
+
+        // Hidden notifications cannot be marked read via URL guessing
+        $this->actingAs($this->vendorUser)
+            ->postJson("/notifications/{$hiddenVendorNotif->uuid}/read")
+            ->assertForbidden();
+
+        // Owner must NOT see superadmin-only (/manajemen/role-akses, /manajemen/mitra-industri) or vendor-only (/kerja-sama/calon-mitra)
+        Notification::factory()->create([
+            'user_id' => $ownerUser->id,
+            'type' => 'employee',
+            'title' => 'Role & Hak Akses',
+            'action_url' => '/manajemen/role-akses',
+        ]);
+        Notification::factory()->create([
+            'user_id' => $ownerUser->id,
+            'type' => 'partnership',
+            'title' => 'Vendor Calon Mitra',
+            'action_url' => '/kerja-sama/calon-mitra',
+        ]);
+        $validOwnerNotif = Notification::factory()->create([
+            'user_id' => $ownerUser->id,
+            'type' => 'partnership',
+            'title' => 'Pengajuan Kemitraan Vendor',
+            'action_url' => '/master/vendor',
+        ]);
+
+        $this->actingAs($ownerUser)
+            ->getJson('/notifications?limit=10')
+            ->assertOk()
+            ->assertJsonCount(1, 'notifications')
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('notifications.0.uuid', $validOwnerNotif->uuid);
+
+        // QC Gudang must NOT see /log-sengketa dispute notifications, while seeing QC inspection links
+        Notification::factory()->create([
+            'user_id' => $qcUser->id,
+            'type' => 'dispute',
+            'title' => 'Sengketa Tagihan',
+            'action_url' => '/log-sengketa/123',
+        ]);
+        $validQcNotif = Notification::factory()->create([
+            'user_id' => $qcUser->id,
+            'type' => 'shipment',
+            'title' => 'Perlu Pengecekan QC',
+            'action_url' => '/inspeksi-qc/create',
+        ]);
+
+        $this->actingAs($qcUser)
+            ->getJson('/notifications?limit=10')
+            ->assertOk()
+            ->assertJsonCount(1, 'notifications')
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('notifications.0.uuid', $validQcNotif->uuid);
+
+        // Dynamic RBAC revocation immediately hides affected notifications from Purchasing
+        $purchasingNotif = Notification::factory()->create([
+            'user_id' => $this->buyerUser->id,
+            'type' => 'purchase_order',
+            'title' => 'PO Aktif Purchasing',
+            'action_url' => '/purchase-order',
+        ]);
+
+        $this->actingAs($this->buyerUser)
+            ->getJson('/notifications?limit=10')
+            ->assertOk()
+            ->assertJsonCount(1, 'notifications');
+
+        $purchasingRole = Role::where('name', RoleName::Purchasing->value)->firstOrFail();
+        $poViewPermission = Permission::where('name', 'purchase_order.view_any')->firstOrFail();
+        $purchasingRole->permissions()->detach($poViewPermission->id);
+
+        $this->actingAs($this->buyerUser->fresh())
+            ->getJson('/notifications?limit=10')
+            ->assertOk()
+            ->assertJsonCount(0, 'notifications')
+            ->assertJsonPath('unread_count', 0);
+
+        $this->actingAs($this->buyerUser->fresh())
+            ->get('/notifikasi')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('notifications.data', 0)
+                ->where('unreadCount', 0)
+            );
+    }
+
+    public function test_role_workflows_notify_correct_recipients_with_accessible_links_and_friendly_copy(): void
+    {
+        $ownerRole = Role::where('name', RoleName::Owner->value)->firstOrFail();
+        $qcRole = Role::where('name', RoleName::QcGudang->value)->firstOrFail();
+
+        $ownerUser = User::factory()->create([
+            'role_id' => $ownerRole->id,
+            'tenant_id' => $this->tenant->id,
+            'is_active' => true,
+        ]);
+
+        $qcUser = User::factory()->create([
+            'role_id' => $qcRole->id,
+            'tenant_id' => $this->tenant->id,
+            'is_active' => true,
+        ]);
+
+        $komoditas = Komoditas::factory()->create(['name' => 'Beras Pandan Wangi']);
+        TenantCommodity::create([
+            'tenant_id' => $this->tenant->id,
+            'commodity_id' => $komoditas->id,
+            'is_active' => true,
+        ]);
+
+        KerjaSama::create([
+            'tenant_id' => $this->tenant->id,
+            'vendor_id' => $this->vendor->id,
+            'status' => StatusKerjaSama::Agreed,
+        ]);
+
+        $po = PurchaseOrder::create([
+            'nomor_po' => 'PO-202612-0042',
+            'perusahaan_buyer_id' => $this->tenant->id,
+            'vendor_id' => $this->vendor->id,
+            'created_by' => $this->buyerUser->id,
+            'status' => StatusPurchaseOrder::Draft,
+            'tanggal_po' => now(),
+        ]);
+
+        $item = PoItem::create([
+            'purchase_order_id' => $po->id,
+            'komoditas_id' => $komoditas->id,
+            'jumlah_pesanan' => 100,
+            'estimated_unit_price' => 15000,
+            'harga_satuan_po' => 15000,
+            'subtotal' => 1500000,
+        ]);
+
+        // 1. Purchasing submits PO -> Vendor sees company & commodity; Owner sees Purchasing submitted it (not actor themselves)
+        $this->actingAs($this->buyerUser)->post("/purchase-order/{$po->uuid}/konfirmasi")->assertRedirect();
+
+        $vendorPoNotif = Notification::where('user_id', $this->vendorUser->id)->where('type', 'purchase_order')->first();
+        $this->assertNotNull($vendorPoNotif);
+        $this->assertStringContainsString('PT Pangan Makmur', $vendorPoNotif->message);
+        $this->assertStringContainsString('Beras Pandan Wangi', $vendorPoNotif->message);
+        $this->actingAs($this->vendorUser)->get((string) $vendorPoNotif->action_url)->assertOk();
+
+        $ownerPoNotif = Notification::where('user_id', $ownerUser->id)->where('type', 'purchase_order')->first();
+        $this->assertNotNull($ownerPoNotif);
+        $this->assertStringContainsString($this->buyerUser->name, $ownerPoNotif->message);
+        $this->actingAs($ownerUser)->get((string) $ownerPoNotif->action_url)->assertOk();
+        $this->assertSame(0, Notification::where('user_id', $this->buyerUser->id)->where('type', 'purchase_order')->count());
+
+        // 2. Vendor responds in negotiation -> Purchasing and Owner receive friendly reply notification and can open link
+        $this->actingAs($this->vendorUser)->postJson("/purchase-order/{$po->uuid}/negosiasi/item/{$item->uuid}/tawar", [
+            'offer_amount' => 14500,
+            'message' => 'Siap kirim besok pagi.',
+        ])->assertOk();
+
+        $purchasingReplyNotif = Notification::where('user_id', $this->buyerUser->id)->where('type', 'negotiation')->first();
+        $ownerReplyNotif = Notification::where('user_id', $ownerUser->id)->where('type', 'negotiation')->first();
+        $this->assertNotNull($purchasingReplyNotif);
+        $this->assertNotNull($ownerReplyNotif);
+        $this->assertStringContainsString('CV Mitra Sejahtera', $purchasingReplyNotif->message);
+        $this->actingAs($this->buyerUser)->get((string) $purchasingReplyNotif->action_url)->assertOk();
+        $this->actingAs($ownerUser)->get((string) $ownerReplyNotif->action_url)->assertOk();
+
+        // 3. Purchasing approves item -> PO Disepakati -> Vendor submits shipment -> QC Gudang sees inspection prompt and can open URL
+        $this->actingAs($this->buyerUser)->postJson("/purchase-order/{$po->uuid}/negosiasi/item/{$item->uuid}/setujui")->assertOk();
+
+        $this->actingAs($this->vendorUser)->post('/pengiriman', [
+            'purchase_order_uuid' => $po->uuid,
+            'route' => 'Darat',
+            'carrier_name' => 'Ekspedisi Nusantara',
+            'vehicle_plate_number' => 'B 1234 XYZ',
+            'estimated_arrival_date' => now()->addDay()->toDateString(),
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $qcBell = $this->actingAs($qcUser)->getJson('/notifications?limit=10');
+        $qcBell->assertOk()
+            ->assertJsonCount(1, 'notifications')
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('notifications.0.can_redirect', true);
+
+        $qcActionUrl = (string) $qcBell->json('notifications.0.action_url');
+        $this->assertStringContainsString('/inspeksi-qc/create', $qcActionUrl);
+        $this->actingAs($qcUser)->get($qcActionUrl)->assertOk();
+
+        $ownerShipmentBell = Notification::where('user_id', $ownerUser->id)->where('type', 'shipment')->first();
+        $this->assertNotNull($ownerShipmentBell);
+        $this->actingAs($ownerUser)->get((string) $ownerShipmentBell->action_url)->assertOk();
+    }
+
+    public function test_vendor_invoice_submission_notifies_owner_and_purchasing_with_accessible_link(): void
+    {
+        $ownerRole = Role::where('name', RoleName::Owner->value)->firstOrFail();
+        $ownerUser = User::factory()->create([
+            'role_id' => $ownerRole->id,
+            'tenant_id' => $this->tenant->id,
+            'is_active' => true,
+        ]);
+
+        $po = PurchaseOrder::create([
+            'nomor_po' => 'PO-202612-0099',
+            'perusahaan_buyer_id' => $this->tenant->id,
+            'vendor_id' => $this->vendor->id,
+            'created_by' => $this->buyerUser->id,
+            'status' => StatusPurchaseOrder::DiterimaGudang,
+            'tanggal_po' => now(),
+        ]);
+
+        $invoice = Invoice::create([
+            'purchase_order_id' => $po->id,
+            'vendor_id' => $this->vendor->id,
+            'nomor_invoice_vendor' => 'INV-2026-0099',
+            'jumlah_tagihan' => 1500000,
+            'tanggal_invoice' => now()->toDateString(),
+            'status_matching' => 'pending',
+        ]);
+
+        // Even if a notification with /invoice/{uuid} mistakenly exists on Buyer, it stays hidden
+        Notification::factory()->create([
+            'user_id' => $ownerUser->id,
+            'type' => 'invoice',
+            'title' => 'Tautan Khusus Vendor',
+            'action_url' => "/invoice/{$invoice->uuid}",
+        ]);
+        $validBuyerInvoiceNotif = Notification::factory()->create([
+            'user_id' => $ownerUser->id,
+            'type' => 'invoice',
+            'title' => 'Tagihan Baru Masuk: INV-2026-0099',
+            'action_url' => "/verifikasi-tagihan/{$invoice->uuid}",
+        ]);
+
+        $this->actingAs($ownerUser)
+            ->getJson('/notifications?limit=10')
+            ->assertOk()
+            ->assertJsonCount(1, 'notifications')
+            ->assertJsonPath('notifications.0.uuid', $validBuyerInvoiceNotif->uuid);
+
+        $this->actingAs($ownerUser)->get((string) $validBuyerInvoiceNotif->action_url)->assertOk();
+    }
+
+    public function test_superadmin_and_partnership_notifications_never_expose_inaccessible_or_404_links(): void
+    {
+        $superadminRole = Role::where('name', RoleName::Superadmin->value)->firstOrFail();
+        $ownerRole = Role::where('name', RoleName::Owner->value)->firstOrFail();
+
+        $superadmin = User::factory()->create([
+            'role_id' => $superadminRole->id,
+            'is_active' => true,
+        ]);
+
+        $ownerUser = User::factory()->create([
+            'role_id' => $ownerRole->id,
+            'tenant_id' => $this->tenant->id,
+            'is_active' => true,
+        ]);
+
+        // Superadmin must only see platform verification/master notifications, never buyer/vendor PO/dispute/invoice
+        Notification::factory()->create([
+            'user_id' => $superadmin->id,
+            'type' => 'purchase_order',
+            'title' => 'PO Internal Tenant',
+            'action_url' => '/purchase-order',
+        ]);
+        Notification::factory()->create([
+            'user_id' => $superadmin->id,
+            'type' => 'dispute',
+            'title' => 'Sengketa Internal',
+            'action_url' => '/log-sengketa/123',
+        ]);
+        $validSuperadminNotif = Notification::factory()->create([
+            'user_id' => $superadmin->id,
+            'type' => 'verification',
+            'title' => 'Pendaftaran Tenant Baru',
+            'action_url' => '/manajemen/mitra-industri?tab=tenant',
+        ]);
+
+        $adminBell = $this->actingAs($superadmin)->getJson('/notifications?limit=10');
+        $adminBell->assertOk()
+            ->assertJsonCount(1, 'notifications')
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('notifications.0.uuid', $validSuperadminNotif->uuid)
+            ->assertJsonPath('notifications.0.can_redirect', true);
+        $this->actingAs($superadmin)->get((string) $validSuperadminNotif->action_url)->assertOk();
+
+        // Tenant partnership response creates valid /master/vendor notification (never broken /kerja-sama 404)
+        $invitation = KerjaSama::create([
+            'tenant_id' => $this->tenant->id,
+            'vendor_id' => $this->vendor->id,
+            'requested_by' => 'tenant',
+            'status' => StatusKerjaSama::Pending,
+        ]);
+
+        $this->actingAs($this->vendorUser)
+            ->post("/kerja-sama/undangan-masuk/{$invitation->uuid}/tanggapi", ['action' => 'accept'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $ownerPartnershipNotif = Notification::where('user_id', $ownerUser->id)->where('type', 'partnership')->first();
+        $this->assertNotNull($ownerPartnershipNotif);
+        $this->assertSame('/master/vendor', $ownerPartnershipNotif->action_url);
+        $this->actingAs($ownerUser)->get((string) $ownerPartnershipNotif->action_url)->assertOk();
     }
 }

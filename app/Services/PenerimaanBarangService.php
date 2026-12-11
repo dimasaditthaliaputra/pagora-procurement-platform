@@ -545,12 +545,12 @@ class PenerimaanBarangService
         );
 
         $notificationTitle = $hasRejection
-            ? "Laporan Kerusakan & Penolakan QC: {$po->nomor_po}"
-            : "Barang Disetujui QC Gudang: {$po->nomor_po}";
+            ? "Temuan Kerusakan QC: {$po->nomor_po}"
+            : "Barang Lolos QC Gudang: {$po->nomor_po}";
 
         $notificationMessage = $hasRejection
-            ? "Hasil inspeksi QC untuk PO {$po->nomor_po} mencatat laporan kerusakan/penolakan item dan otomatis masuk ke log sengketa. Status PO kini Diterima Sebagian."
-            : "Seluruh item pada PO {$po->nomor_po} telah diperiksa oleh QC Gudang dengan hasil Disetujui (Sesuai).";
+            ? "Pemeriksaan QC untuk PO {$po->nomor_po} mencatat adanya item yang ditolak/rusak dan otomatis masuk ke Log Sengketa. Yuk tinjau detailnya!"
+            : "Kabar baik! Seluruh item pada PO {$po->nomor_po} sudah selesai dicek QC Gudang dan dinyatakan sesuai.";
 
         $this->notificationService->sendToMany(
             $recipients,
@@ -678,7 +678,7 @@ class PenerimaanBarangService
                 $recipients,
                 'dispute',
                 "Bukti Tambahan Kerusakan QC: {$po->nomor_po}",
-                "Petugas QC Gudang menambahkan catatan/foto bukti lanjutan pada laporan kerusakan {$commodityName} ({$po->nomor_po}).",
+                "{$actor->name} menambahkan catatan dan foto bukti terbaru untuk {$commodityName} pada PO {$po->nomor_po}. Silakan dicek ya!",
                 "/inspeksi-qc/laporan-kerusakan/{$item->uuid}",
                 [
                     'damage_report_item_uuid' => $item->uuid,

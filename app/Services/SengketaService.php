@@ -296,23 +296,21 @@ class SengketaService
             }
 
             $poNumber = $sengketa->purchaseOrder?->nomor_po ?? 'PO';
-            $title = "Tinjauan Kendala Pengadaan ({$poNumber})";
-            $summary = "{$actor->name} menambahkan catatan pada Log Sengketa {$poNumber} (Status: {$sengketa->status->label()}).";
+            $title = "Catatan Baru Log Sengketa ({$poNumber})";
+            $summary = "{$actor->name} menambahkan catatan tinjauan baru di Log Sengketa {$poNumber} (Status: {$sengketa->status->label()}). Silakan dicek ya!";
             $actionUrl = route('log-sengketa.show', $sengketa->uuid, false);
 
-            foreach ($recipients as $recipient) {
-                $this->notificationService->send(
-                    $recipient,
-                    'system',
-                    $title,
-                    $summary,
-                    $actionUrl,
-                    [
-                        'dispute_uuid' => $sengketa->uuid,
-                        'po_number' => $poNumber,
-                    ]
-                );
-            }
+            $this->notificationService->sendToMany(
+                $recipients,
+                'system',
+                $title,
+                $summary,
+                $actionUrl,
+                [
+                    'dispute_uuid' => $sengketa->uuid,
+                    'po_number' => $poNumber,
+                ]
+            );
         } catch (Throwable) {
             // Notification failure must never abort dispute review persistence.
         }

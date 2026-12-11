@@ -394,14 +394,15 @@ Invoice **hanya untuk item yang lolos QC** [Keputusan Q-10b].
 ### UC-23 Log Notifikasi Pengguna & Menu Notifikasi [Baru]
 - **Aktor**: Semua Aktor (Superadmin, Owner, Manajemen, Purchasing, QC Gudang, Vendor).
 - **Prasyarat**: Pengguna telah terautentikasi (login).
+- **Aturan akses & visibilitas**: Sistem menyaring notifikasi sesuai role, hak akses RBAC aktif pengguna, serta otorisasi terhadap `action_url` tujuan. Notifikasi yang tidak relevan bagi aktivitas role/izin pengguna atau memiliki tautan aksi yang tidak berhak diakses **disembunyikan** (tidak ikut dihitung pada badge belum dibaca maupun ditampilkan di daftar notifikasi) agar klik tautan tidak menimbulkan galat hak akses (`403`/`404`). Pengecualian berlaku untuk pengingat informasi `system` tanpa tautan tujuan yang tetap ditampilkan sebagai pengingat pasif.
 - **Alur utama**:
-  1. Pengguna melihat jumlah notifikasi belum dibaca pada indikator badge ikon lonceng di samping pengatur tema.
-  2. Pengguna mengklik ikon lonceng; sistem menampilkan menu popover log notifikasi terbaru pengguna.
+  1. Pengguna melihat jumlah notifikasi belum dibaca yang relevan dan berhak diakses pada indikator badge ikon lonceng di samping pengatur tema.
+  2. Pengguna mengklik ikon lonceng; sistem menampilkan menu popover log notifikasi terbaru pengguna dengan bahasa yang sopan, ramah, dan kontekstual terhadap peran masing-masing (mis. Owner memantau ajuan Purchasing & respons Vendor, Purchasing menerima balasan ajuan PO dari Vendor, Vendor menerima info PO baru/ajakan kerja sama dari Perusahaan Pembeli, QC Gudang menerima info PO masuk yang memerlukan validasi inspeksi).
   3. Sistem membedakan secara visual notifikasi yang belum dibaca (warna latar belakang khusus, indikator dot hijau/aktif, teks judul tebal) dan yang sudah dibaca.
   4. Pengguna dapat mengklik salah satu notifikasi: sistem menandai status notifikasi tersebut sebagai terbaca (`read_at` terisi) dan mengarahkan (*redirect*) pengguna ke tautan pesan terkait (`action_url`).
-  5. Pengguna dapat menekan tombol "Tandai Semua Terbaca" untuk mengubah status seluruh notifikasi miliknya menjadi terbaca seketika.
+  5. Pengguna dapat menekan tombol "Tandai Semua Terbaca" untuk mengubah status seluruh notifikasi yang terlihat miliknya menjadi terbaca seketika.
   6. Pengguna dapat membuka halaman penuh log notifikasi via tautan "Lihat Semua Notifikasi" atau menu sidebar Notifikasi.
-- **Hasil**: status notifikasi diperbarui menjadi terbaca dan pengguna langsung menuju konteks aksi/pesan.
+- **Hasil**: pengguna hanya menerima notifikasi sesuai hak akses dan konteks pekerjaannya, status notifikasi diperbarui menjadi terbaca, dan pengguna langsung menuju konteks aksi tanpa kendala otorisasi.
 
 ## 5. Alur Sistem Utama
 
@@ -516,7 +517,7 @@ Prioritas: **Must** = Tinggi di SKPL / wajib menurut keputusan tim, **Should** =
 | FR-40 | Penyelesaian sengketa: pengiriman ulang, retur, atau credit note, dengan **konfirmasi Vendor** bila butuh tindakan Vendor | Owner, Manajemen, Vendor | Must | UC-18 | Baru |
 | FR-41 | Kelola **credit note** sebagai dokumen tersendiri (nomor, tanggal, nominal, alasan, referensi invoice & sengketa); satu sengketa dapat menghasilkan > 1 credit note; mengurangi tagihan setelah dikonfirmasi Vendor | Owner, Manajemen, Vendor | Must | UC-18, UC-17 | Baru |
 | FR-42 | Kelola **retur** sebagai dokumen tersendiri (`purchase_returns` + item): nomor, tanggal, item & kuantitas diretur, alasan, referensi PO & sengketa; wajib **dikonfirmasi Vendor**; item diretur tidak ditagih | Owner, Manajemen, Vendor | Must | UC-18 | Baru |
-| FR-43 | Log notifikasi in-app untuk pengguna (PO, negosiasi, kerja sama, verifikasi, sistem); indikator belum dibaca pada ikon lonceng, menu popover log notifikasi, efek visual status baca/belum, aksi tandai terbaca satuan/massal, serta redirect ke pesan/tautan terkait | Semua Aktor | Must | UC-23 | Baru |
+| FR-43 | Log notifikasi in-app untuk pengguna (PO, negosiasi, kerja sama, pengiriman, inspeksi QC, tagihan/pembayaran, sengketa, verifikasi, staf internal, pengingat sistem) tersaring sesuai role, izin RBAC aktif, dan akses `action_url` agar notifikasi yang tidak berhak diakses disembunyikan; indikator belum dibaca pada ikon lonceng, menu popover log notifikasi, efek visual status baca/belum, aksi tandai terbaca satuan/massal, serta redirect aman ke pesan/tautan terkait | Semua Aktor | Must | UC-23 | Baru |
 
 ## 7. Kebutuhan Non-Fungsional
 

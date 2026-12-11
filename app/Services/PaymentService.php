@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\PaymentStatus;
+use App\Enums\RoleName;
 use App\Enums\StatusPurchaseOrder;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Role;
 use App\Models\User;
 use App\Repositories\Contracts\CreditNoteRepositoryInterface;
 use App\Repositories\Contracts\InvoiceRepositoryInterface;
@@ -230,7 +232,7 @@ class PaymentService
                 'payment_method' => $data['payment_type'] ?? $payment->payment_method,
                 'reference_number' => $data['transaction_id'] ?? $payment->reference_number,
             ]);
-            $this->notifyOutcome($payment, 'Pembayaran Gagal', "Pembayaran {$payment->payment_number} gagal atau kedaluwarsa. Silakan coba lagi.");
+            $this->notifyOutcome($payment, 'Pembayaran Belum Berhasil', "Pembayaran {$payment->payment_number} untuk tagihan {$payment->invoice->nomor_invoice_vendor} gagal atau kedaluwarsa. Silakan dicoba kembali ya.");
 
             return $payment;
         }
@@ -250,7 +252,7 @@ class PaymentService
             $po->update(['status' => StatusPurchaseOrder::Lunas->value]);
         }
 
-        $this->notifyOutcome($payment, 'Pembayaran Berhasil', "Pembayaran {$payment->payment_number} untuk invoice {$invoice->nomor_invoice_vendor} telah diterima.");
+        $this->notifyOutcome($payment, 'Pembayaran Berhasil', "Kabar baik! Pembayaran {$payment->payment_number} untuk tagihan {$invoice->nomor_invoice_vendor} sudah berhasil diterima.");
 
         return $payment;
     }
@@ -284,19 +286,41 @@ class PaymentService
         }
 
         $invoice = $payment->invoice;
+        $invoice->loadMissing('purchaseOrder');
 
         $this->notificationService->sendToMany(
-            User::query()->where('vendor_id', $invoice->vendor_id)->get(),
+            User::query()->where('vendor_id', $invoice->vendor_id)->where('is_active', true)->get(),
             'invoice',
             $title,
             $message,
-            route('invoice.show', $invoice->uuid)
+            route('invoice.show', $invoice->uuid, false)
         );
 
-        $payer = User::query()->find($payment->created_by);
-
+        $buyerRecipients = collect();
+        $payer = User::query()->whereKey($payment->created_by)->where('is_active', true)->first();
         if ($payer !== null) {
-            $this->notificationService->send($payer, 'invoice', $title, $message, route('verifikasi-tagihan.show', $invoice->uuid));
+            $buyerRecipients->push($payer);
         }
+
+        $tenantId = $invoice->purchaseOrder?->perusahaan_buyer_id;
+        if ($tenantId !== null) {
+            $ownerRoleId = Role::query()->where('name', RoleName::Owner->value)->value('id');
+            if ($ownerRoleId !== null) {
+                $owners = User::query()
+                    ->where('tenant_id', $tenantId)
+                    ->where('role_id', $ownerRoleId)
+                    ->where('is_active', true)
+                    ->get();
+                $buyerRecipients = $buyerRecipients->merge($owners);
+            }
+        }
+
+        $this->notificationService->sendToMany(
+            $buyerRecipients,
+            'invoice',
+            $title,
+            $message,
+            route('verifikasi-tagihan.show', $invoice->uuid, false)
+        );
     }
 }

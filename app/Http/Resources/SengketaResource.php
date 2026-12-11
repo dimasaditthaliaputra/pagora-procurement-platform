@@ -82,7 +82,7 @@ class SengketaResource extends JsonResource
             'vendor_name' => $vendor?->company_name ?? '-',
             'vendor_email' => $vendor?->contact_email,
             'object_summary' => $objectSummary,
-            'export_url' => route('log-sengketa.export', $this->uuid),
+            'export_url' => route('log-sengketa.export', $this->uuid, false),
             'resolution_type' => $this->resolution_type?->value,
             'resolution_type_label' => $this->resolution_type?->label(),
             'can' => [
@@ -169,6 +169,16 @@ class SengketaResource extends JsonResource
                         ?? $poItem->penerimaanBarangItems->sortByDesc('id')->first();
                 }
 
+                if ($receiptItem === null && $po !== null && $po->relationLoaded('penerimaanBarang')) {
+                    foreach ($po->penerimaanBarang as $candidateReceipt) {
+                        $candidate = $candidateReceipt->items->firstWhere('purchase_order_item_id', $poItem->id);
+                        if ($candidate !== null) {
+                            $receiptItem = $candidate;
+                            break;
+                        }
+                    }
+                }
+
                 $qcInspectionPayload = null;
                 if ($receiptItem !== null) {
                     $receivedQty = round((float) $receiptItem->received_quantity, 3);
@@ -187,7 +197,7 @@ class SengketaResource extends JsonResource
                                     'uuid' => $this->uuid,
                                     'itemUuid' => $receiptItem->uuid,
                                     'index' => $idx,
-                                ]),
+                                ], false),
                             ];
                         }
                     }
@@ -291,7 +301,7 @@ class SengketaResource extends JsonResource
                         ? route('log-sengketa.attachment', [
                             'uuid' => $disputeUuid,
                             'logUuid' => $log->uuid,
-                        ])
+                        ], false)
                         : null,
                     'created_at' => $log->created_at?->toISOString(),
                 ];

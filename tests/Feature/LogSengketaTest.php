@@ -502,10 +502,13 @@ class LogSengketaTest extends TestCase
         $dispute = $this->createDispute($this->tenantA, $this->vendorA);
         $receiptItem = PenerimaanBarangItem::where('purchase_order_item_id', $dispute->purchase_order_item_id)->firstOrFail();
 
-        // Photo streaming succeeds for authorized Manajemen of Tenant A
-        $this->actingAs($this->manajemenA)
-            ->get("/log-sengketa/{$dispute->uuid}/foto-qc/{$receiptItem->uuid}/0")
-            ->assertOk();
+        // Photo streaming succeeds for authorized Manajemen of Tenant A with inline disposition and image Content-Type
+        $photoResponse = $this->actingAs($this->manajemenA)
+            ->get("/log-sengketa/{$dispute->uuid}/foto-qc/{$receiptItem->uuid}/0");
+
+        $photoResponse->assertOk();
+        $photoResponse->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertStringContainsString('inline', (string) $photoResponse->headers->get('Content-Disposition'));
 
         // Cross-tenant user B gets 404
         $this->actingAs($this->manajemenB)
@@ -520,6 +523,14 @@ class LogSengketaTest extends TestCase
 
         $this->actingAs($this->manajemenB)
             ->get("/log-sengketa/{$dispute->uuid}/lampiran/{$log->uuid}")
+            ->assertNotFound();
+
+        // Missing file on disk returns clean 404 (triggers frontend fallback card instead of 500)
+        $storedPath = $receiptItem->rejection_photos[0];
+        Storage::disk(PenerimaanBarangService::STORAGE_DISK)->delete($storedPath);
+
+        $this->actingAs($this->manajemenA)
+            ->get("/log-sengketa/{$dispute->uuid}/foto-qc/{$receiptItem->uuid}/0")
             ->assertNotFound();
     }
 

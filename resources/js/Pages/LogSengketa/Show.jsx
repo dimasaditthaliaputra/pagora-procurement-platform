@@ -3,11 +3,11 @@ import { Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
     Building2,
-    Camera,
     ClipboardCheck,
     Download,
     FileText,
     History,
+    Image as ImageIcon,
     Lock,
     MessagesSquare,
     Paperclip,
@@ -22,14 +22,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/Components/ui/dialog';
 import { SengketaStatusBadge, SengketaTriggerBadge } from '@/Pages/LogSengketa/columns';
+import { BuktiFotoGallery, BuktiFotoLightbox } from '@/Pages/LogSengketa/components/BuktiFotoGallery';
 import { DokumenPenyelesaianCard } from '@/Pages/LogSengketa/components/DokumenPenyelesaianCard';
 import { PenyelesaianPanel } from '@/Pages/LogSengketa/components/PenyelesaianPanel';
 import { TinjauanSengketaForm } from '@/Pages/LogSengketa/components/TinjauanSengketaForm';
@@ -66,7 +60,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
     const logs = dispute?.logs ?? [];
     const isResolved = dispute?.status === 'resolved';
 
-    const [previewPhoto, setPreviewPhoto] = useState(null);
+    const [previewLogAttachment, setPreviewLogAttachment] = useState(null);
 
     const breadcrumbs = [
         { label: 'Log Sengketa', href: '/log-sengketa' },
@@ -217,33 +211,11 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                                 </div>
                                             )}
 
-                                            <div className="space-y-2">
-                                                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                                                    <Camera className="size-3.5" />
-                                                    Foto Bukti QC ({qc.photos.length})
-                                                </p>
-                                                {qc.photos.length > 0 ? (
-                                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                                        {qc.photos.map((photo) => (
-                                                            <button
-                                                                key={photo.index}
-                                                                type="button"
-                                                                onClick={() => setPreviewPhoto(photo)}
-                                                                className="group relative aspect-square overflow-hidden rounded-lg border bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                                                            >
-                                                                <img
-                                                                    src={photo.url}
-                                                                    alt={`Foto bukti QC ${photo.index + 1}`}
-                                                                    loading="lazy"
-                                                                    className="size-full object-cover transition-transform group-hover:scale-105"
-                                                                />
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <p className="text-xs text-muted-foreground">Tidak ada foto bukti.</p>
-                                                )}
-                                            </div>
+                                            <BuktiFotoGallery
+                                                photos={qc.photos ?? []}
+                                                commodityName={item.commodity_name}
+                                                poNumber={dispute?.po_number}
+                                            />
                                         </>
                                     ) : (
                                         <p className="text-xs text-muted-foreground">
@@ -366,15 +338,34 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                                     <p className="mt-1.5 text-sm text-foreground whitespace-pre-line">{log.message}</p>
                                                 )}
                                                 {log.has_attachment && (
-                                                    <a
-                                                        href={log.attachment_url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="mt-2 inline-flex items-center gap-1.5 rounded-md border bg-muted/30 px-2 py-1 text-xs font-medium text-foreground hover:bg-muted"
-                                                    >
-                                                        <Paperclip className="size-3.5" />
-                                                        {log.attachment_is_image ? 'Lihat Foto Bukti' : 'Buka Lampiran'}
-                                                    </a>
+                                                    log.attachment_is_image ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setPreviewLogAttachment({
+                                                                    url: log.attachment_url,
+                                                                    filename: log.attachment_name,
+                                                                    title: 'Lampiran Foto Bukti Log Sengketa',
+                                                                    subtitle: `${log.author_name} · ${formatDateTime(log.created_at)}`,
+                                                                    alt: log.attachment_name || 'Lampiran foto bukti sengketa',
+                                                                })
+                                                            }
+                                                            className="mt-2 inline-flex items-center gap-1.5 rounded-md border bg-muted/30 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
+                                                        >
+                                                            <ImageIcon className="size-3.5 text-primary" />
+                                                            Lihat Foto Bukti
+                                                        </button>
+                                                    ) : (
+                                                        <a
+                                                            href={log.attachment_url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="mt-2 inline-flex items-center gap-1.5 rounded-md border bg-muted/30 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+                                                        >
+                                                            <Paperclip className="size-3.5" />
+                                                            Buka Lampiran
+                                                        </a>
+                                                    )
                                                 )}
                                             </li>
                                         ))}
@@ -467,21 +458,16 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                 </div>
             </div>
 
-            <Dialog open={Boolean(previewPhoto)} onOpenChange={(open) => !open && setPreviewPhoto(null)}>
-                <DialogContent className="sm:max-w-3xl">
-                    <DialogHeader>
-                        <DialogTitle>Foto Bukti Pemeriksaan QC</DialogTitle>
-                        <DialogDescription>{item?.commodity_name} · {dispute?.po_number}</DialogDescription>
-                    </DialogHeader>
-                    {previewPhoto && (
-                        <img
-                            src={previewPhoto.url}
-                            alt="Pratinjau foto bukti QC"
-                            className="w-full max-h-[70vh] object-contain rounded-lg bg-muted"
-                        />
-                    )}
-                </DialogContent>
-            </Dialog>
+            <BuktiFotoLightbox
+                open={Boolean(previewLogAttachment)}
+                onOpenChange={(open) => {
+                    if (!open) setPreviewLogAttachment(null);
+                }}
+                items={previewLogAttachment ? [previewLogAttachment] : []}
+                activeIndex={0}
+                title="Lampiran Foto Bukti Log Sengketa"
+                subtitle={dispute?.po_number ?? ''}
+            />
         </DashboardLayout>
     );
 }

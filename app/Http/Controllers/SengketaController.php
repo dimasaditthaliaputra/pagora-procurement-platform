@@ -256,16 +256,9 @@ class SengketaController extends Controller
         try {
             /** @var User $user */
             $user = $request->user();
-            $path = $this->sengketaService->resolveQcPhotoPath($user, $uuid, $itemUuid, $index);
+            $file = $this->sengketaService->resolveQcPhotoFile($user, $uuid, $itemUuid, $index);
 
-            /** @var FilesystemAdapter $disk */
-            $disk = Storage::disk(SengketaService::STORAGE_DISK);
-            $mime = $disk->mimeType($path) ?: 'image/jpeg';
-
-            return $disk->response($path, basename($path), [
-                'Content-Type' => $mime,
-                'Cache-Control' => 'private, max-age=3600',
-            ]);
+            return $this->streamEvidenceFile($file['disk'], $file['path'], 'image/jpeg');
         } catch (ModelNotFoundException) {
             if ($request->expectsJson()) {
                 return ResponseHelper::notFound('Foto bukti QC tidak ditemukan.', null, $request);
@@ -294,16 +287,9 @@ class SengketaController extends Controller
         try {
             /** @var User $user */
             $user = $request->user();
-            $path = $this->sengketaService->resolveLogAttachmentPath($user, $uuid, $logUuid);
+            $file = $this->sengketaService->resolveLogAttachmentFile($user, $uuid, $logUuid);
 
-            /** @var FilesystemAdapter $disk */
-            $disk = Storage::disk(SengketaService::STORAGE_DISK);
-            $mime = $disk->mimeType($path) ?: 'application/octet-stream';
-
-            return $disk->response($path, basename($path), [
-                'Content-Type' => $mime,
-                'Cache-Control' => 'private, max-age=3600',
-            ]);
+            return $this->streamEvidenceFile($file['disk'], $file['path'], 'application/octet-stream');
         } catch (ModelNotFoundException) {
             if ($request->expectsJson()) {
                 return ResponseHelper::notFound('Lampiran bukti sengketa tidak ditemukan.', null, $request);
@@ -319,6 +305,71 @@ class SengketaController extends Controller
         } catch (Throwable $e) {
             return ResponseHelper::serverError('Gagal memuat lampiran bukti sengketa.', $e, $request);
         }
+    }
+
+    /**
+     * Stream a resolved evidence file with safe MIME fallback for local and S3/R2 storage drivers.
+     *
+     * @throws ModelNotFoundException
+     */
+    private function streamEvidenceFile(string $diskName, string $path, string $defaultMime): StreamedResponse
+    {
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk($diskName);
+        $stream = $disk->readStream($path);
+
+        if (! is_resource($stream)) {
+            throw new ModelNotFoundException('Berkas bukti tidak dapat dibaca dari penyimpanan.');
+        }
+
+        $detectedMime = null;
+        try {
+            $detectedMime = $disk->mimeType($path) ?: null;
+        } catch (Throwable) {
+            $detectedMime = null;
+        }
+
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $extensionMime = match ($extension) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'gif' => 'image/gif',
+            'pdf' => 'application/pdf',
+            default => null,
+        };
+
+        $mime = ($detectedMime !== null && $detectedMime !== 'application/octet-stream')
+            ? $detectedMime
+            : ($extensionMime ?? $detectedMime ?? $defaultMime);
+
+        $headers = [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        try {
+            $size = $disk->size($path);
+            if (is_int($size) && $size >= 0) {
+                $headers['Content-Length'] = (string) $size;
+            }
+        } catch (Throwable) {
+            // Omit Content-Length when object metadata is unavailable.
+        }
+
+        $response = new StreamedResponse(static function () use ($stream): void {
+            fpassthru($stream);
+            fclose($stream);
+        }, 200, $headers);
+
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($path)) ?: 'evidence';
+        $response->headers->set(
+            'Content-Disposition',
+            $response->headers->makeDisposition('inline', $filename, $filename)
+        );
+
+        return $response;
     }
 
     /**

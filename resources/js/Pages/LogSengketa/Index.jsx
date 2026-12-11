@@ -204,6 +204,13 @@ export default function LogSengketaIndex({
         ? 'Data sengketa tidak ditemukan. Coba ubah kata kunci atau filter pencarian.'
         : 'Belum ada sengketa pengadaan yang tercatat.';
 
+    const totalTriggerParts = [
+        `${statistics.qc_triggered ?? 0} dari QC`,
+        `${statistics.invoice_triggered ?? 0} dari tagihan`,
+        (statistics.manual_triggered ?? 0) > 0 && `${statistics.manual_triggered} manual`,
+    ].filter(Boolean);
+    const mediationTotal = (statistics.in_mediation ?? 0) + (statistics.awaiting_response ?? 0);
+
     const breadcrumbs = [
         { label: 'Log Sengketa', href: '#' },
     ];
@@ -230,7 +237,7 @@ export default function LogSengketaIndex({
                         title="Total Sengketa Tercatat"
                         value={statistics.total ?? 0}
                         unit="Sengketa"
-                        caption={`${statistics.qc_triggered ?? 0} dari QC · ${statistics.invoice_triggered ?? 0} dari tagihan`}
+                        caption={totalTriggerParts.join(' · ')}
                         icon={Scale}
                         tone="bg-muted text-foreground"
                     />
@@ -244,9 +251,9 @@ export default function LogSengketaIndex({
                     />
                     <StatCard
                         title="Dalam Mediasi"
-                        value={statistics.in_mediation ?? 0}
+                        value={mediationTotal}
                         unit="Sengketa"
-                        caption="Sedang dimediasi dengan Vendor"
+                        caption={`${statistics.in_mediation ?? 0} ditinjau · ${statistics.awaiting_response ?? 0} menunggu tanggapan`}
                         icon={Gavel}
                         tone="bg-sky-500/10 text-sky-600 dark:text-sky-400"
                     />

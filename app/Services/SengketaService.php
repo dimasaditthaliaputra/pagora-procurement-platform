@@ -62,7 +62,8 @@ class SengketaService
      *     in_mediation: int,
      *     resolved: int,
      *     qc_triggered: int,
-     *     invoice_triggered: int
+     *     invoice_triggered: int,
+     *     manual_triggered: int
      * }
      *
      * @throws AuthorizationException

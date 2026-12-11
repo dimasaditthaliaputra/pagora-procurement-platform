@@ -542,4 +542,27 @@ class LogSengketaTest extends TestCase
             ])
             ->assertNotFound();
     }
+
+    public function test_statistics_cover_all_dispute_statuses_and_trigger_types_without_missing_counts(): void
+    {
+        $this->createDispute($this->tenantA, $this->vendorA, StatusSengketa::Open, PemicuSengketa::GoodsMismatch);
+        $this->createDispute($this->tenantA, $this->vendorA, StatusSengketa::AwaitingResponse, PemicuSengketa::AmountMismatch);
+        $this->createDispute($this->tenantA, $this->vendorA, StatusSengketa::InMediation, PemicuSengketa::QcRejected);
+        $this->createDispute($this->tenantA, $this->vendorA, StatusSengketa::Resolved, PemicuSengketa::SettlementDisagreement);
+
+        $this->actingAs($this->manajemenA)
+            ->get('/log-sengketa')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('LogSengketa/Index')
+                ->where('statistics.total', 4)
+                ->where('statistics.open', 1)
+                ->where('statistics.awaiting_response', 1)
+                ->where('statistics.in_mediation', 1)
+                ->where('statistics.resolved', 1)
+                ->where('statistics.qc_triggered', 2)
+                ->where('statistics.invoice_triggered', 1)
+                ->where('statistics.manual_triggered', 1)
+            );
+    }
 }

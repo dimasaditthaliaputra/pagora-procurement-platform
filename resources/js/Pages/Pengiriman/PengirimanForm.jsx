@@ -131,7 +131,7 @@ export function PengirimanForm({
         }
 
         if (!data.estimated_arrival_date) {
-            found.estimated_arrival_date = 'Perkiraan tanggal tiba (ETA) wajib diisi.';
+            found.estimated_arrival_date = 'Perkiraan tanggal tiba wajib diisi.';
         } else if (data.estimated_arrival_date < todayIso) {
             found.estimated_arrival_date = 'Perkiraan tanggal tiba minimal hari ini atau setelahnya.';
         }
@@ -194,10 +194,10 @@ export function PengirimanForm({
                 <Card className="w-full shadow-sm">
                     <CardHeader className="py-3.5 px-5 border-b">
                         <CardTitle className="text-base font-semibold">
-                            1. Pilih Dokumen Purchase Order
+                            Pilih Dokumen Purchase Order
                         </CardTitle>
                         <CardDescription className="text-xs">
-                            Hanya menampilkan Purchase Order milik perusahaan Anda dengan harga yang sudah disepakati bersama buyer.
+                            Hanya menampilkan Purchase Order milik perusahaan Anda dengan harga yang sudah disepakati bersama perusahaan pembeli.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="p-5 space-y-4">
@@ -217,7 +217,7 @@ export function PengirimanForm({
                                         clearErrors('purchase_order_uuid');
                                     }}
                                     placeholder="Pilih nomor Purchase Order yang akan dikirim"
-                                    searchPlaceholder="Cari nomor PO atau nama perusahaan buyer..."
+                                    searchPlaceholder="Cari nomor PO atau nama perusahaan pembeli..."
                                     emptyMessage="Purchase Order tidak ditemukan."
                                     error={errors.purchase_order_uuid}
                                     disabled={processing}
@@ -255,7 +255,7 @@ export function PengirimanForm({
                                 {selectedPo.destination_address && (
                                     <p className="text-xs text-muted-foreground flex items-start gap-1.5 border-t pt-2.5">
                                         <MapPin className="size-3.5 shrink-0 mt-0.5" />
-                                        <span>Alamat Gudang Buyer: {selectedPo.destination_address}</span>
+                                        <span>Alamat Gudang Tujuan: {selectedPo.destination_address}</span>
                                     </p>
                                 )}
 
@@ -307,10 +307,10 @@ export function PengirimanForm({
                 <Card className="w-full shadow-sm">
                     <CardHeader className="py-3.5 px-5 border-b">
                         <CardTitle className="text-base font-semibold">
-                            2. Data Operasional Pengiriman Fisik
+                            Data Operasional Pengiriman Fisik
                         </CardTitle>
                         <CardDescription className="text-xs">
-                            Isi jalur pengiriman, nama armada ekspedisi, nomor plat kendaraan (dicocokkan saat inspeksi QC gudang), dan perkiraan tanggal tiba.
+                            Isi jalur pengiriman, armada ekspedisi, nomor plat kendaraan (dicocokkan saat inspeksi QC gudang), dan perkiraan tiba.
                         </CardDescription>
                     </CardHeader>
 
@@ -354,7 +354,7 @@ export function PengirimanForm({
                                     htmlFor="estimated_arrival_date"
                                     className={cn('text-sm', errors.estimated_arrival_date && 'text-destructive')}
                                 >
-                                    Perkiraan Tanggal Tiba (ETA) <span className="text-destructive">*</span>
+                                    Perkiraan Tiba <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="estimated_arrival_date"
@@ -377,12 +377,12 @@ export function PengirimanForm({
                                     htmlFor="carrier_name"
                                     className={cn('text-sm', errors.carrier_name && 'text-destructive')}
                                 >
-                                    Nama Armada / Ekspedisi <span className="text-destructive">*</span>
+                                    Armada Ekspedisi <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
                                     id="carrier_name"
                                     type="text"
-                                    placeholder="Contoh: Wahana Express / Truk Box Internal"
+                                    placeholder="Contoh: Wahana Express atau Truk Box Internal"
                                     value={data.carrier_name}
                                     onChange={(e) => {
                                         setData('carrier_name', e.target.value);
@@ -413,7 +413,7 @@ export function PengirimanForm({
                                     }}
                                     aria-invalid={Boolean(errors.vehicle_plate_number)}
                                     disabled={processing}
-                                    className={cn('h-9 font-mono uppercase', invalidClass(errors.vehicle_plate_number))}
+                                    className={cn('h-9 font-mono', invalidClass(errors.vehicle_plate_number))}
                                 />
                                 <p className="text-[11px] text-muted-foreground">
                                     Nomor plat ini akan dicocokkan oleh petugas QC Gudang saat barang tiba.
@@ -429,7 +429,7 @@ export function PengirimanForm({
                             </AlertTitle>
                             <AlertDescription className="text-xs text-muted-foreground">
                                 Saat formulir ini disimpan, status logistik akan berubah menjadi{' '}
-                                <strong className="text-foreground">Dalam Pengiriman (In Transit)</strong> dan detail dokumen beserta kuantitas Purchase Order akan dikunci secara mutlak.
+                                <strong className="text-foreground">Dalam Pengiriman</strong> dan detail dokumen beserta kuantitas Purchase Order akan dikunci secara mutlak.
                             </AlertDescription>
                         </Alert>
                     </CardContent>
@@ -476,7 +476,7 @@ export function PengirimanForm({
                                         <span className="font-semibold">{data.route}</span>
                                     </div>
                                     <div className="flex justify-between gap-2">
-                                        <span className="text-muted-foreground">Armada / Ekspedisi:</span>
+                                        <span className="text-muted-foreground">Armada Ekspedisi:</span>
                                         <span className="font-semibold">{data.carrier_name}</span>
                                     </div>
                                     <div className="flex justify-between gap-2">
@@ -484,13 +484,13 @@ export function PengirimanForm({
                                         <span className="font-mono font-semibold">{data.vehicle_plate_number}</span>
                                     </div>
                                     <div className="flex justify-between gap-2">
-                                        <span className="text-muted-foreground">Perkiraan Tanggal Tiba:</span>
+                                        <span className="text-muted-foreground">Perkiraan Tiba:</span>
                                         <span className="font-semibold">{formatDate(data.estimated_arrival_date)}</span>
                                     </div>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
                                     Sistem PAGORA akan mengubah status logistik barang menjadi{' '}
-                                    <strong className="text-foreground">In Transit (Dalam Pengiriman)</strong> dan mengunci detail dokumen serta kuantitas Purchase Order secara permanen.
+                                    <strong className="text-foreground">Dalam Pengiriman</strong> dan mengunci detail dokumen serta kuantitas Purchase Order secara permanen.
                                 </p>
                             </div>
                         </AlertDialogDescription>

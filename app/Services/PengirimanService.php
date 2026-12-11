@@ -59,6 +59,20 @@ class PengirimanService
     }
 
     /**
+     * Get vendor filter options scoped to the Tenant.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public function getIndexVendorOptions(User $actor): array
+    {
+        if ($actor->tenant_id === null) {
+            return [];
+        }
+
+        return $this->purchaseOrderRepository->getFilterVendorOptionsForTenant((int) $actor->tenant_id);
+    }
+
+    /**
      * Get summary metrics for the shipment index page.
      *
      * @return array{total_shipments: int, in_transit: int, arrived: int, ready_to_ship: int}
@@ -139,7 +153,7 @@ class PengirimanService
                 'status' => $po->status->value,
                 'status_label' => $po->status->label(),
                 'is_reshipment' => $po->status === StatusPurchaseOrder::PartiallyReceived || $po->pengiriman->isNotEmpty(),
-                'tenant_name' => $po->tenant?->company_name ?? 'Perusahaan Buyer',
+                'tenant_name' => $po->tenant?->company_name ?? 'Perusahaan Pembeli',
                 'destination_address' => $po->tenant?->address,
                 'total_amount' => (float) $po->poItems->sum('subtotal'),
                 'items_count' => count($items),

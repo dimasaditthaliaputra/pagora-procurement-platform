@@ -255,6 +255,11 @@ class PengirimanRepository implements PengirimanRepositoryInterface
             ->when(! empty($filters['route']) && $filters['route'] !== 'all', function (Builder $q) use ($filters): void {
                 $q->where('route', (string) $filters['route']);
             })
+            ->when($isTenant && ! empty($filters['vendor_uuid']) && $filters['vendor_uuid'] !== 'all', function (Builder $q) use ($filters): void {
+                $q->whereHas('purchaseOrder.vendor', function (Builder $vendorQuery) use ($filters): void {
+                    $vendorQuery->where('uuid', (string) $filters['vendor_uuid']);
+                });
+            })
             ->when(! empty($filters['date_from']), function (Builder $q) use ($filters): void {
                 $q->whereDate('estimated_arrival_date', '>=', (string) $filters['date_from']);
             })

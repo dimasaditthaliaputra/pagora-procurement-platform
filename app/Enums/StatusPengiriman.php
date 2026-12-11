@@ -34,7 +34,6 @@ enum StatusPengiriman: string
             'Darat',
             'Laut',
             'Udara',
-            'Kereta Api',
         ];
     }
 }

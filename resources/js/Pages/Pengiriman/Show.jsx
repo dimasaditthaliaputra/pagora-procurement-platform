@@ -10,7 +10,6 @@ import {
     MapPin,
     RefreshCw,
     Truck,
-    UserCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
@@ -32,9 +31,17 @@ import { ShipmentStatusBadge } from '@/Pages/Pengiriman/columns';
 
 const LOGISTICS_STEPS = [
     { key: 'disepakati', label: 'PO Disepakati' },
-    { key: 'in_transit', label: 'Dalam Pengiriman (In Transit)' },
+    { key: 'in_transit', label: 'Dalam Pengiriman' },
     { key: 'arrived', label: 'Tiba di Gudang Tujuan' },
 ];
+
+function getTodayLocalIso() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
 
 function LogisticsStepper({ status }) {
     const activeIndex = status === 'arrived' ? 2 : 1;
@@ -79,6 +86,11 @@ export default function PengirimanShow({ shipment: rawShipment }) {
     const shipment = rawShipment?.data ?? rawShipment;
     const po = shipment?.purchase_order;
     const items = po?.items ?? [];
+    const todayIso = getTodayLocalIso();
+    const isOverdue =
+        shipment?.status === 'in_transit' &&
+        Boolean(shipment?.estimated_arrival_date) &&
+        shipment.estimated_arrival_date < todayIso;
 
     const breadcrumbs = [
         { label: 'Pengiriman', href: '/pengiriman' },
@@ -167,30 +179,41 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                         </CardHeader>
                         <CardContent className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <DetailRow label="Jalur Pengiriman">
-                                <Badge variant="outline">{shipment?.route ?? '-'}</Badge>
+                                {shipment?.route ?? '-'}
                             </DetailRow>
-                            <DetailRow label="Perkiraan Tanggal Tiba (ETA)">
-                                <span className="inline-flex items-center gap-1.5 tabular-nums">
-                                    <Calendar className="size-4 text-muted-foreground" />
-                                    {formatDate(shipment?.estimated_arrival_date)}
+                            <DetailRow label="Perkiraan Tiba">
+                                <span className="inline-flex flex-wrap items-center gap-2 tabular-nums">
+                                    <span
+                                        className={cn(
+                                            'inline-flex items-center gap-1.5',
+                                            isOverdue && 'font-semibold text-red-600 dark:text-red-400'
+                                        )}
+                                    >
+                                        <Calendar
+                                            className={cn(
+                                                'size-4',
+                                                isOverdue ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'
+                                            )}
+                                        />
+                                        {formatDate(shipment?.estimated_arrival_date)}
+                                    </span>
+                                    {isOverdue && (
+                                        <span className="inline-flex items-center rounded-md bg-red-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-red-700 dark:text-red-400">
+                                            Terlambat
+                                        </span>
+                                    )}
                                 </span>
                             </DetailRow>
-                            <DetailRow label="Nama Armada / Ekspedisi">
+                            <DetailRow label="Armada Ekspedisi">
                                 {shipment?.carrier_name ?? '-'}
                             </DetailRow>
                             <DetailRow label="Nomor Plat Armada">
-                                <span className="inline-flex items-center rounded-md border bg-muted/40 px-2.5 py-0.5 font-mono text-sm font-bold tracking-wider">
+                                <span className="inline-flex items-center rounded-md bg-muted/50 px-2 py-0.5 font-mono text-sm font-semibold tracking-wider text-foreground">
                                     {shipment?.vehicle_plate_number ?? '-'}
                                 </span>
                             </DetailRow>
-                            <DetailRow label="Dilaporkan Oleh">
-                                <span className="inline-flex items-center gap-1.5">
-                                    <UserCheck className="size-4 text-muted-foreground" />
-                                    {shipment?.reporter?.name ?? 'Vendor'}
-                                </span>
-                            </DetailRow>
-                            <DetailRow label="Status Purchase Order">
-                                <span className="font-medium">{po?.status_label ?? '-'}</span>
+                            <DetailRow label="Status Pengiriman">
+                                <span className="font-medium">{shipment?.status_label ?? '-'}</span>
                             </DetailRow>
                         </CardContent>
                     </Card>
@@ -208,7 +231,7 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                                     {po?.vendor?.company_name ?? 'Vendor'}
                                 </span>
                             </DetailRow>
-                            <DetailRow label="Perusahaan Buyer (Tujuan)">
+                            <DetailRow label="Perusahaan Tujuan">
                                 <span className="inline-flex items-center gap-1.5">
                                     <Building2 className="size-4 text-primary shrink-0" />
                                     {po?.tenant?.company_name ?? 'Perusahaan Buyer'}
@@ -241,7 +264,7 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead className="pl-5">Komoditas</TableHead>
-                                    <TableHead className="text-right">Kuantitas PO (Terkunci)</TableHead>
+                                    <TableHead className="text-right">Kuantitas</TableHead>
                                     <TableHead className="text-right">Harga Satuan</TableHead>
                                     <TableHead className="text-right pr-5">Subtotal</TableHead>
                                 </TableRow>

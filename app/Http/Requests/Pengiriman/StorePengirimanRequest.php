@@ -74,7 +74,7 @@ class StorePengirimanRequest extends FormRequest
             'vehicle_plate_number.min' => 'Nomor plat armada minimal 3 karakter.',
             'vehicle_plate_number.max' => 'Nomor plat armada maksimal 20 karakter.',
             'vehicle_plate_number.regex' => 'Nomor plat armada hanya boleh berisi huruf, angka, spasi, atau tanda hubung.',
-            'estimated_arrival_date.required' => 'Perkiraan tanggal tiba (ETA) wajib diisi.',
+            'estimated_arrival_date.required' => 'Perkiraan tanggal tiba wajib diisi.',
             'estimated_arrival_date.date' => 'Format perkiraan tanggal tiba tidak valid.',
             'estimated_arrival_date.after_or_equal' => 'Perkiraan tanggal tiba minimal hari ini atau setelahnya.',
         ];

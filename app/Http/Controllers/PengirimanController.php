@@ -69,9 +69,11 @@ class PengirimanController extends Controller
                 'filters' => $filters,
                 'status_options' => $statusOptions,
                 'route_options' => $routeOptions,
+                'vendor_options' => $this->service->getIndexVendorOptions($user),
                 'current_role' => $user->isVendor() ? 'vendor' : 'buyer',
                 'can' => [
                     'create' => (bool) $user->can('create', Pengiriman::class),
+                    'filter_tenant' => $user->tenant_id !== null,
                 ],
             ]);
         } catch (AuthorizationException $e) {
@@ -132,7 +134,7 @@ class PengirimanController extends Controller
             $poNumber = $shipment->purchaseOrder?->nomor_po ?? '';
 
             return ResponseHelper::created(
-                "Status logistik fisik untuk {$poNumber} berhasil dilaporkan sebagai Dalam Pengiriman (In Transit) dan dokumen PO telah dikunci.",
+                "Status logistik fisik untuk {$poNumber} berhasil dilaporkan sebagai Dalam Pengiriman dan dokumen PO telah dikunci.",
                 new PengirimanResource($shipment),
                 route('pengiriman.show', $shipment->uuid),
                 $request

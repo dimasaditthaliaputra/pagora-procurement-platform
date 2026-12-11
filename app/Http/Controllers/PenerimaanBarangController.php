@@ -75,9 +75,11 @@ class PenerimaanBarangController extends Controller
                 'receipts' => PenerimaanBarangResource::collection($receipts),
                 'inspectable_orders' => $inspectableQueue,
                 'statistics' => $statistics,
+                'vendor_options' => $this->penerimaanService->getIndexVendorOptions($user),
                 'filters' => [
                     'search' => $filters['search'] ?? '',
                     'result' => $filters['result'] ?? 'all',
+                    'vendor_uuid' => $filters['vendor_uuid'] ?? 'all',
                     'sort' => $filters['sort'] ?? '',
                     'direction' => $filters['direction'] ?? 'desc',
                     'per_page' => $perPage,
@@ -85,6 +87,8 @@ class PenerimaanBarangController extends Controller
                 'current_role' => $user->roleName()?->value ?? 'qc_gudang',
                 'can' => [
                     'create' => $user->can('create', PenerimaanBarang::class),
+                    'view_queue' => $user->can('viewQueue', PenerimaanBarang::class),
+                    'filter_tenant' => $user->tenant_id !== null,
                 ],
             ]);
         } catch (AuthorizationException $e) {
@@ -324,10 +328,12 @@ class PenerimaanBarangController extends Controller
                 'statistics' => $damageStats,
                 'trigger_options' => PemicuSengketa::qcInspectionOptions(),
                 'dispute_status_options' => $disputeStatuses,
+                'vendor_options' => $this->penerimaanService->getIndexVendorOptions($user),
                 'filters' => [
                     'search' => $filters['search'] ?? '',
                     'trigger_type' => $filters['trigger_type'] ?? 'all',
                     'dispute_status' => $filters['dispute_status'] ?? 'all',
+                    'vendor_uuid' => $filters['vendor_uuid'] ?? 'all',
                     'sort' => $filters['sort'] ?? '',
                     'direction' => $filters['direction'] ?? 'desc',
                     'per_page' => $perPage,
@@ -335,6 +341,7 @@ class PenerimaanBarangController extends Controller
                 'current_role' => $user->roleName()?->value ?? 'qc_gudang',
                 'can' => [
                     'create' => $user->can('create', PenerimaanBarang::class),
+                    'filter_tenant' => $user->tenant_id !== null,
                 ],
             ]);
         } catch (AuthorizationException $e) {

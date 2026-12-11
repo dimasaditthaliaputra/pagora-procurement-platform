@@ -76,8 +76,8 @@ export default function InspeksiQcCreate({
                         </AlertTitle>
                         <AlertDescription>
                             Tandai opsi <strong>Ditolak / Laporkan Kerusakan</strong> pada item yang
-                            bermasalah, pilih kategori kendala (<strong>Barang Rusak / Tidak Sesuai</strong>{' '}
-                            atau <strong>Hasil QC Ditolak</strong>), dan unggah minimal 1 foto bukti. Item
+                            bermasalah, pilih kategori kendala (<strong>Kerusakan Fisik</strong>{' '}
+                            atau <strong>Mutu Ditolak</strong>), dan unggah minimal 1 foto bukti. Item
                             lain dalam pengiriman yang sama yang kondisinya baik tetap dapat ditandai{' '}
                             <strong>Disetujui</strong> agar Purchase Order tidak dibatalkan seluruhnya.
                         </AlertDescription>

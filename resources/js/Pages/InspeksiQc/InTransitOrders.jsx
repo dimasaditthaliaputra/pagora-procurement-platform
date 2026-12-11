@@ -28,20 +28,20 @@ const ROUTE_FILTER_OPTIONS = [
     { value: 'Darat', label: 'Jalur Darat' },
     { value: 'Laut', label: 'Jalur Laut' },
     { value: 'Udara', label: 'Jalur Udara' },
-    { value: 'Kereta Api', label: 'Jalur Kereta Api' },
 ];
 
 const SORT_OPTIONS = [
     { value: 'tanggal_po:desc', label: 'Tanggal Terbaru (DESC)' },
     { value: 'tanggal_po:asc', label: 'Tanggal Terlama (ASC)' },
-    { value: 'estimated_arrival_date:asc', label: 'ETA Terdekat' },
-    { value: 'estimated_arrival_date:desc', label: 'ETA Terjauh' },
+    { value: 'estimated_arrival_date:asc', label: 'Perkiraan Tiba Terdekat' },
+    { value: 'estimated_arrival_date:desc', label: 'Perkiraan Tiba Terjauh' },
 ];
 
 export default function InspeksiQcInTransitOrders({
     orders,
     statistics = {},
     filters: rawFilters = {},
+    can = {},
 }) {
     const filters = Array.isArray(rawFilters) || !rawFilters ? {} : rawFilters;
     const data = orders?.data ?? [];
@@ -166,12 +166,12 @@ export default function InspeksiQcInTransitOrders({
 
     const breadcrumbs = [
         { label: 'Inspeksi QC', href: '/inspeksi-qc' },
-        { label: 'Pesanan Dalam Pengiriman (In Transit)', href: '#' },
+        { label: 'Pesanan Siap Diinspeksi', href: '#' },
     ];
 
     return (
         <DashboardLayout breadcrumbs={breadcrumbs}>
-            <Head title="Daftar Pesanan Dalam Pengiriman (In Transit) - PAGORA" />
+            <Head title="Daftar Pesanan Siap Diinspeksi - PAGORA" />
 
             <div className="flex flex-col gap-6">
                 {/* Header Halaman */}
@@ -180,16 +180,16 @@ export default function InspeksiQcInTransitOrders({
                         <div className="flex flex-wrap items-center gap-2.5">
                             <Truck className="size-6 text-sky-600 dark:text-sky-400 shrink-0" />
                             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                                Daftar Pesanan Dalam Pengiriman (In Transit)
+                                Daftar Pesanan Siap Diinspeksi
                             </h1>
                             <Badge variant="sky" className="tabular-nums">
-                                {totalInTransit} Pesanan Menunggu QC
+                                {totalInTransit} Pesanan Menunggu Inspeksi
                             </Badge>
                         </div>
                         <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
-                            Seluruh pesanan bahan baku berstatus In Transit yang siap diperiksa di
-                            dermaga gudang. Gunakan tombol aksi pada baris kartu pesanan untuk
-                            membuat Form Pengecekan Barang atau melaporkan kerusakan.
+                            {can.create
+                                ? 'Seluruh pesanan bahan baku dalam pengiriman yang siap diperiksa di gudang. Gunakan tombol aksi pada baris kartu pesanan untuk membuat Form Pengecekan Barang.'
+                                : 'Seluruh pesanan bahan baku dalam pengiriman yang sedang menunggu pemeriksaan fisik di gudang.'}
                         </p>
                     </div>
 
@@ -275,7 +275,7 @@ export default function InspeksiQcInTransitOrders({
                     {isLoading ? (
                         <InspectableOrderGridSkeleton count={skeletonCount} />
                     ) : data.length > 0 ? (
-                        <InspectableOrderList orders={data} />
+                        <InspectableOrderList orders={data} canCreate={Boolean(can.create)} />
                     ) : (
                         <Card className="border-dashed">
                             <CardContent className="flex flex-col items-center justify-center py-14 text-center">
@@ -284,8 +284,8 @@ export default function InspeksiQcInTransitOrders({
                                 </div>
                                 <h2 className="text-base font-semibold text-foreground">
                                     {hasActiveFilters
-                                        ? 'Tidak ada pesanan In Transit yang cocok dengan filter'
-                                        : 'Seluruh pesanan In Transit telah selesai diinspeksi'}
+                                        ? 'Tidak ada pesanan dalam pengiriman yang cocok dengan filter'
+                                        : 'Seluruh pesanan dalam pengiriman telah selesai diinspeksi'}
                                 </h2>
                                 <p className="text-sm text-muted-foreground mt-1 max-w-md">
                                     {hasActiveFilters

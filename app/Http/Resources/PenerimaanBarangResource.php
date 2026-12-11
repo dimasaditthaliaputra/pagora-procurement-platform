@@ -131,7 +131,7 @@ class PenerimaanBarangResource extends JsonResource
 
         $hasRejection = $rejectedCount > 0;
         $overallResult = $hasRejection ? 'rejected' : 'accepted';
-        $overallResultLabel = $hasRejection ? 'Terdapat Penolakan (Sengketa QC)' : 'Disetujui Lengkap (Sesuai)';
+        $overallResultLabel = $hasRejection ? 'Terdapat Penolakan' : 'Disetujui Lengkap';
 
         $shipmentStatusEnum = $shipment?->status instanceof StatusPengiriman
             ? $shipment->status

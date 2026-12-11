@@ -16,7 +16,7 @@ class IndexPesananInTransitRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('create', PenerimaanBarang::class) ?? false;
+        return $this->user()?->can('viewQueue', PenerimaanBarang::class) ?? false;
     }
 
     /**

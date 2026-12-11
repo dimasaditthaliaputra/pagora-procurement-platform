@@ -51,13 +51,13 @@ const MAX_PHOTOS_PER_ITEM = 5;
 const DEFAULT_TRIGGER_OPTIONS = [
     {
         value: 'goods_mismatch',
-        label: 'Barang Rusak / Tidak Sesuai Pesanan',
+        label: 'Kerusakan Fisik',
         description:
             'Kemasan pecah/basah, kondisi fisik barang rusak/cacat, jenis barang keliru, atau bobot fisik menyusut melebihi batas toleransi.',
     },
     {
         value: 'qc_rejected',
-        label: 'Hasil QC Ditolak (Mutu Tidak Sesuai)',
+        label: 'Mutu Ditolak',
         description:
             'Spesifikasi mutu atau kualitas bahan baku (kadar air, ukuran, kesegaran, grade) tidak memenuhi standar penerimaan QC Gudang.',
     },

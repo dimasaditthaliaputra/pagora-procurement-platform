@@ -64,6 +64,21 @@ class PenerimaanBarangPolicy
     }
 
     /**
+     * Determine whether the user can view the QC queue of awaiting-inspection orders (QC Gudang and Owner).
+     */
+    public function viewQueue(User $user): bool
+    {
+        if ($this->create($user)) {
+            return true;
+        }
+
+        return ! $user->isSuperadmin()
+            && $user->tenant_id !== null
+            && $user->isOwner()
+            && $user->hasPermission('penerimaan_barang.view_any');
+    }
+
+    /**
      * Determine whether the user can perform QC inspection and record goods receipt (UC-15).
      */
     public function create(User $user): bool

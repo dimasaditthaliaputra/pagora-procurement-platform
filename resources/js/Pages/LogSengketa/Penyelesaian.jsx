@@ -49,6 +49,7 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
     const disputedInvoice = dispute?.disputed_invoice;
     const invoices = options.creditable_invoices ?? [];
     const allRejectedItems = options.returnable_items ?? [];
+    const reshipmentItems = options.reshipment_items ?? [];
     const returnable = allRejectedItems.filter((item) => item.remaining_quantity > 0);
     const today = new Date().toISOString().split('T')[0];
 
@@ -395,13 +396,82 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                 )}
 
                 {data.resolution_type === 'reshipment' && (
-                    <Alert>
-                        <Truck className="size-4" />
-                        <AlertDescription className="text-sm">
-                            Setelah Vendor menyetujui, Vendor melaporkan pengiriman ulang lewat menu Pengiriman. PO kembali
-                            Dalam Pengiriman dan item diinspeksi ulang oleh QC Gudang.
-                        </AlertDescription>
-                    </Alert>
+                    <Card className="shadow-sm">
+                        <CardHeader className="border-b">
+                            <CardTitle className="text-base font-semibold">Item Dikirim Ulang</CardTitle>
+                            <CardDescription>
+                                Item yang ditolak QC untuk dikirim ulang oleh Vendor sesuai kuantitas pesanan PO, lalu
+                                diinspeksi ulang oleh QC Gudang.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="p-5 space-y-4">
+                            {reshipmentItems.length > 0 ? (
+                                <div className="space-y-3">
+                                    {reshipmentItems.map((item) => (
+                                        <div
+                                            key={item.po_item_uuid}
+                                            className="rounded-lg border border-primary/30 bg-primary/5 p-3.5 space-y-2.5"
+                                        >
+                                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                                <div>
+                                                    <p className="text-sm font-semibold text-foreground">
+                                                        {item.commodity_name}
+                                                    </p>
+                                                    {item.notes && (
+                                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                                            Catatan QC: {item.notes}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <Badge variant="brand" className="tabular-nums shrink-0">
+                                                    Kirim Ulang {formatNumber(item.ordered_quantity)} {item.unit}
+                                                </Badge>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-md border bg-background/80 p-2.5 text-xs">
+                                                <div className="grid gap-0.5">
+                                                    <span className="text-muted-foreground">
+                                                        Kuantitas Pesanan PO
+                                                    </span>
+                                                    <span className="font-semibold text-foreground tabular-nums">
+                                                        {formatNumber(item.ordered_quantity)} {item.unit}
+                                                    </span>
+                                                </div>
+                                                <div className="grid gap-0.5">
+                                                    <span className="text-muted-foreground">
+                                                        Fisik Ditolak QC
+                                                    </span>
+                                                    <span className="font-semibold text-destructive tabular-nums">
+                                                        {formatNumber(item.rejected_quantity)} {item.unit}
+                                                    </span>
+                                                </div>
+                                                <div className="grid gap-0.5 col-span-2 sm:col-span-1">
+                                                    <span className="text-muted-foreground">
+                                                        Selisih / Susut
+                                                    </span>
+                                                    <span className="font-medium text-foreground tabular-nums">
+                                                        {formatNumber(item.shortage_quantity)} {item.unit}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Tidak ada item ditolak QC yang perlu dikirim ulang.
+                                </p>
+                            )}
+
+                            <Alert className="bg-muted/30">
+                                <Truck className="size-4" />
+                                <AlertDescription className="text-xs leading-relaxed">
+                                    Setelah Vendor menyetujui, Vendor melaporkan pengiriman ulang lewat menu Pengiriman.
+                                    PO kembali Dalam Pengiriman dan item diinspeksi ulang oleh QC Gudang.
+                                </AlertDescription>
+                            </Alert>
+                        </CardContent>
+                    </Card>
                 )}
 
                 <Card className="shadow-sm">

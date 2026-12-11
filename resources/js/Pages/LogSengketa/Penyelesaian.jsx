@@ -76,7 +76,7 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
     const unavailableReason = {
         reshipment: 'Hanya untuk PO berstatus Diterima Sebagian.',
         return: 'Tidak ada barang ditolak QC yang tersisa untuk diretur.',
-        credit_note: 'Belum ada invoice dengan sisa nilai pada PO ini.',
+        credit_note: 'Belum ada tagihan dengan sisa nilai pada PO ini.',
     };
 
     const { data, setData, post, processing, errors, setError, clearErrors, transform } = useForm({

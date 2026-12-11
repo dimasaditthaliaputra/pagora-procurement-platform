@@ -186,6 +186,14 @@ export default function MitraIndustriIndex({
                     setSelectedTenant(tenant);
                     setTenantDetailOpen(true);
                 },
+                onApprove: (tenant) => {
+                    setSelectedTenant(tenant);
+                    setTenantApproveOpen(true);
+                },
+                onReject: (tenant) => {
+                    setSelectedTenant(tenant);
+                    setTenantRejectOpen(true);
+                },
             }),
         []
     );
@@ -207,6 +215,14 @@ export default function MitraIndustriIndex({
                 onViewDetail: (vendor) => {
                     setSelectedVendorForDoc(vendor);
                     setVendorDocDetailOpen(true);
+                },
+                onBlock: (vendor) => {
+                    setSelectedVendorAction(vendor);
+                    setVendorBlokirOpen(true);
+                },
+                onUnblock: (vendor) => {
+                    setSelectedVendorAction(vendor);
+                    setVendorBukaBlokirOpen(true);
                 },
             }),
         []
@@ -436,15 +452,15 @@ export default function MitraIndustriIndex({
                         </div>
 
                         {/* Filter Toolbar */}
-                        <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
-                            <div className="grid w-full grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                            <div className="grid flex-1 grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                                 <div className="relative w-full min-w-0 sm:col-span-8 lg:col-span-9">
                                     <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                                     <Input
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
                                         placeholder="Cari tenant, email, NPWP..."
-                                        className="pl-9 h-9 w-full"
+                                        className="pl-9 h-9 w-full bg-background"
                                     />
                                 </div>
 
@@ -459,7 +475,7 @@ export default function MitraIndustriIndex({
                                             });
                                         }}
                                     >
-                                        <SelectTrigger className="h-9 w-full">
+                                        <SelectTrigger className="h-9 text-sm w-full bg-background">
                                             <SelectValue placeholder="Semua Status" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -473,17 +489,15 @@ export default function MitraIndustriIndex({
                             </div>
 
                             {hasFilter && (
-                                <div className="flex justify-end">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={handleResetFilter}
-                                        className="h-8 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
-                                    >
-                                        <FilterX className="size-4" />
-                                        Reset Filter
-                                    </Button>
-                                </div>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={handleResetFilter}
+                                    className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start lg:self-auto whitespace-nowrap"
+                                >
+                                    <FilterX className="size-4" />
+                                    Reset Filter
+                                </Button>
                             )}
                         </div>
 
@@ -493,6 +507,10 @@ export default function MitraIndustriIndex({
                                 table={tenantTable}
                                 loading={loading}
                                 emptyMessage={hasFilter ? 'Tenant tidak ditemukan dengan filter saat ini.' : 'Belum ada pendaftaran tenant.'}
+                                onRowClick={(tenant) => {
+                                    setSelectedTenant(tenant);
+                                    setTenantDetailOpen(true);
+                                }}
                             />
                             <DataTablePagination
                                 meta={tenantMeta}
@@ -659,15 +677,15 @@ export default function MitraIndustriIndex({
                         </div>
 
                         {/* Filter Toolbar */}
-                        <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
-                            <div className="grid w-full grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                            <div className="grid flex-1 grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                                 <div className="relative w-full min-w-0 sm:col-span-8 lg:col-span-9">
                                     <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                                     <Input
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
                                         placeholder="Cari vendor, email, telepon, atau komoditas..."
-                                        className="pl-9 h-9 w-full"
+                                        className="pl-9 h-9 w-full bg-background"
                                     />
                                 </div>
 
@@ -682,7 +700,7 @@ export default function MitraIndustriIndex({
                                             });
                                         }}
                                     >
-                                        <SelectTrigger className="h-9 w-full">
+                                        <SelectTrigger className="h-9 text-sm w-full bg-background">
                                             <SelectValue placeholder="Semua Status" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -697,17 +715,15 @@ export default function MitraIndustriIndex({
                             </div>
 
                             {hasFilter && (
-                                <div className="flex justify-end">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={handleResetFilter}
-                                        className="h-8 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
-                                    >
-                                        <FilterX className="size-4" />
-                                        Reset Filter
-                                    </Button>
-                                </div>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={handleResetFilter}
+                                    className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start lg:self-auto whitespace-nowrap"
+                                >
+                                    <FilterX className="size-4" />
+                                    Reset Filter
+                                </Button>
                             )}
                         </div>
 
@@ -717,6 +733,10 @@ export default function MitraIndustriIndex({
                                 table={vendorDocTable}
                                 loading={loading}
                                 emptyMessage={hasFilter ? 'Vendor tidak ditemukan dengan filter saat ini.' : 'Belum ada data vendor terdaftar.'}
+                                onRowClick={(vendor) => {
+                                    setSelectedVendorForDoc(vendor);
+                                    setVendorDocDetailOpen(true);
+                                }}
                             />
                             <DataTablePagination
                                 meta={vendorDocMeta}

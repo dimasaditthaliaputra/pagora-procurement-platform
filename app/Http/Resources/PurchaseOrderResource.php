@@ -16,6 +16,23 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class PurchaseOrderResource extends JsonResource
 {
     /**
+     * @var array<int, float>
+     */
+    private array $ceilingsByCommodityId = [];
+
+    /**
+     * Attach latest Harga Pagu values keyed by commodity ID (Tenant-only, BR-02).
+     *
+     * @param  array<int, float>  $ceilingsByCommodityId
+     */
+    public function withCeilings(array $ceilingsByCommodityId): self
+    {
+        $this->ceilingsByCommodityId = $ceilingsByCommodityId;
+
+        return $this;
+    }
+
+    /**
      * Transform the resource into an array.
      *
      * @return array<string, mixed>
@@ -27,12 +44,14 @@ class PurchaseOrderResource extends JsonResource
 
         $items = $this->poItems->map(function ($item) use ($isVendorUser) {
             $komoditas = $item->komoditas;
-            // Dummy reference ceiling price if available or standard fallback
-            $hargaPagu = 15000.0;
+            $ceilingValue = $isVendorUser
+                ? null
+                : ($this->ceilingsByCommodityId[(int) $item->komoditas_id] ?? null);
+            $hargaPagu = $ceilingValue !== null ? (float) round((float) $ceilingValue) : null;
             // Vendor sees Purchasing's proposal/final price only; Tenant falls back to its internal estimate (BR-02).
             $hargaSatuan = $item->harga_satuan_po !== null
-                ? (float) $item->harga_satuan_po
-                : ($isVendorUser ? null : (float) $item->estimated_unit_price);
+                ? (float) round((float) $item->harga_satuan_po)
+                : ($isVendorUser ? null : (float) round((float) $item->estimated_unit_price));
             $removed = $item->status_item === NegotiationStatus::Removed;
 
             return [
@@ -42,17 +61,24 @@ class PurchaseOrderResource extends JsonResource
                 'satuan' => $komoditas?->unit ?? 'kg',
                 'jumlah_pesanan' => (float) $item->jumlah_pesanan,
                 'harga_satuan_po' => $hargaSatuan,
-                'estimasi_harga_satuan' => $isVendorUser ? null : (float) $item->estimated_unit_price,
-                'harga_tawar_vendor' => $item->harga_tawar_vendor !== null ? (float) $item->harga_tawar_vendor : null,
-                'subtotal' => $hargaSatuan !== null && ! $removed ? round((float) $item->jumlah_pesanan * $hargaSatuan, 2) : null,
+                'estimasi_harga_satuan' => $isVendorUser ? null : (float) round((float) $item->estimated_unit_price),
+                'harga_tawar_vendor' => $item->harga_tawar_vendor !== null ? (float) round((float) $item->harga_tawar_vendor) : null,
+                'subtotal' => $hargaSatuan !== null && ! $removed ? (float) round((float) $item->jumlah_pesanan * $hargaSatuan) : null,
                 'harga_pagu' => $isVendorUser ? null : $hargaPagu,
                 'status_item' => $item->status_item?->value,
                 'status_item_label' => $item->status_item?->label(),
             ];
         });
 
-        $totalPo = $items->sum('subtotal');
-        $totalPagu = $isVendorUser ? null : $items->sum(fn ($i) => $i['jumlah_pesanan'] * ($i['harga_pagu'] ?? 0));
+        $totalPo = (float) round((float) $items->sum('subtotal'));
+        $hasAnyCeiling = ! $isVendorUser && $items->contains(
+            fn (array $i): bool => $i['status_item'] !== NegotiationStatus::Removed->value && $i['harga_pagu'] !== null
+        );
+        $totalPagu = $hasAnyCeiling
+            ? (float) round((float) $items
+                ->filter(fn (array $i): bool => $i['status_item'] !== NegotiationStatus::Removed->value && $i['harga_pagu'] !== null)
+                ->sum(fn (array $i): float => round((float) $i['jumlah_pesanan'] * (float) $i['harga_pagu'])))
+            : null;
 
         $statusValue = $this->status?->value ?? (string) $this->status;
         $statusLabel = method_exists($this->status, 'label')
@@ -115,7 +141,7 @@ class PurchaseOrderResource extends JsonResource
             'is_editable' => $statusValue === 'draft',
             'quantity_locked' => $this->isQuantityLocked(),
             'current_role' => $isVendorUser ? 'vendor' : 'buyer',
-            'harga_pagu_acuan' => $isVendorUser ? null : (float) ($this->harga_pagu_acuan ?? $totalPagu),
+            'harga_pagu_acuan' => $isVendorUser ? null : ($this->harga_pagu_acuan !== null ? (float) round((float) $this->harga_pagu_acuan) : $totalPagu),
             'dibuat_oleh' => $this->pembuat?->name ?? 'User',
             'tenant' => [
                 'uuid' => $this->tenant?->uuid,

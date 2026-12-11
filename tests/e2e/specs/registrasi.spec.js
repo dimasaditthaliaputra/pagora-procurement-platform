@@ -107,7 +107,7 @@ test.describe.serial('Registrasi Tenant → verifikasi Superadmin → login (UC-
             await admin.getByPlaceholder('Cari nama perusahaan, NPWP, email...').fill(companyName);
             const row = admin.getByRole('row').filter({ hasText: companyName });
             await expect(row).toBeVisible();
-            await row.getByRole('button', { name: 'Tinjau' }).click();
+            await row.click();
             await admin.getByRole('dialog').getByRole('button', { name: 'Setujui', exact: true }).click();
             await admin.getByRole('button', { name: 'Ya, Setujui Tenant' }).click();
             await admin.waitForLoadState('networkidle');

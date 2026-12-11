@@ -23,7 +23,7 @@ class TawarItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'offer_amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99', 'decimal:0,2'],
+            'offer_amount' => ['required', 'numeric', 'min:1', 'max:9999999999999.99', 'decimal:0,2'],
             'message' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -36,7 +36,7 @@ class TawarItemRequest extends FormRequest
         return [
             'offer_amount.required' => 'Harga satuan wajib diisi.',
             'offer_amount.numeric' => 'Harga satuan harus berupa angka.',
-            'offer_amount.gt' => 'Harga satuan harus lebih dari 0.',
+            'offer_amount.min' => 'Harga satuan minimal Rp 1.',
             'offer_amount.max' => 'Harga satuan terlalu besar.',
             'offer_amount.decimal' => 'Harga satuan maksimal 2 angka di belakang koma.',
             'message.max' => 'Catatan maksimal 500 karakter.',

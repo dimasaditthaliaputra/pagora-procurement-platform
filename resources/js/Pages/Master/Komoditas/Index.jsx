@@ -217,15 +217,15 @@ export default function KomoditasIndex({
                 </div>
 
                 {/* Filter Toolbar */}
-                <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
-                    <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                    <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
                         <div className="relative w-full min-w-0 sm:col-span-2 lg:col-span-6">
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                             <Input
                                 placeholder="Cari nama atau SKU komoditas..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="pl-9 h-9 w-full"
+                                className="pl-9 h-9 w-full bg-background"
                             />
                         </div>
 
@@ -237,13 +237,13 @@ export default function KomoditasIndex({
                                 placeholder="Semua Kategori"
                                 searchPlaceholder="Cari kategori..."
                                 emptyMessage="Kategori tidak ditemukan."
-                                className="h-9 w-full"
+                                className="h-9 w-full bg-background"
                             />
                         </div>
 
                         <div className="w-full min-w-0 lg:col-span-3">
                             <Select value={statusAktif} onValueChange={handleStatusChange}>
-                                <SelectTrigger className="h-9 w-full">
+                                <SelectTrigger className="h-9 text-sm w-full bg-background">
                                     <SelectValue placeholder="Semua Status" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -256,17 +256,15 @@ export default function KomoditasIndex({
                     </div>
 
                     {(search.trim() !== '' || kategori !== 'all' || statusAktif !== 'all') && (
-                        <div className="flex justify-end">
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={handleResetFilters}
-                                className="h-8 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
-                            >
-                                <FilterX className="size-4" />
-                                Reset Filter
-                            </Button>
-                        </div>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleResetFilters}
+                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start lg:self-auto whitespace-nowrap"
+                        >
+                            <FilterX className="size-4" />
+                            Reset Filter
+                        </Button>
                     )}
                 </div>
 
@@ -276,6 +274,15 @@ export default function KomoditasIndex({
                         table={table}
                         loading={loading}
                         emptyMessage="Tidak ada data komoditas yang ditemukan."
+                        onRowClick={
+                            can?.create
+                                ? (item) => {
+                                      if (item.can?.update) {
+                                          router.visit(`/master/komoditas/${item.uuid}/edit`);
+                                      }
+                                  }
+                                : null
+                        }
                     />
 
                     <DataTablePagination

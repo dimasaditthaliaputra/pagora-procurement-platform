@@ -200,11 +200,7 @@ export function getColumns({
         },
         {
             id: 'actions',
-            meta: {
-                headClassName: 'w-16 text-right',
-                cellClassName: 'w-16 text-right',
-            },
-            header: () => <span className="text-xs font-semibold">Aksi</span>,
+            header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => {
                 const pegawai = row.original;
                 const isSelf = Boolean(currentUserUuid && pegawai.uuid === currentUserUuid);
@@ -213,63 +209,77 @@ export function getColumns({
                 const allowToggleStatus = canEditPegawai(pegawai) && !isSelf && Boolean(onToggleStatus);
 
                 return (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="size-8 p-0 cursor-pointer">
-                                <span className="sr-only">Buka menu aksi</span>
-                                <MoreHorizontal className="size-4" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuLabel>Aksi Pengguna</DropdownMenuLabel>
-                            <DropdownMenuItem
-                                onClick={() => onViewDetail(pegawai)}
-                                className="cursor-pointer"
+                    <div
+                        className="flex items-center justify-end"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 p-0 cursor-pointer"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <span className="sr-only">Buka menu aksi</span>
+                                    <MoreHorizontal className="size-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="end"
+                                className="w-52"
+                                onClick={(e) => e.stopPropagation()}
                             >
-                                <Eye className="mr-2 size-4 text-muted-foreground" />
-                                Lihat Detail
-                            </DropdownMenuItem>
-                            {allowEdit && (
+                                <DropdownMenuLabel>Aksi Pengguna</DropdownMenuLabel>
                                 <DropdownMenuItem
-                                    onClick={() => onEdit(pegawai)}
-                                    className="cursor-pointer"
+                                    onClick={() => onViewDetail(pegawai)}
+                                    className="cursor-pointer whitespace-nowrap"
                                 >
-                                    <Edit className="mr-2 size-4 text-muted-foreground" />
-                                    Ubah Pengguna
+                                    <Eye className="mr-2 size-4 text-muted-foreground" />
+                                    Lihat Detail
                                 </DropdownMenuItem>
-                            )}
-                            {allowToggleStatus && (
-                                <DropdownMenuItem
-                                    onClick={() => onToggleStatus(pegawai)}
-                                    className="cursor-pointer"
-                                >
-                                    {pegawai.is_active ? (
-                                        <>
-                                            <UserX className="mr-2 size-4 text-amber-600" />
-                                            <span>Nonaktifkan Akun</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <UserCheck className="mr-2 size-4 text-emerald-600" />
-                                            <span>Aktifkan Akun</span>
-                                        </>
-                                    )}
-                                </DropdownMenuItem>
-                            )}
-                            {allowDelete && (
-                                <>
-                                    <DropdownMenuSeparator />
+                                {allowEdit && (
                                     <DropdownMenuItem
-                                        onClick={() => onDelete(pegawai)}
-                                        className="text-destructive focus:text-destructive cursor-pointer"
+                                        onClick={() => onEdit(pegawai)}
+                                        className="cursor-pointer whitespace-nowrap"
                                     >
-                                        <Trash2 className="mr-2 size-4" />
-                                        Hapus Pengguna
+                                        <Edit className="mr-2 size-4 text-muted-foreground" />
+                                        Ubah Pengguna
                                     </DropdownMenuItem>
-                                </>
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                                )}
+                                {allowToggleStatus && (
+                                    <DropdownMenuItem
+                                        onClick={() => onToggleStatus(pegawai)}
+                                        className="cursor-pointer whitespace-nowrap"
+                                    >
+                                        {pegawai.is_active ? (
+                                            <>
+                                                <UserX className="mr-2 size-4 text-amber-600" />
+                                                <span>Nonaktifkan Akun</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <UserCheck className="mr-2 size-4 text-emerald-600" />
+                                                <span>Aktifkan Akun</span>
+                                            </>
+                                        )}
+                                    </DropdownMenuItem>
+                                )}
+                                {allowDelete && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            onClick={() => onDelete(pegawai)}
+                                            className="text-destructive focus:text-destructive cursor-pointer whitespace-nowrap"
+                                        >
+                                            <Trash2 className="mr-2 size-4" />
+                                            Hapus Pengguna
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
                 );
             },
         }

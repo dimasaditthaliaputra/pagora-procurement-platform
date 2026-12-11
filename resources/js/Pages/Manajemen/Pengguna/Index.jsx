@@ -331,19 +331,19 @@ export default function PenggunaIndex({
                 </div>
 
                 {/* Filter Toolbar */}
-                <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
-                    <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                    <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
                         {/* Input Pencarian */}
                         <div
                             className={cn(
-                                'relative w-full',
+                                'relative w-full min-w-0',
                                 is_superadmin
                                     ? effectiveFilterRoleSource.length > 1
-                                        ? 'lg:col-span-4'
-                                        : 'lg:col-span-7'
+                                        ? 'sm:col-span-2 lg:col-span-4'
+                                        : 'sm:col-span-2 lg:col-span-7'
                                     : effectiveFilterRoleSource.length > 1
-                                      ? 'lg:col-span-6'
-                                      : 'lg:col-span-9',
+                                      ? 'sm:col-span-2 lg:col-span-6'
+                                      : 'sm:col-span-2 lg:col-span-9',
                             )}
                         >
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
@@ -351,13 +351,13 @@ export default function PenggunaIndex({
                                 placeholder="Cari nama pengguna atau email..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="pl-9 h-9 w-full"
+                                className="pl-9 h-9 w-full bg-background"
                             />
                         </div>
 
                         {/* Filter Perusahaan (Hanya Superadmin) */}
                         {is_superadmin && (
-                            <div className="w-full lg:col-span-3">
+                            <div className="w-full min-w-0 lg:col-span-3">
                                 <Combobox
                                     options={perusahaanComboboxOptions}
                                     value={perusahaan}
@@ -365,14 +365,14 @@ export default function PenggunaIndex({
                                     placeholder="Semua Perusahaan"
                                     searchPlaceholder="Cari perusahaan..."
                                     emptyMessage="Perusahaan tidak ditemukan."
-                                    className="h-9 w-full"
+                                    className="h-9 w-full bg-background"
                                 />
                             </div>
                         )}
 
                         {/* Filter Role */}
                         {effectiveFilterRoleSource.length > 1 && (
-                            <div className="w-full lg:col-span-3">
+                            <div className="w-full min-w-0 lg:col-span-3">
                                 <Combobox
                                     options={roleComboboxOptions}
                                     value={role}
@@ -380,15 +380,15 @@ export default function PenggunaIndex({
                                     placeholder="Semua Role"
                                     searchPlaceholder="Cari role..."
                                     emptyMessage="Role tidak ditemukan."
-                                    className="h-9 w-full"
+                                    className="h-9 w-full bg-background"
                                 />
                             </div>
                         )}
 
                         {/* Filter Status */}
-                        <div className={cn('w-full', is_superadmin ? 'lg:col-span-2' : 'lg:col-span-3')}>
+                        <div className={cn('w-full min-w-0', is_superadmin ? 'lg:col-span-2' : 'lg:col-span-3')}>
                             <Select value={statusAktif} onValueChange={handleStatusChange}>
-                                <SelectTrigger className="h-9 w-full">
+                                <SelectTrigger className="h-9 text-sm w-full bg-background">
                                     <SelectValue placeholder="Semua Status" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -402,17 +402,15 @@ export default function PenggunaIndex({
 
                     {/* Tombol Reset */}
                     {hasActiveFilter && (
-                        <div className="flex justify-end">
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={handleResetFilters}
-                                className="h-8 gap-1 text-muted-foreground hover:text-foreground cursor-pointer"
-                            >
-                                <FilterX className="size-4" />
-                                Reset Filter
-                            </Button>
-                        </div>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleResetFilters}
+                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start xl:self-auto whitespace-nowrap"
+                        >
+                            <FilterX className="size-4" />
+                            Reset Filter
+                        </Button>
                     )}
                 </div>
 
@@ -422,6 +420,7 @@ export default function PenggunaIndex({
                         table={table}
                         loading={loading}
                         emptyMessage="Belum ada data pengguna yang sesuai."
+                        onRowClick={handleOpenDetail}
                     />
 
                     <DataTablePagination

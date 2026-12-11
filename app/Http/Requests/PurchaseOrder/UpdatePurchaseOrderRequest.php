@@ -42,8 +42,9 @@ class UpdatePurchaseOrderRequest extends FormRequest
     {
         return [
             'vendor_uuid' => ['required', 'string', 'uuid'],
-            'tanggal_po' => ['required', 'date'],
+            'tanggal_po' => ['required', 'date', 'after_or_equal:today'],
             'catatan' => ['nullable', 'string', 'max:1000'],
+            'ajukan' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.komoditas_uuid' => ['required', 'string', 'uuid', 'distinct'],
             'items.*.jumlah_pesanan' => ['required', 'numeric', 'gt:0'],
@@ -63,6 +64,7 @@ class UpdatePurchaseOrderRequest extends FormRequest
             'vendor_uuid.uuid' => 'Format vendor tidak valid.',
             'tanggal_po.required' => 'Tanggal PO wajib diisi.',
             'tanggal_po.date' => 'Format tanggal PO tidak valid.',
+            'tanggal_po.after_or_equal' => 'Tanggal PO minimal hari ini atau setelahnya.',
             'items.required' => 'Tambahkan minimal satu rincian komoditas.',
             'items.min' => 'Tambahkan minimal satu rincian komoditas.',
             'items.*.komoditas_uuid.required' => 'Komoditas wajib dipilih.',

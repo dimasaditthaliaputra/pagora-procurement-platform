@@ -156,6 +156,14 @@ class Vendor extends Model
     }
 
     /**
+     * Purchase orders associated with this vendor.
+     */
+    public function purchaseOrders(): HasMany
+    {
+        return $this->hasMany(PurchaseOrder::class, 'vendor_id');
+    }
+
+    /**
      * Commodity categories provided by this vendor.
      */
     public function commodityCategories(): BelongsToMany

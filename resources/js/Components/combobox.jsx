@@ -115,11 +115,14 @@ export function Combobox({
                                     <CommandItem
                                         key={o.value}
                                         value={o.label}
+                                        disabled={Boolean(o.disabled)}
                                         onSelect={() => {
+                                            if (o.disabled) return;
                                             onChange(o.value === value ? '' : o.value);
                                             setSearchQuery('');
                                             setOpen(false);
                                         }}
+                                        className={cn(o.disabled && 'opacity-50')}
                                     >
                                         <Check
                                             className={cn(
@@ -128,6 +131,11 @@ export function Combobox({
                                             )}
                                         />
                                         <span className="truncate">{o.label}</span>
+                                        {o.disabled && o.disabledHint && (
+                                            <span className="ml-auto pl-2 text-[11px] text-muted-foreground shrink-0">
+                                                {o.disabledHint}
+                                            </span>
+                                        )}
                                     </CommandItem>
                                 ))}
                             </CommandGroup>

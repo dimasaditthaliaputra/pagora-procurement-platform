@@ -214,6 +214,11 @@ class NegotiationTest extends TestCase
 
         $types = ChatNegosiasi::where('purchase_order_id', $po->id)->orderBy('id')->get()->map(fn ($m) => $m->type->value)->all();
         $this->assertSame(['offer', 'offer', 'acceptance', 'system'], $types);
+        $systemMessage = ChatNegosiasi::where('purchase_order_id', $po->id)->where('type', 'system')->sole();
+        $this->assertSame(
+            'Seluruh item telah disepakati dengan total akhir Rp 1.380.000. Harga pesanan dikunci dan negosiasi selesai',
+            $systemMessage->message
+        );
 
         // BR-08: chat is read-only once agreed.
         $this->actingAs($this->vendorUser)->postJson("/purchase-order/{$po->uuid}/negosiasi/pesan", ['message' => 'Halo?'])->assertForbidden();
@@ -303,7 +308,7 @@ class NegotiationTest extends TestCase
         $po = $this->negotiatingPo();
         $item = $po->poItems->first();
 
-        foreach ([0, -5, 'abc', ''] as $amount) {
+        foreach ([0, 0.5, -5, 'abc', ''] as $amount) {
             $this->actingAs($this->purchasing)->post($this->itemUrl($po, $item, 'tawar'), ['offer_amount' => $amount])->assertSessionHasErrors('offer_amount');
         }
         $this->actingAs($this->purchasing)->post($this->itemUrl($po, $item, 'tawar'), ['offer_amount' => 100.123])->assertSessionHasErrors('offer_amount');

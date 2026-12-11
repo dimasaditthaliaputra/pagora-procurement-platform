@@ -49,20 +49,18 @@ test.describe('Purchase Order: draf (UC-12) sebagai Purchasing', () => {
         await expect(page).toHaveURL(/\/purchase-order\/create$/);
     });
 
-    test('[PO-04] komoditas yang sama di dua baris ditolak', async ({ page }) => {
+    test('[PO-04] komoditas yang sudah dipilih dinonaktifkan pada baris lain', async ({ page }) => {
         await page.goto('/purchase-order/create');
         await page.locator('#vendor_uuid').getByRole('combobox').click();
         await page.getByRole('option', { name: VENDOR }).first().click();
-        for (const index of [0, 1]) {
-            if (index === 1) await page.getByRole('button', { name: 'Tambah Baris' }).click();
-            await page.locator(`#items_${index}_komoditas_uuid`).getByRole('combobox').click();
-            await page.getByRole('option', { name: 'Beras Premium' }).first().click();
-            await page.locator(`#items_${index}_jumlah_pesanan`).fill('10');
-            await page.locator(`#items_${index}_harga_satuan_po`).fill('12000');
-        }
-        await page.getByRole('button', { name: 'Simpan Draf' }).click();
 
-        await expect(page.getByText('Komoditas sudah ada di baris lain.')).toBeVisible();
+        await page.locator('#items_0_komoditas_uuid').getByRole('combobox').click();
+        await page.getByRole('option', { name: 'Beras Premium' }).first().click();
+
+        await page.getByRole('button', { name: 'Tambah Baris' }).click();
+        await page.locator('#items_1_komoditas_uuid').getByRole('combobox').click();
+
+        await expect(page.getByRole('option', { name: /Beras Premium/ }).first()).toHaveAttribute('aria-disabled', 'true');
     });
 
     test('[PO-05] vendor yang kemitraannya belum disepakati (pending) tidak dapat dipilih (BR-03)', async ({ page }) => {

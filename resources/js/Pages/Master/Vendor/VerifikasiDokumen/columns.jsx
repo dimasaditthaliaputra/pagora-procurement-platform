@@ -1,13 +1,24 @@
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
+import {
     AlertTriangle,
+    Ban,
     Building2,
     CheckCircle2,
     Clock,
     Eye,
+    MoreHorizontal,
     Phone,
     ShieldAlert,
+    ShieldCheck,
     XCircle,
 } from 'lucide-react';
 
@@ -58,7 +69,7 @@ export function VerificationStatusBadge({ status, isActive = true }) {
     }
 }
 
-export function getColumns({ onViewDetail }) {
+export function getColumns({ onViewDetail, onBlock, onUnblock } = {}) {
     return [
         {
             accessorKey: 'company_name',
@@ -126,20 +137,73 @@ export function getColumns({ onViewDetail }) {
         },
         {
             id: 'actions',
-            header: () => <div className="text-right">Aksi</div>,
-            cell: ({ row }) => (
-                <div className="flex items-center justify-end">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 gap-1.5 text-xs font-normal cursor-pointer"
-                        onClick={() => onViewDetail(row.original)}
+            header: () => <span className="sr-only">Aksi</span>,
+            cell: ({ row }) => {
+                const vendor = row.original;
+                const canBlock = Boolean(
+                    onBlock && vendor.verification_status === 'approved' && vendor.is_active !== false
+                );
+                const canUnblock = Boolean(onUnblock && vendor.is_active === false);
+
+                return (
+                    <div
+                        className="flex items-center justify-end"
+                        onClick={(e) => e.stopPropagation()}
                     >
-                        <Eye className="size-3.5" />
-                        <span>Tinjau</span>
-                    </Button>
-                </div>
-            ),
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 p-0 cursor-pointer"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <span className="sr-only">Aksi Vendor</span>
+                                    <MoreHorizontal className="size-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="end"
+                                className="w-48"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <DropdownMenuLabel>Aksi Vendor</DropdownMenuLabel>
+                                <DropdownMenuItem
+                                    onClick={() => onViewDetail(vendor)}
+                                    className="cursor-pointer whitespace-nowrap"
+                                >
+                                    <Eye className="mr-2 size-4 shrink-0" />
+                                    Lihat Detail
+                                </DropdownMenuItem>
+                                {canBlock && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            onClick={() => onBlock(vendor)}
+                                            className="text-destructive focus:text-destructive cursor-pointer whitespace-nowrap"
+                                        >
+                                            <Ban className="mr-2 size-4 shrink-0" />
+                                            Blokir Vendor
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                                {canUnblock && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            onClick={() => onUnblock(vendor)}
+                                            className="cursor-pointer whitespace-nowrap"
+                                        >
+                                            <ShieldCheck className="mr-2 size-4 shrink-0 text-emerald-600" />
+                                            Buka Blokir
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                );
+            },
         },
     ];
 }

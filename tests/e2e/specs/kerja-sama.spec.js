@@ -19,7 +19,7 @@ const tenantRow = (page) => page.getByRole('row').filter({ hasText: 'PT Pagora N
 async function openTenantDetail(page) {
     await page.goto('/kerja-sama/calon-mitra');
     await expect(tenantRow(page)).toBeVisible();
-    await tenantRow(page).getByRole('button', { name: 'Tinjau' }).click();
+    await tenantRow(page).click();
     await expect(page.getByRole('dialog')).toBeVisible();
 }
 

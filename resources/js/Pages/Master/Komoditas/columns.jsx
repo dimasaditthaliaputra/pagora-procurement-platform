@@ -174,20 +174,32 @@ function ActionCell({ komoditas }) {
     }
 
     return (
-        <>
+        <div
+            className="flex items-center justify-end"
+            onClick={(e) => e.stopPropagation()}
+        >
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="size-8 p-0">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 p-0 cursor-pointer"
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <span className="sr-only">Buka menu</span>
                         <MoreHorizontal className="size-4" />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent
+                    align="end"
+                    className="w-48"
+                    onClick={(e) => e.stopPropagation()}
+                >
                     <DropdownMenuLabel>Aksi Komoditas</DropdownMenuLabel>
                     {canUpdate && (
-                        <DropdownMenuItem asChild>
+                        <DropdownMenuItem asChild className="cursor-pointer whitespace-nowrap">
                             <Link href={`/master/komoditas/${komoditas.uuid}/edit`}>
-                                <Edit className="mr-2 size-4" />
+                                <Edit className="mr-2 size-4 shrink-0" />
                                 Ubah Komoditas
                             </Link>
                         </DropdownMenuItem>
@@ -196,9 +208,9 @@ function ActionCell({ komoditas }) {
                     {canDelete && (
                         <DropdownMenuItem
                             onClick={() => setDialogOpen(true)}
-                            className="text-destructive focus:text-destructive cursor-pointer"
+                            className="text-destructive focus:text-destructive cursor-pointer whitespace-nowrap"
                         >
-                            <Trash2 className="mr-2 size-4" />
+                            <Trash2 className="mr-2 size-4 shrink-0" />
                             Hapus Komoditas
                         </DropdownMenuItem>
                     )}
@@ -227,6 +239,6 @@ function ActionCell({ komoditas }) {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </>
+        </div>
     );
 }

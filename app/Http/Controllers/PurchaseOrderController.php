@@ -61,8 +61,10 @@ class PurchaseOrderController extends Controller
                 'statistics' => $statistics,
                 'filters' => $filters,
                 'status_options' => $statusOptions,
+                'vendor_options' => $this->service->getIndexVendorOptions($user),
                 'can' => [
                     'create' => (bool) $user->can('create', PurchaseOrder::class),
+                    'filter_tenant' => $user->tenant_id !== null,
                 ],
             ]);
         } catch (AuthorizationException $e) {
@@ -116,11 +118,16 @@ class PurchaseOrderController extends Controller
         $user = $request->user();
 
         try {
+            $shouldSubmit = $request->boolean('ajukan');
             $po = $this->service->create($user, $request->validated());
+            $ceilings = $this->service->getCeilingsForPurchaseOrder($user, $po);
+            $message = $shouldSubmit
+                ? "Purchase Order {$po->nomor_po} berhasil dibuat dan diajukan ke vendor."
+                : "Draf Purchase Order {$po->nomor_po} berhasil dibuat.";
 
             return ResponseHelper::created(
-                "Draf Purchase Order {$po->nomor_po} berhasil dibuat.",
-                new PurchaseOrderResource($po),
+                $message,
+                (new PurchaseOrderResource($po))->withCeilings($ceilings),
                 route('purchase-order.show', $po->uuid)
             );
         } catch (ValidationException $e) {
@@ -149,7 +156,8 @@ class PurchaseOrderController extends Controller
 
         try {
             $po = $this->service->findByUuidForUser($user, $uuid);
-            $resource = new PurchaseOrderResource($po);
+            $ceilings = $this->service->getCeilingsForPurchaseOrder($user, $po);
+            $resource = (new PurchaseOrderResource($po))->withCeilings($ceilings);
 
             if ($request->expectsJson()) {
                 return ResponseHelper::success('Detail Purchase Order berhasil diambil.', $resource);
@@ -197,9 +205,10 @@ class PurchaseOrderController extends Controller
             }
 
             $formData = $this->service->getFormData($user);
+            $ceilings = $this->service->getCeilingsForPurchaseOrder($user, $po);
 
             return Inertia::render('PurchaseOrder/Edit', [
-                'purchase_order' => new PurchaseOrderResource($po),
+                'purchase_order' => (new PurchaseOrderResource($po))->withCeilings($ceilings),
                 'vendor_options' => $formData['vendor_options'],
                 'komoditas_options' => $formData['komoditas_options'],
                 'uuid' => $uuid,
@@ -228,11 +237,16 @@ class PurchaseOrderController extends Controller
         $user = $request->user();
 
         try {
+            $shouldSubmit = $request->boolean('ajukan');
             $po = $this->service->update($user, $uuid, $request->validated());
+            $ceilings = $this->service->getCeilingsForPurchaseOrder($user, $po);
+            $message = $shouldSubmit
+                ? "Perubahan pada Purchase Order {$po->nomor_po} disimpan dan diajukan ke vendor."
+                : "Perubahan pada Purchase Order {$po->nomor_po} berhasil disimpan.";
 
             return ResponseHelper::success(
-                "Perubahan pada Purchase Order {$po->nomor_po} berhasil disimpan.",
-                new PurchaseOrderResource($po),
+                $message,
+                (new PurchaseOrderResource($po))->withCeilings($ceilings),
                 route('purchase-order.show', $po->uuid)
             );
         } catch (ModelNotFoundException) {

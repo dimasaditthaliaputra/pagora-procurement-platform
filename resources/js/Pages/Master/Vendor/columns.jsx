@@ -1,11 +1,19 @@
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
+import {
     Building2,
     CheckCircle2,
     Clock,
     Eye,
     Handshake,
+    MoreHorizontal,
     Phone,
     ShieldAlert,
     Tag,
@@ -151,18 +159,39 @@ export function getColumns({ onViewDetail }) {
         },
         {
             id: 'actions',
-            header: () => <div className="text-right">Aksi</div>,
+            header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => (
-                <div className="flex items-center justify-end">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 gap-1.5 text-xs font-normal cursor-pointer"
-                        onClick={() => onViewDetail(row.original)}
-                    >
-                        <Eye className="size-3.5" />
-                        <span>Tinjau</span>
-                    </Button>
+                <div
+                    className="flex items-center justify-end"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 p-0 cursor-pointer"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <span className="sr-only">Aksi Vendor</span>
+                                <MoreHorizontal className="size-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            align="end"
+                            className="w-48"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <DropdownMenuLabel>Aksi Vendor</DropdownMenuLabel>
+                            <DropdownMenuItem
+                                onClick={() => onViewDetail(row.original)}
+                                className="cursor-pointer whitespace-nowrap"
+                            >
+                                <Eye className="mr-2 size-4 shrink-0 text-muted-foreground" />
+                                Lihat Detail
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             ),
         },

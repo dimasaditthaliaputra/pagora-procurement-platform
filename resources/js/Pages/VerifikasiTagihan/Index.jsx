@@ -262,49 +262,51 @@ export default function VerifikasiTagihanIndex({
                 </div>
 
                 {/* Search & Filter */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-                        <Input
-                            placeholder="Cari nomor invoice, nomor PO, atau nama vendor..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            className="pl-9"
-                        />
-                    </div>
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                    <div className="grid flex-1 grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                        <div className="relative w-full min-w-0 sm:col-span-7 lg:col-span-8">
+                            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
+                            <Input
+                                placeholder="Cari nomor invoice, nomor PO, atau nama vendor..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                className="pl-9 h-9 w-full bg-background"
+                            />
+                        </div>
 
-                    <div className="w-full sm:w-56">
-                        <Select
-                            value={statusMatching}
-                            onValueChange={handleStatusChange}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Status Pencocokan" />
-                            </SelectTrigger>
-                            <SelectContent side="bottom">
-                                <SelectItem value="all">Semua Status</SelectItem>
-                                <SelectItem value="pending">Menunggu Verifikasi</SelectItem>
-                                <SelectItem value="matched">Sesuai (Cocok)</SelectItem>
-                                <SelectItem value="mismatched">Tidak Sesuai</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        <div className="w-full min-w-0 sm:col-span-5 lg:col-span-4">
+                            <Select
+                                value={statusMatching}
+                                onValueChange={handleStatusChange}
+                            >
+                                <SelectTrigger className="h-9 text-sm w-full bg-background">
+                                    <SelectValue placeholder="Status Pencocokan" />
+                                </SelectTrigger>
+                                <SelectContent side="bottom">
+                                    <SelectItem value="all">Semua Status</SelectItem>
+                                    <SelectItem value="pending">Menunggu Verifikasi</SelectItem>
+                                    <SelectItem value="matched">Sesuai (Cocok)</SelectItem>
+                                    <SelectItem value="mismatched">Tidak Sesuai</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
 
                     {hasActiveFilters && (
                         <Button
-                            variant="outline"
+                            variant="ghost"
                             size="sm"
                             onClick={handleResetFilters}
-                            className="shrink-0"
+                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start lg:self-auto whitespace-nowrap"
                         >
-                            <FilterX className="mr-1.5 size-4" />
+                            <FilterX className="size-4" />
                             Reset Filter
                         </Button>
                     )}
                 </div>
 
                 {/* Table */}
-                <div className="rounded-xl border bg-card shadow-xs overflow-hidden">
+                <div className="space-y-4">
                     <DataTable
                         table={table}
                         loading={loading}
@@ -313,14 +315,13 @@ export default function VerifikasiTagihanIndex({
                                 ? 'Tidak ada tagihan yang sesuai dengan kriteria filter.'
                                 : 'Belum ada tagihan invoice yang masuk dari vendor rekanan.'
                         }
+                        onRowClick={(invoice) => router.visit(`/verifikasi-tagihan/${invoice.uuid}`)}
                     />
-                    <div className="border-t px-4 py-3">
-                        <DataTablePagination
-                            meta={meta}
-                            onPageChange={handlePageChange}
-                            onPerPageChange={handlePerPageChange}
-                        />
-                    </div>
+                    <DataTablePagination
+                        meta={meta}
+                        onPageChange={handlePageChange}
+                        onPerPageChange={handlePerPageChange}
+                    />
                 </div>
             </div>
         </DashboardLayout>

@@ -297,7 +297,7 @@ class NegotiationService
             'purchase_order_id' => $purchaseOrder->id,
             'sender_id' => $actor->id,
             'type' => NegotiationMessageType::System,
-            'message' => 'Purchase Order diajukan untuk negosiasi. Purchasing akan mengajukan harga per item.',
+            'message' => 'Purchase Order diajukan untuk negosiasi. Pihak pembeli akan mengajukan harga per item',
         ]);
     }
 
@@ -432,7 +432,7 @@ class NegotiationService
             'purchase_order_id' => $purchaseOrder->id,
             'sender_id' => $actor->id,
             'type' => NegotiationMessageType::System,
-            'message' => "Semua item disepakati dengan total {$this->rupiah((float) $agreed->sum('subtotal'))}. Dokumen PO dan harga dikunci; chat kini hanya-baca.",
+            'message' => "Seluruh item telah disepakati dengan total akhir {$this->rupiah((float) $agreed->sum('subtotal'))}. Harga pesanan dikunci dan negosiasi selesai",
         ]);
 
         return StatusPurchaseOrder::Disepakati;

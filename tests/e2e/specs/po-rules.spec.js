@@ -108,15 +108,21 @@ test.describe('Negosiasi PO per item (UC-12, UC-13, BR-05..08)', () => {
         }
     });
 
-    test('[NEG-06] pesan chat terkirim ke pihak lawan', async ({ browser }) => {
+    test('[NEG-06] log negosiasi hanya menerima penawaran item dan catatan penawaran tampil di pihak lawan', async ({ browser }) => {
         const po = fixture('po', { status: 'negotiation' });
         const purchasing = await asRole(browser, 'purchasing');
         const vendor = await asRole(browser, 'vendor');
 
         try {
             await purchasing.page.goto(negotiationUrl(po.uuid));
-            await purchasing.page.getByPlaceholder(/Tulis pesan/).fill('Mohon kirim sampel dulu (uji E2E)');
-            await purchasing.page.getByRole('button', { name: 'Kirim pesan' }).click();
+            await expect(purchasing.page.getByPlaceholder(/Tulis pesan/)).toHaveCount(0);
+            await expect(purchasing.page.getByRole('button', { name: 'Kirim pesan' })).toHaveCount(0);
+
+            const card = purchasing.page.getByRole('listitem').filter({ hasText: 'Beras Premium' }).first();
+            await card.getByRole('button', { name: /Ajukan (harga|ulang)/ }).click();
+            await purchasing.page.locator('#offer_amount').fill('12500');
+            await purchasing.page.locator('#offer_message').fill('Mohon kirim sampel dulu (uji E2E)');
+            await purchasing.page.getByRole('button', { name: 'Kirim tawaran' }).click();
 
             await vendor.page.goto(negotiationUrl(po.uuid));
             await expect(vendor.page.getByText('Mohon kirim sampel dulu (uji E2E)')).toBeVisible();

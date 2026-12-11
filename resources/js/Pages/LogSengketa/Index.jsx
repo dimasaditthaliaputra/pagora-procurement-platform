@@ -267,81 +267,83 @@ export default function LogSengketaIndex({
                     />
                 </div>
 
-                <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60">
-                    <div className="flex flex-col lg:flex-row lg:items-end gap-3">
-                        <div className="relative w-full lg:w-80 lg:self-end">
-                            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
-                            <Input
-                                placeholder="Cari nomor PO, vendor, komoditas, alasan..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className="pl-9 h-9"
-                                aria-label="Cari sengketa"
-                            />
-                        </div>
-
-                        <div className="w-full lg:w-48">
-                            <Select value={statusFilter} onValueChange={handleStatusChange}>
-                                <SelectTrigger className="h-9 text-sm w-full bg-background" aria-label="Filter status">
-                                    <SelectValue placeholder="Semua Status" />
-                                </SelectTrigger>
-                                <SelectContent position="popper" side="bottom" align="start">
-                                    <SelectItem value="all">Semua Status</SelectItem>
-                                    {status_options.map((opt) => (
-                                        <SelectItem key={opt.value} value={opt.value}>
-                                            {opt.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        <div className="w-full lg:w-64">
-                            <Select value={triggerFilter} onValueChange={handleTriggerChange}>
-                                <SelectTrigger className="h-9 text-sm w-full bg-background" aria-label="Filter kategori pemicu">
-                                    <SelectValue placeholder="Semua Kategori Sengketa" />
-                                </SelectTrigger>
-                                <SelectContent position="popper" side="bottom" align="start">
-                                    <SelectItem value="all">Semua Kategori Sengketa</SelectItem>
-                                    {trigger_options.map((opt) => (
-                                        <SelectItem key={opt.value} value={opt.value}>
-                                            {opt.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2 w-full lg:w-auto">
-                            <div className="space-y-1">
-                                <Label htmlFor="date_from" className="text-xs text-muted-foreground">
-                                    Dibuka dari
-                                </Label>
+                <div className="flex flex-col gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                    <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3">
+                        <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 xl:flex xl:flex-row xl:items-end gap-2.5 min-w-0">
+                            <div className="relative w-full sm:col-span-2 lg:col-span-4 xl:flex-1 xl:min-w-[180px]">
+                                <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                                 <Input
-                                    id="date_from"
-                                    type="date"
-                                    value={dateFrom}
-                                    max={dateTo || undefined}
-                                    onChange={(e) => handleDateChange('date_from', e.target.value)}
-                                    className="h-9 bg-background"
+                                    placeholder="Cari nomor PO, vendor, komoditas, alasan..."
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    className="pl-9 h-9 w-full bg-background"
+                                    aria-label="Cari sengketa"
                                 />
                             </div>
-                            <div className="space-y-1">
-                                <Label htmlFor="date_to" className="text-xs text-muted-foreground">
-                                    Sampai
-                                </Label>
-                                <Input
-                                    id="date_to"
-                                    type="date"
-                                    value={dateTo}
-                                    min={dateFrom || undefined}
-                                    onChange={(e) => handleDateChange('date_to', e.target.value)}
-                                    aria-invalid={Boolean(dateError)}
-                                    className={cn(
-                                        'h-9 bg-background',
-                                        dateError && 'border-destructive focus-visible:ring-destructive'
-                                    )}
-                                />
+
+                            <div className="w-full lg:col-span-4 xl:w-40 xl:shrink-0">
+                                <Select value={statusFilter} onValueChange={handleStatusChange}>
+                                    <SelectTrigger className="h-9 text-sm w-full bg-background" aria-label="Filter status">
+                                        <SelectValue placeholder="Semua Status" />
+                                    </SelectTrigger>
+                                    <SelectContent position="popper" side="bottom" align="start">
+                                        <SelectItem value="all">Semua Status</SelectItem>
+                                        {status_options.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="w-full lg:col-span-4 xl:w-48 xl:shrink-0">
+                                <Select value={triggerFilter} onValueChange={handleTriggerChange}>
+                                    <SelectTrigger className="h-9 text-sm w-full bg-background" aria-label="Filter kategori pemicu">
+                                        <SelectValue placeholder="Semua Kategori Sengketa" />
+                                    </SelectTrigger>
+                                    <SelectContent position="popper" side="bottom" align="start">
+                                        <SelectItem value="all">Semua Kategori Sengketa</SelectItem>
+                                        {trigger_options.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 w-full sm:col-span-2 lg:col-span-12 xl:w-auto xl:shrink-0">
+                                <div className="space-y-1 xl:w-[136px]">
+                                    <Label htmlFor="date_from" className="text-xs text-muted-foreground">
+                                        Dibuka dari
+                                    </Label>
+                                    <Input
+                                        id="date_from"
+                                        type="date"
+                                        value={dateFrom}
+                                        max={dateTo || undefined}
+                                        onChange={(e) => handleDateChange('date_from', e.target.value)}
+                                        className="h-9 bg-background"
+                                    />
+                                </div>
+                                <div className="space-y-1 xl:w-[136px]">
+                                    <Label htmlFor="date_to" className="text-xs text-muted-foreground">
+                                        Sampai
+                                    </Label>
+                                    <Input
+                                        id="date_to"
+                                        type="date"
+                                        value={dateTo}
+                                        min={dateFrom || undefined}
+                                        onChange={(e) => handleDateChange('date_to', e.target.value)}
+                                        aria-invalid={Boolean(dateError)}
+                                        className={cn(
+                                            'h-9 bg-background',
+                                            dateError && 'border-destructive focus-visible:ring-destructive'
+                                        )}
+                                    />
+                                </div>
                             </div>
                         </div>
 
@@ -350,7 +352,7 @@ export default function LogSengketaIndex({
                                 variant="ghost"
                                 size="sm"
                                 onClick={handleResetFilter}
-                                className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer lg:ml-auto"
+                                className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start xl:self-end whitespace-nowrap"
                             >
                                 <FilterX className="size-4" />
                                 Reset Filter
@@ -361,7 +363,12 @@ export default function LogSengketaIndex({
                 </div>
 
                 <div className="space-y-4">
-                    <DataTable table={table} loading={loading} emptyMessage={emptyMessage} />
+                    <DataTable
+                        table={table}
+                        loading={loading}
+                        emptyMessage={emptyMessage}
+                        onRowClick={(dispute) => router.visit(`/log-sengketa/${dispute.uuid}`)}
+                    />
                     <DataTablePagination
                         meta={meta}
                         onPageChange={(page) => applyFilters({ page })}

@@ -11,7 +11,7 @@ async function openVendorReview(page, company) {
     await page.getByPlaceholder('Cari vendor, email, telepon, atau komoditas...').fill(company);
     const row = page.getByRole('row').filter({ hasText: company });
     await expect(row).toBeVisible();
-    await row.getByRole('button', { name: 'Tinjau' }).click();
+    await row.click();
     await expect(page.getByRole('dialog')).toBeVisible();
 }
 

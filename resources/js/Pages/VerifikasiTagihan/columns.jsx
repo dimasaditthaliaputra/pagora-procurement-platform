@@ -1,7 +1,14 @@
 import { Link } from '@inertiajs/react';
-import { Building2, Eye, FileCheck, FileText, Receipt, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Building2, Eye, FileCheck, FileText, MoreHorizontal, Receipt, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
 import { formatDate, formatRupiah } from '@/lib/format';
 
 export function getColumns() {
@@ -19,6 +26,7 @@ export function getColumns() {
                             <Link
                                 href={`/verifikasi-tagihan/${invoice.uuid}`}
                                 className="font-semibold text-foreground hover:underline"
+                                onClick={(e) => e.stopPropagation()}
                             >
                                 {invoice.nomor_invoice_vendor}
                             </Link>
@@ -68,6 +76,7 @@ export function getColumns() {
                             <Link
                                 href={`/purchase-order/${po.uuid}`}
                                 className="hover:underline"
+                                onClick={(e) => e.stopPropagation()}
                             >
                                 {po.nomor_po}
                             </Link>
@@ -126,24 +135,58 @@ export function getColumns() {
         },
         {
             id: 'actions',
-            header: () => <div className="text-right">Aksi</div>,
+            header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => {
                 const invoice = row.original;
                 const isPending = invoice.status_matching === 'pending';
 
                 return (
-                    <div className="flex items-center justify-end gap-1">
-                        <Button
-                            variant={isPending ? 'default' : 'outline'}
-                            size="sm"
-                            className="h-8 text-xs gap-1.5"
-                            asChild
-                        >
-                            <Link href={`/verifikasi-tagihan/${invoice.uuid}`}>
-                                <Eye className="size-3.5" />
-                                {isPending ? 'Verifikasi' : 'Detail'}
-                            </Link>
-                        </Button>
+                    <div
+                        className="flex items-center justify-end"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 p-0 cursor-pointer"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <span className="sr-only">Aksi Verifikasi Tagihan</span>
+                                    <MoreHorizontal className="size-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="end"
+                                className="w-52"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <DropdownMenuLabel>Aksi Tagihan</DropdownMenuLabel>
+                                <DropdownMenuItem asChild>
+                                    <Link href={`/verifikasi-tagihan/${invoice.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                        <Eye className="mr-2 size-4 shrink-0" />
+                                        Lihat Detail
+                                    </Link>
+                                </DropdownMenuItem>
+                                {isPending && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/verifikasi-tagihan/${invoice.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                            <FileCheck className="mr-2 size-4 shrink-0" />
+                                            Verifikasi Tagihan
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                                {invoice.purchase_order?.uuid && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/purchase-order/${invoice.purchase_order.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                            <FileText className="mr-2 size-4 shrink-0" />
+                                            Lihat Dokumen PO
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
                 );
             },

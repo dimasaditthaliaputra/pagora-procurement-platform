@@ -8,7 +8,7 @@ async function openVendor(page) {
     await page.getByPlaceholder('Cari nama vendor, email, nomor...').fill(VENDOR);
     const row = page.getByRole('row').filter({ hasText: VENDOR });
     await expect(row).toBeVisible();
-    await row.getByRole('button', { name: 'Tinjau' }).click();
+    await row.click();
     await expect(page.getByRole('dialog')).toBeVisible();
 }
 

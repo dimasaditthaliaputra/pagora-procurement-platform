@@ -20,7 +20,7 @@ import { StatusBadge } from '@/Pages/PurchaseOrder/components/StatusBadge';
 import { PoNotFound } from '@/Pages/PurchaseOrder/components/PoNotFound';
 import { KonfirmasiNegosiasiDialog } from '@/Pages/PurchaseOrder/components/KonfirmasiNegosiasiDialog';
 import { HapusDrafDialog } from '@/Pages/PurchaseOrder/components/HapusDrafDialog';
-import { hasNegotiation, isEditable, isLocked, totalPagu, totalPo } from '@/Pages/PurchaseOrder/constants';
+import { evaluateBudgetVariance, hasNegotiation, isEditable, isLocked, totalPagu, totalPo } from '@/Pages/PurchaseOrder/constants';
 
 const ALUR = ['draft', 'negosiasi', 'disepakati', 'dalam_pengiriman', 'diterima_gudang', 'ditagih', 'lunas'];
 const ALUR_LABEL = {
@@ -90,6 +90,11 @@ export default function PurchaseOrderShow({ purchase_order }) {
     const locked = isLocked(po) && po.status !== 'dibatalkan';
     const total = totalPo(po.items);
     const pagu = totalPagu(po.items);
+    const itemsWithPagu = (po.items ?? []).filter(
+        (item) => item.status_item !== 'removed' && item.harga_pagu !== null && item.harga_pagu !== undefined
+    );
+    const comparableTotal = totalPo(itemsWithPagu);
+    const budgetVariance = evaluateBudgetVariance(comparableTotal, pagu);
 
     const vendorName = po.vendor?.nama_perusahaan ?? po.vendor?.company_name ?? 'Vendor';
 
@@ -136,7 +141,7 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                 </Button>
                                 <Button size="sm" onClick={() => setKonfirmasiOpen(true)} className="h-8 cursor-pointer">
                                     <Send className="mr-1.5 size-3.5" />
-                                    Konfirmasi &amp; Negosiasi
+                                    Konfirmasi PO
                                 </Button>
                             </>
                         )}
@@ -262,6 +267,16 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                             {formatRupiah(total)}
                                         </TableCell>
                                     </TableRow>
+                                    {budgetVariance && (
+                                        <TableRow>
+                                            <TableCell colSpan={2} className="pl-5 text-muted-foreground font-medium">
+                                                Selisih Anggaran
+                                            </TableCell>
+                                            <TableCell colSpan={3} className={cn('text-right pr-5 font-semibold tabular-nums', budgetVariance.textClass)}>
+                                                {budgetVariance.label}
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
                                 </TableFooter>
                             </Table>
                         </CardContent>
@@ -281,7 +296,7 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead className="pl-5">Jalur</TableHead>
-                                        <TableHead>Armada / Ekspedisi</TableHead>
+                                        <TableHead>Armada Ekspedisi</TableHead>
                                         <TableHead>Nomor Plat</TableHead>
                                         <TableHead>Estimasi Tiba (ETA)</TableHead>
                                         <TableHead>Status Logistik</TableHead>

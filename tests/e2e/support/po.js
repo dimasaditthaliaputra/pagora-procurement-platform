@@ -33,7 +33,7 @@ export async function createDraftPo(page, { vendor, items, note }) {
 /** Confirm a draft from its detail page: draft → negotiation. */
 export async function confirmDraft(page, uuid) {
     await page.goto(`/purchase-order/${uuid}`);
-    await page.getByRole('button', { name: /Konfirmasi & Negosiasi/ }).click();
+    await page.getByRole('button', { name: /Konfirmasi PO/ }).click();
     await page.getByRole('button', { name: 'Ya, Ajukan PO' }).click();
     await expect(page.getByRole('link', { name: /Buka Negosiasi/ })).toBeVisible();
 }

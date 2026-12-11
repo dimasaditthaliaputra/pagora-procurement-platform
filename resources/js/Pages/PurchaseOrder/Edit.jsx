@@ -30,7 +30,7 @@ export default function PurchaseOrderEdit({ purchase_order, vendor_options = [],
                             Ubah Draf {po.nomor_po}
                         </h1>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                            Ubah vendor, komoditas, atau kuantitas sebelum pesanan diajukan ke vendor.
+                            Ubah rincian draf sebelum diajukan ke vendor, atau pilih Simpan &amp; Ajukan untuk langsung memulai negosiasi.
                         </p>
                     </div>
                     <Button variant="outline" size="sm" asChild className="cursor-pointer shrink-0 h-8">

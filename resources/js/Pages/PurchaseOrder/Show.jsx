@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Check, Edit, Eye, FileText, Lock, MessagesSquare, Send, Trash2, Truck, XCircle } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Edit, FileText, Lock, MessagesSquare, Send, Trash2, Truck, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
 import DashboardLayout from '@/Layouts/DashboardLayout';
@@ -20,7 +20,8 @@ import { StatusBadge } from '@/Pages/PurchaseOrder/components/StatusBadge';
 import { PoNotFound } from '@/Pages/PurchaseOrder/components/PoNotFound';
 import { KonfirmasiNegosiasiDialog } from '@/Pages/PurchaseOrder/components/KonfirmasiNegosiasiDialog';
 import { HapusDrafDialog } from '@/Pages/PurchaseOrder/components/HapusDrafDialog';
-import { evaluateBudgetVariance, hasNegotiation, isEditable, isLocked, totalPagu, totalPo } from '@/Pages/PurchaseOrder/constants';
+import { ShipmentStatusBadge } from '@/Pages/Pengiriman/columns';
+import { evaluateBudgetVariance, hasNegotiation, isEditable, isLocked, roundRupiah, totalPagu, totalPo } from '@/Pages/PurchaseOrder/constants';
 
 const ALUR = ['draft', 'negosiasi', 'disepakati', 'dalam_pengiriman', 'diterima_gudang', 'ditagih', 'lunas'];
 const ALUR_LABEL = {
@@ -88,13 +89,21 @@ export default function PurchaseOrderShow({ purchase_order }) {
 
     const draft = isEditable(po);
     const locked = isLocked(po) && po.status !== 'dibatalkan';
+    const isVendorView = po.current_role === 'vendor';
     const total = totalPo(po.items);
-    const pagu = totalPagu(po.items);
-    const itemsWithPagu = (po.items ?? []).filter(
-        (item) => item.status_item !== 'removed' && item.harga_pagu !== null && item.harga_pagu !== undefined
-    );
-    const comparableTotal = totalPo(itemsWithPagu);
-    const budgetVariance = evaluateBudgetVariance(comparableTotal, pagu);
+    const itemPaguTotal = !isVendorView ? totalPagu(po.items) : 0;
+    const itemsWithPagu = !isVendorView
+        ? (po.items ?? []).filter(
+            (item) => item.status_item !== 'removed' && item.harga_pagu !== null && item.harga_pagu !== undefined
+        )
+        : [];
+    const hasItemLevelPagu = itemsWithPagu.length > 0 && itemPaguTotal > 0;
+    const paguSummary = hasItemLevelPagu
+        ? itemPaguTotal
+        : (!isVendorView ? roundRupiah(po.harga_pagu_acuan || 0) : 0);
+    const comparableTotal = hasItemLevelPagu ? totalPo(itemsWithPagu) : total;
+    const budgetVariance = !isVendorView ? evaluateBudgetVariance(comparableTotal, paguSummary) : null;
+    const rightColSpan = hasItemLevelPagu ? 3 : 2;
 
     const vendorName = po.vendor?.nama_perusahaan ?? po.vendor?.company_name ?? 'Vendor';
 
@@ -222,7 +231,7 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                     <TableRow>
                                         <TableHead className="pl-5">Komoditas</TableHead>
                                         <TableHead className="text-right">Kuantitas</TableHead>
-                                        {pagu > 0 && <TableHead className="text-right">Harga Pagu</TableHead>}
+                                        {hasItemLevelPagu && <TableHead className="text-right">Harga Pagu</TableHead>}
                                         <TableHead className="text-right">Harga Satuan</TableHead>
                                         <TableHead className="text-right pr-5">Subtotal</TableHead>
                                     </TableRow>
@@ -234,7 +243,7 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                             <TableCell className="text-right tabular-nums">
                                                 {formatNumber(item.jumlah_pesanan)} {item.satuan}
                                             </TableCell>
-                                            {pagu > 0 && (
+                                            {hasItemLevelPagu && (
                                                 <TableCell className="text-right tabular-nums text-muted-foreground">
                                                     {item.harga_pagu ? formatRupiah(item.harga_pagu) : '-'}
                                                 </TableCell>
@@ -249,13 +258,13 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                     ))}
                                 </TableBody>
                                 <TableFooter>
-                                    {pagu > 0 && (
+                                    {paguSummary > 0 && (
                                         <TableRow>
                                             <TableCell colSpan={2} className="pl-5 text-muted-foreground">
-                                                Total Harga Pagu Acuan
+                                                Total Harga Pagu
                                             </TableCell>
-                                            <TableCell colSpan={3} className="text-right pr-5 tabular-nums text-muted-foreground">
-                                                {formatRupiah(pagu)}
+                                            <TableCell colSpan={rightColSpan} className="text-right pr-5 tabular-nums text-muted-foreground">
+                                                {formatRupiah(paguSummary)}
                                             </TableCell>
                                         </TableRow>
                                     )}
@@ -263,7 +272,7 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                         <TableCell colSpan={2} className="pl-5">
                                             {locked ? 'Total Disepakati' : 'Total Estimasi PO'}
                                         </TableCell>
-                                        <TableCell colSpan={pagu > 0 ? 3 : 2} className="text-right pr-5 tabular-nums">
+                                        <TableCell colSpan={rightColSpan} className="text-right pr-5 tabular-nums">
                                             {formatRupiah(total)}
                                         </TableCell>
                                     </TableRow>
@@ -272,7 +281,7 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                             <TableCell colSpan={2} className="pl-5 text-muted-foreground font-medium">
                                                 Selisih Anggaran
                                             </TableCell>
-                                            <TableCell colSpan={3} className={cn('text-right pr-5 font-semibold tabular-nums', budgetVariance.textClass)}>
+                                            <TableCell colSpan={rightColSpan} className={cn('text-right pr-5 font-semibold tabular-nums', budgetVariance.textClass)}>
                                                 {budgetVariance.label}
                                             </TableCell>
                                         </TableRow>
@@ -298,14 +307,20 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                         <TableHead className="pl-5">Jalur</TableHead>
                                         <TableHead>Armada Ekspedisi</TableHead>
                                         <TableHead>Nomor Plat</TableHead>
-                                        <TableHead>Estimasi Tiba (ETA)</TableHead>
+                                        <TableHead>Perkiraan Tiba</TableHead>
                                         <TableHead>Status Logistik</TableHead>
-                                        <TableHead className="text-right pr-5">Detail</TableHead>
+                                        <TableHead className="w-12 pr-5 text-right">
+                                            <span className="sr-only">Aksi</span>
+                                        </TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {po.shipments.map((ship) => (
-                                        <TableRow key={ship.uuid}>
+                                        <TableRow
+                                            key={ship.uuid}
+                                            onClick={() => router.visit(`/pengiriman/${ship.uuid}`)}
+                                            className="cursor-pointer transition-colors hover:bg-muted/50"
+                                        >
                                             <TableCell className="pl-5 font-medium">{ship.route}</TableCell>
                                             <TableCell>{ship.carrier_name}</TableCell>
                                             <TableCell className="font-mono text-xs font-semibold">
@@ -314,14 +329,23 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                             <TableCell className="tabular-nums">
                                                 {formatDate(ship.estimated_arrival_date)}
                                             </TableCell>
-                                            <TableCell>{ship.status_label}</TableCell>
+                                            <TableCell>
+                                                <ShipmentStatusBadge
+                                                    status={ship.status}
+                                                    label={ship.status_label}
+                                                />
+                                            </TableCell>
                                             <TableCell className="text-right pr-5">
-                                                <Button variant="ghost" size="sm" asChild className="h-7 px-2 text-xs">
-                                                    <Link href={`/pengiriman/${ship.uuid}`}>
-                                                        <Eye className="mr-1 size-3.5" />
-                                                        Detail
+                                                <div className="flex items-center justify-end">
+                                                    <Link
+                                                        href={`/pengiriman/${ship.uuid}`}
+                                                        aria-label="Lihat Detail Pengiriman"
+                                                        className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                                                        onClick={(e) => e.stopPropagation()}
+                                                    >
+                                                        <ChevronRight className="size-4" />
                                                     </Link>
-                                                </Button>
+                                                </div>
                                             </TableCell>
                                         </TableRow>
                                     ))}

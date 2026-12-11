@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Calendar, ClipboardCheck, Eye, MoreHorizontal, RefreshCw, Truck } from 'lucide-react';
+import { Calendar, ChevronRight, ClipboardCheck, Eye, MoreHorizontal, RefreshCw, Truck } from 'lucide-react';
 import { DataTableColumnHeader } from '@/Components/data-table/data-table-column-header';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -11,6 +11,14 @@ import {
     DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
 import { formatDate } from '@/lib/format';
+
+function getTodayLocalIso() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
 
 export const SHIPMENT_STATUS_VARIANT = {
     in_transit: 'sky',
@@ -28,6 +36,8 @@ export function ShipmentStatusBadge({ status, label }) {
 }
 
 export function getColumns({ onSortChange, isVendor = false }) {
+    const todayIso = getTodayLocalIso();
+
     return [
         {
             id: 'po_number',
@@ -35,10 +45,15 @@ export function getColumns({ onSortChange, isVendor = false }) {
             cell: ({ row }) => {
                 const shipment = row.original;
                 const po = shipment.purchase_order;
+                const poHref =
+                    shipment.can?.view_purchase_order && po?.uuid
+                        ? `/purchase-order/${po.uuid}`
+                        : `/pengiriman/${shipment.uuid}`;
+
                 return (
                     <div className="flex flex-col gap-0.5">
                         <Link
-                            href={`/pengiriman/${shipment.uuid}`}
+                            href={poHref}
                             className="font-mono text-xs font-semibold text-primary hover:underline"
                             onClick={(e) => e.stopPropagation()}
                         >
@@ -66,26 +81,22 @@ export function getColumns({ onSortChange, isVendor = false }) {
             },
         },
         {
-            accessorKey: 'route',
-            header: ({ column }) => (
-                <DataTableColumnHeader column={column} title="Jalur" onSortChange={onSortChange} />
-            ),
-            cell: ({ row }) => (
-                <Badge variant="outline" className="font-medium">
-                    {row.original.route}
-                </Badge>
-            ),
-        },
-        {
             accessorKey: 'carrier_name',
             header: ({ column }) => (
                 <DataTableColumnHeader column={column} title="Armada & Plat Nomor" onSortChange={onSortChange} />
             ),
             cell: ({ row }) => (
-                <div className="flex flex-col">
-                    <span className="text-sm font-medium text-foreground">{row.original.carrier_name}</span>
-                    <span className="font-mono text-xs text-muted-foreground">
-                        {row.original.vehicle_plate_number}
+                <div className="flex flex-col gap-0.5">
+                    <div className="text-sm font-medium text-foreground">
+                        <span>{row.original.carrier_name}</span>
+                        {row.original.vehicle_plate_number ? (
+                            <span className="font-mono text-xs font-normal text-muted-foreground">
+                                {' '}- {row.original.vehicle_plate_number}
+                            </span>
+                        ) : null}
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                        Jalur {row.original.route || '-'}
                     </span>
                 </div>
             ),
@@ -93,14 +104,36 @@ export function getColumns({ onSortChange, isVendor = false }) {
         {
             accessorKey: 'estimated_arrival_date',
             header: ({ column }) => (
-                <DataTableColumnHeader column={column} title="Perkiraan Tiba (ETA)" onSortChange={onSortChange} />
+                <DataTableColumnHeader column={column} title="Perkiraan Tiba" onSortChange={onSortChange} />
             ),
-            cell: ({ row }) => (
-                <span className="inline-flex items-center gap-1.5 text-sm tabular-nums">
-                    <Calendar className="size-3.5 text-muted-foreground" />
-                    {formatDate(row.original.estimated_arrival_date)}
-                </span>
-            ),
+            cell: ({ row }) => {
+                const isOverdue =
+                    row.original.status === 'in_transit' &&
+                    Boolean(row.original.estimated_arrival_date) &&
+                    row.original.estimated_arrival_date < todayIso;
+
+                return (
+                    <div className="flex flex-col gap-0.5">
+                        <span
+                            className={`inline-flex items-center gap-1.5 text-sm tabular-nums ${
+                                isOverdue ? 'font-medium text-red-600 dark:text-red-400' : ''
+                            }`}
+                        >
+                            <Calendar
+                                className={`size-3.5 ${
+                                    isOverdue ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'
+                                }`}
+                            />
+                            {formatDate(row.original.estimated_arrival_date)}
+                        </span>
+                        {isOverdue && (
+                            <span className="inline-flex w-fit items-center rounded-md bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:text-red-400">
+                                Terlambat
+                            </span>
+                        )}
+                    </div>
+                );
+            },
         },
         {
             accessorKey: 'status',
@@ -130,8 +163,26 @@ export function getColumns({ onSortChange, isVendor = false }) {
             header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => {
                 const shipment = row.original;
-                const canInspect = Boolean(shipment.can?.inspect && shipment.purchase_order?.uuid);
-                const canViewPo = Boolean(shipment.can?.view_purchase_order && shipment.purchase_order?.uuid);
+                const canInspect = Boolean(
+                    shipment.status === 'in_transit' &&
+                    shipment.can?.inspect &&
+                    shipment.purchase_order?.uuid
+                );
+
+                if (!canInspect) {
+                    return (
+                        <div className="flex items-center justify-end">
+                            <Link
+                                href={`/pengiriman/${shipment.uuid}`}
+                                aria-label="Lihat Detail Pengiriman"
+                                className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <ChevronRight className="size-4" />
+                            </Link>
+                        </div>
+                    );
+                }
 
                 return (
                     <div
@@ -152,7 +203,7 @@ export function getColumns({ onSortChange, isVendor = false }) {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent
                                 align="end"
-                                className="w-56"
+                                className="min-w-[210px]"
                                 onClick={(e) => e.stopPropagation()}
                             >
                                 <DropdownMenuLabel>Aksi Pengiriman</DropdownMenuLabel>
@@ -162,22 +213,12 @@ export function getColumns({ onSortChange, isVendor = false }) {
                                         Lihat Detail
                                     </Link>
                                 </DropdownMenuItem>
-                                {canInspect && (
-                                    <DropdownMenuItem asChild>
-                                        <Link href={`/inspeksi-qc/create?po=${shipment.purchase_order.uuid}`} className="cursor-pointer whitespace-nowrap">
-                                            <ClipboardCheck className="mr-2 size-4 shrink-0" />
-                                            Lakukan Inspeksi Barang
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                                {canViewPo && (
-                                    <DropdownMenuItem asChild>
-                                        <Link href={`/purchase-order/${shipment.purchase_order.uuid}`} className="cursor-pointer whitespace-nowrap">
-                                            <Eye className="mr-2 size-4 shrink-0" />
-                                            Lihat Dokumen PO
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
+                                <DropdownMenuItem asChild>
+                                    <Link href={`/inspeksi-qc/create?po=${shipment.purchase_order.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                        <ClipboardCheck className="mr-2 size-4 shrink-0" />
+                                        Lakukan Inspeksi Barang
+                                    </Link>
+                                </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>

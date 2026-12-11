@@ -14,6 +14,7 @@ use App\Models\KerjaSama;
 use App\Models\Komoditas;
 use App\Models\Notification;
 use App\Models\Pengiriman;
+use App\Models\Permission;
 use App\Models\PerusahaanBuyer;
 use App\Models\PoItem;
 use App\Models\PurchaseOrder;
@@ -192,7 +193,7 @@ class PengirimanTest extends TestCase
                 ->where('purchase_order_options.0.po_number', $agreedPo->nomor_po)
                 ->missing('purchase_order_options.0.harga_pagu_acuan')
                 ->missing('purchase_order_options.0.items.0.harga_pagu')
-                ->has('route_options', 4)
+                ->has('route_options', 3)
             );
     }
 
@@ -322,6 +323,15 @@ class PengirimanTest extends TestCase
                 'vehicle_plate_number',
                 'estimated_arrival_date',
             ]);
+
+        $this->actingAs($this->vendorUserA)->postJson('/pengiriman', [
+            'purchase_order_uuid' => $po->uuid,
+            'route' => 'Kereta Api',
+            'carrier_name' => 'Ekspedisi Cepat',
+            'vehicle_plate_number' => 'B 1234 XYZ',
+            'estimated_arrival_date' => now()->addDays(2)->toDateString(),
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['route']);
 
         $this->assertSame(0, Pengiriman::count());
         $this->assertSame(StatusPurchaseOrder::Disepakati, $po->fresh()->status);
@@ -488,5 +498,114 @@ class PengirimanTest extends TestCase
                 ->has('shipments.data', 1)
                 ->where('shipments.data.0.vehicle_plate_number', 'L 1111 AA')
             );
+    }
+
+    public function test_tenant_can_filter_shipments_by_vendor_and_vendor_does_not_receive_vendor_options(): void
+    {
+        KerjaSama::create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $this->tenantA->id,
+            'vendor_id' => $this->vendorB->id,
+            'requested_by' => 'tenant',
+            'status' => StatusKerjaSama::Agreed->value,
+        ]);
+
+        $poA = $this->createPo($this->tenantA, $this->vendorA, $this->purchasingA, StatusPurchaseOrder::DalamPengiriman);
+        $poB = $this->createPo($this->tenantA, $this->vendorB, $this->purchasingA, StatusPurchaseOrder::DalamPengiriman);
+
+        Pengiriman::factory()->create([
+            'purchase_order_id' => $poA->id,
+            'carrier_name' => 'Armada Vendor A',
+            'vehicle_plate_number' => 'L 1001 AA',
+            'reported_by' => $this->vendorUserA->id,
+        ]);
+
+        Pengiriman::factory()->create([
+            'purchase_order_id' => $poB->id,
+            'carrier_name' => 'Armada Vendor B',
+            'vehicle_plate_number' => 'B 2002 BB',
+            'reported_by' => $this->vendorUserB->id,
+        ]);
+
+        $this->actingAs($this->ownerA)
+            ->get('/pengiriman')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('can.filter_tenant', true)
+                ->has('vendor_options', 2)
+                ->has('shipments.data', 2)
+            );
+
+        $this->actingAs($this->ownerA)
+            ->get("/pengiriman?vendor_uuid={$this->vendorB->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('shipments.data', 1)
+                ->where('shipments.data.0.vehicle_plate_number', 'B 2002 BB')
+            );
+
+        $this->actingAs($this->vendorUserA)
+            ->get("/pengiriman?vendor_uuid={$this->vendorB->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('can.filter_tenant', false)
+                ->has('vendor_options', 0)
+                ->has('shipments.data', 1)
+                ->where('shipments.data.0.vehicle_plate_number', 'L 1001 AA')
+            );
+    }
+
+    public function test_inspect_permission_flag_respects_role_and_shipment_status(): void
+    {
+        $inTransitPo = $this->createPo($this->tenantA, $this->vendorA, $this->purchasingA, StatusPurchaseOrder::DalamPengiriman);
+        $arrivedPo = $this->createPo($this->tenantA, $this->vendorA, $this->purchasingA, StatusPurchaseOrder::DiterimaGudang);
+
+        $inTransitShipment = Pengiriman::factory()->create([
+            'purchase_order_id' => $inTransitPo->id,
+            'status' => StatusPengiriman::InTransit,
+            'reported_by' => $this->vendorUserA->id,
+        ]);
+
+        $arrivedShipment = Pengiriman::factory()->arrived()->create([
+            'purchase_order_id' => $arrivedPo->id,
+            'reported_by' => $this->vendorUserA->id,
+        ]);
+
+        $this->actingAs($this->qcA)
+            ->get("/pengiriman/{$inTransitShipment->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', true));
+
+        $this->actingAs($this->qcA)
+            ->get("/pengiriman/{$arrivedShipment->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', false));
+
+        // By default Owner does not hold penerimaan_barang.create unless granted in Role & Hak Akses
+        $this->actingAs($this->ownerA)
+            ->get("/pengiriman/{$inTransitShipment->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', false));
+
+        $ownerRole = Role::where('name', RoleName::Owner->value)->firstOrFail();
+        $qcCreatePermissionId = Permission::where('name', 'penerimaan_barang.create')->value('id');
+        $ownerRole->permissions()->syncWithoutDetaching([$qcCreatePermissionId]);
+
+        $this->actingAs($this->ownerA->fresh())
+            ->get("/pengiriman/{$inTransitShipment->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', true));
+
+        $this->actingAs($this->ownerA->fresh())
+            ->get("/pengiriman/{$arrivedShipment->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', false));
+
+        foreach ([$this->purchasingA, $this->vendorUserA] as $nonInspector) {
+            $this->actingAs($nonInspector)
+                ->get("/pengiriman/{$inTransitShipment->uuid}")
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->where('shipment.data.can.inspect', false));
+        }
     }
 }

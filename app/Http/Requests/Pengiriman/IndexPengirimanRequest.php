@@ -31,6 +31,14 @@ class IndexPengirimanRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'string', Rule::in(['all', ...array_column(StatusPengiriman::cases(), 'value')])],
             'route' => ['nullable', 'string', Rule::in(['all', ...StatusPengiriman::routes()])],
+            'vendor_uuid' => [
+                'nullable',
+                'string',
+                Rule::when(
+                    fn (): bool => filled($this->input('vendor_uuid')) && $this->input('vendor_uuid') !== 'all',
+                    ['uuid']
+                ),
+            ],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
             'sort' => ['nullable', 'string', 'in:created_at,estimated_arrival_date,status,route,carrier_name'],

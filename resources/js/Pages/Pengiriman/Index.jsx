@@ -10,6 +10,7 @@ import {
     Search,
     Truck,
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { DataTable } from '@/Components/data-table/data-table';
 import { DataTablePagination } from '@/Components/data-table/data-table-pagination';
@@ -30,6 +31,7 @@ export default function PengirimanIndex({
     filters: rawFilters = {},
     status_options = [],
     route_options = [],
+    vendor_options = [],
     current_role = 'vendor',
     can = {},
 }) {
@@ -49,6 +51,7 @@ export default function PengirimanIndex({
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? 'all');
     const [routeFilter, setRouteFilter] = useState(filters.route ?? 'all');
+    const [vendorUuid, setVendorUuid] = useState(filters.vendor_uuid ?? 'all');
     const [sorting, setSorting] = useState(() => {
         if (filters.sort) {
             return [{ id: filters.sort, desc: filters.direction === 'desc' }];
@@ -63,6 +66,7 @@ export default function PengirimanIndex({
             search: newParams.search !== undefined ? newParams.search : search,
             status: newParams.status !== undefined ? newParams.status : status,
             route: newParams.route !== undefined ? newParams.route : routeFilter,
+            vendor_uuid: newParams.vendor_uuid !== undefined ? newParams.vendor_uuid : vendorUuid,
             sort: newParams.sort !== undefined ? newParams.sort : (sorting[0]?.id ?? undefined),
             direction: newParams.direction !== undefined ? newParams.direction : (sorting[0]?.desc ? 'desc' : 'asc'),
             page: newParams.page !== undefined ? newParams.page : meta.current_page,
@@ -71,6 +75,7 @@ export default function PengirimanIndex({
 
         if (query.status === 'all') delete query.status;
         if (query.route === 'all') delete query.route;
+        if (query.vendor_uuid === 'all') delete query.vendor_uuid;
         if (!query.search) delete query.search;
         if (!query.sort) {
             delete query.sort;
@@ -110,6 +115,12 @@ export default function PengirimanIndex({
         handleFilterChange({ route: target, page: 1 });
     };
 
+    const handleVendorChange = (newVendor) => {
+        const target = newVendor || 'all';
+        setVendorUuid(target);
+        handleFilterChange({ vendor_uuid: target, page: 1 });
+    };
+
     const handleSortChange = (columnId, isDesc) => {
         setSorting([{ id: columnId, desc: isDesc }]);
         handleFilterChange({ sort: columnId, direction: isDesc ? 'desc' : 'asc', page: 1 });
@@ -127,6 +138,7 @@ export default function PengirimanIndex({
         setSearch('');
         setStatus('all');
         setRouteFilter('all');
+        setVendorUuid('all');
         setSorting([]);
         router.get('/pengiriman', {}, {
             preserveState: true,
@@ -162,7 +174,8 @@ export default function PengirimanIndex({
     const hasFilter =
         (search && search.trim() !== '') ||
         (status && status !== 'all') ||
-        (routeFilter && routeFilter !== 'all');
+        (routeFilter && routeFilter !== 'all') ||
+        (vendorUuid && vendorUuid !== 'all');
 
     const statusFilterOptions = [
         { value: 'all', label: 'Semua Status' },
@@ -173,6 +186,13 @@ export default function PengirimanIndex({
         { value: 'all', label: 'Semua Jalur' },
         ...route_options.map((r) => ({ value: r.value, label: r.label })),
     ];
+
+    const vendorFilterOptions = [
+        { value: 'all', label: 'Semua Vendor' },
+        ...vendor_options,
+    ];
+
+    const showTenantFilters = Boolean(can.filter_tenant ?? !isVendor);
 
     const breadcrumbs = [
         { label: 'Pengiriman', href: '/pengiriman' },
@@ -227,7 +247,7 @@ export default function PengirimanIndex({
 
                     <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-4 shadow-2xs">
                         <div className="flex items-start justify-between gap-2">
-                            <p className="text-xs font-medium text-muted-foreground">Dalam Pengiriman (In Transit)</p>
+                            <p className="text-xs font-medium text-muted-foreground">Dalam Pengiriman</p>
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400">
                                 <Clock className="size-4" />
                             </div>
@@ -256,7 +276,7 @@ export default function PengirimanIndex({
                                 <span className="text-sm font-normal text-muted-foreground">Pengiriman</span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Telah tiba di gudang buyer
+                                Telah tiba di gudang tujuan
                             </p>
                         </div>
                     </div>
@@ -281,7 +301,7 @@ export default function PengirimanIndex({
                                 <span className="text-sm font-normal text-muted-foreground">PO</span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Status Disepakati / Kirim Ulang
+                                Menunggu pengiriman dari vendor
                             </p>
                         </div>
                     </div>
@@ -290,7 +310,7 @@ export default function PengirimanIndex({
                 {/* Filter Bar */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
                     <div className="grid flex-1 grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
-                        <div className="relative w-full min-w-0 sm:col-span-12 lg:col-span-6">
+                        <div className={cn('relative w-full min-w-0', showTenantFilters ? 'sm:col-span-12 lg:col-span-5' : 'sm:col-span-12 lg:col-span-6')}>
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                             <Input
                                 placeholder="Cari nomor PO, armada, plat nomor..."
@@ -299,7 +319,7 @@ export default function PengirimanIndex({
                                 className="pl-9 h-9 w-full bg-background"
                             />
                         </div>
-                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
+                        <div className={cn('w-full min-w-0', showTenantFilters ? 'sm:col-span-4 lg:col-span-2' : 'sm:col-span-6 lg:col-span-3')}>
                             <Select value={status} onValueChange={handleStatusChange}>
                                 <SelectTrigger className="h-9 text-sm w-full bg-background">
                                     <SelectValue placeholder="Semua Status" />
@@ -313,7 +333,7 @@ export default function PengirimanIndex({
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
+                        <div className={cn('w-full min-w-0', showTenantFilters ? 'sm:col-span-4 lg:col-span-2' : 'sm:col-span-6 lg:col-span-3')}>
                             <Select value={routeFilter} onValueChange={handleRouteChange}>
                                 <SelectTrigger className="h-9 text-sm w-full bg-background">
                                     <SelectValue placeholder="Semua Jalur" />
@@ -327,6 +347,28 @@ export default function PengirimanIndex({
                                 </SelectContent>
                             </Select>
                         </div>
+                        {showTenantFilters && (
+                            <div className="w-full min-w-0 sm:col-span-4 lg:col-span-3">
+                                <Select value={vendorUuid} onValueChange={handleVendorChange}>
+                                    <SelectTrigger className="h-9 text-sm w-full bg-background">
+                                        <SelectValue placeholder="Semua Vendor" />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        position="popper"
+                                        side="bottom"
+                                        align="start"
+                                        avoidCollisions={false}
+                                        className="max-h-60"
+                                    >
+                                        {vendorFilterOptions.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
                     </div>
 
                     {hasFilter && (

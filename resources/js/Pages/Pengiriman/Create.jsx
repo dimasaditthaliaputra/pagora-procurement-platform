@@ -26,7 +26,7 @@ export default function PengirimanCreate({
                             Formulir Pengiriman Logistik
                         </h1>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                            Laporkan rincian operasional armada dan estimasi tanggal tiba (Self-Reporting Logistics).
+                            Laporkan rincian operasional armada dan perkiraan tanggal tiba pengiriman.
                         </p>
                     </div>
                     <Button variant="outline" size="sm" asChild className="cursor-pointer shrink-0 h-8">

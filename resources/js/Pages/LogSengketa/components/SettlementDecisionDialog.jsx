@@ -71,7 +71,10 @@ export function SettlementDecisionDialog({ open, onOpenChange, url, decision, ti
 
                 {rejecting && (
                     <div className="space-y-2">
-                        <Label htmlFor="settlement_reject_reason">Alasan Penolakan *</Label>
+                        <Label htmlFor="settlement_reject_reason" className="gap-1">
+                            Alasan Penolakan
+                            <span className="text-destructive">*</span>
+                        </Label>
                         <Textarea
                             id="settlement_reject_reason"
                             rows={3}

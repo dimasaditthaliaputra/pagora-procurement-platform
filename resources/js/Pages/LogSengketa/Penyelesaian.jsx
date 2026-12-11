@@ -212,7 +212,10 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                         </CardHeader>
                         <CardContent className="p-5 grid gap-4 sm:grid-cols-2">
                             <div className="space-y-2 sm:col-span-2">
-                                <Label htmlFor="invoice_uuid">Invoice *</Label>
+                                <Label htmlFor="invoice_uuid" className="gap-1">
+                                    Invoice
+                                    <span className="text-destructive">*</span>
+                                </Label>
                                 <Select
                                     value={data.invoice_uuid}
                                     onValueChange={(value) => {
@@ -235,7 +238,10 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                 <FieldError message={errors.invoice_uuid} />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="amount">Nominal Potongan *</Label>
+                                <Label htmlFor="amount" className="gap-1">
+                                    Nominal Potongan
+                                    <span className="text-destructive">*</span>
+                                </Label>
                                 <CurrencyInput
                                     id="amount"
                                     value={data.amount}
@@ -312,7 +318,10 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                         {row.selected && (
                                             <div className="grid gap-3 sm:grid-cols-2">
                                                 <div className="space-y-1.5">
-                                                    <Label htmlFor={`row_qty_${index}`}>Kuantitas Retur ({item.unit}) *</Label>
+                                                    <Label htmlFor={`row_qty_${index}`} className="gap-1">
+                                                        Kuantitas Retur ({item.unit})
+                                                        <span className="text-destructive">*</span>
+                                                    </Label>
                                                     <Input
                                                         id={`row_qty_${index}`}
                                                         type="number"
@@ -376,7 +385,10 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
 
                 <Card className="shadow-sm">
                     <CardContent className="p-5 space-y-2">
-                        <Label htmlFor="resolution_notes">Alasan / Catatan Penyelesaian *</Label>
+                        <Label htmlFor="resolution_notes" className="gap-1">
+                            Alasan / Catatan Penyelesaian
+                            <span className="text-destructive">*</span>
+                        </Label>
                         <Textarea
                             id="resolution_notes"
                             rows={4}

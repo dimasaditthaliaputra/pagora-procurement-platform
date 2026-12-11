@@ -44,10 +44,10 @@ test.describe.serial('Penyelesaian sengketa (UC-18)', () => {
             await expect(page.locator('[aria-invalid="true"]').first()).toBeVisible();
         });
 
-        test('[SENG-04] sengketa tanpa penyelesaian tidak dapat ditetapkan selesai', async ({ page }) => {
+        test('[SENG-04] sengketa tanpa penyelesaian belum menampilkan tombol Tetapkan Selesai', async ({ page }) => {
             await openFirstDispute(page);
 
-            await expect(page.getByRole('button', { name: 'Tetapkan Selesai' })).toBeDisabled();
+            await expect(page.getByRole('button', { name: 'Tetapkan Selesai' })).toHaveCount(0);
         });
     });
 

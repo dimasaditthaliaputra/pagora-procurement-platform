@@ -105,7 +105,10 @@ export function TinjauanSengketaForm({ disputeUuid, poNumber, status, mode = 're
                 <CardContent className="p-5">
                     <form onSubmit={handleOpenConfirm} noValidate className="space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="review_message">{isVendor ? 'Tanggapan *' : 'Catatan Tinjauan *'}</Label>
+                            <Label htmlFor="review_message" className="gap-1">
+                                {isVendor ? 'Tanggapan' : 'Catatan Tinjauan'}
+                                <span className="text-destructive">*</span>
+                            </Label>
                             <Textarea
                                 id="review_message"
                                 rows={4}

@@ -29,6 +29,13 @@ import { SengketaStatusBadge, SengketaTriggerBadge } from '@/Pages/LogSengketa/c
 
 const TYPE_ICONS = { reshipment: Truck, return: PackageX, credit_note: FileMinus2 };
 
+const RESOLUTION_NOTES_PLACEHOLDERS = {
+    reshipment: 'Contoh: Disepakati pengiriman ulang barang pengganti sesuai standar mutu dalam 2x24 jam.',
+    return: 'Contoh: Disepakati pengembalian barang yang ditolak QC kepada Vendor dan tidak ditagihkan.',
+    credit_note: 'Contoh: Disepakati potongan tagihan atas selisih kuantitas atau mutu barang yang tidak sesuai.',
+    default: 'Jelaskan rincian kesepakatan atau alasan penyelesaian sengketa yang diajukan kepada Vendor...',
+};
+
 const invalidClass = (error) => error && 'border-destructive focus-visible:ring-destructive';
 
 function FieldError({ message }) {
@@ -184,7 +191,9 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                     <form onSubmit={submit} noValidate className="lg:col-span-2 flex flex-col gap-5">
                         <Card className="shadow-sm">
                     <CardHeader className="border-b">
-                        <CardTitle className="text-base font-semibold">Jenis Penyelesaian</CardTitle>
+                        <CardTitle className="text-base font-semibold">
+                            Jenis Penyelesaian <span className="text-destructive">*</span>
+                        </CardTitle>
                         <CardDescription>Semua jenis penyelesaian wajib dikonfirmasi Vendor.</CardDescription>
                     </CardHeader>
                     <CardContent className="p-5 space-y-2">
@@ -489,7 +498,10 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                 setData('resolution_notes', e.target.value);
                                 clearErrors('resolution_notes');
                             }}
-                            placeholder="Contoh: Disepakati potongan tagihan atas 200 kg beras yang tidak memenuhi kadar air."
+                            placeholder={
+                                RESOLUTION_NOTES_PLACEHOLDERS[data.resolution_type] ??
+                                RESOLUTION_NOTES_PLACEHOLDERS.default
+                            }
                             aria-invalid={Boolean(errors.resolution_notes)}
                             className={invalidClass(errors.resolution_notes)}
                         />

@@ -37,6 +37,14 @@ class IndexLaporanKerusakanRequest extends FormRequest
                 'string',
                 Rule::in(['all', ...array_column(StatusSengketa::cases(), 'value')]),
             ],
+            'vendor_uuid' => [
+                'nullable',
+                'string',
+                Rule::when(
+                    fn (): bool => filled($this->input('vendor_uuid')) && $this->input('vendor_uuid') !== 'all',
+                    ['uuid']
+                ),
+            ],
             'sort' => ['nullable', 'string', Rule::in(['created_at', 'received_quantity'])],
             'direction' => ['nullable', 'string', Rule::in(['asc', 'desc'])],
             'page' => ['nullable', 'integer', 'min:1'],

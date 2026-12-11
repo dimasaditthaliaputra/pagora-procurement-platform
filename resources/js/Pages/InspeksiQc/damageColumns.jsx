@@ -2,11 +2,11 @@ import { Link } from '@inertiajs/react';
 import {
     AlertTriangle,
     Camera,
-    ClipboardCheck,
+    ChevronRight,
     Eye,
-    FileText,
     MoreHorizontal,
     PackageX,
+    Scale,
     ShieldAlert,
 } from 'lucide-react';
 import { DataTableColumnHeader } from '@/Components/data-table/data-table-column-header';
@@ -26,7 +26,7 @@ export function DamageTriggerBadge({ triggerType, label }) {
         return (
             <Badge variant="destructive" className="gap-1 whitespace-nowrap">
                 <PackageX className="size-3" />
-                {label || 'Barang Rusak / Tidak Sesuai'}
+                {label || 'Kerusakan Fisik'}
             </Badge>
         );
     }
@@ -34,7 +34,7 @@ export function DamageTriggerBadge({ triggerType, label }) {
     return (
         <Badge variant="warning" className="gap-1 whitespace-nowrap">
             <AlertTriangle className="size-3" />
-            {label || 'Hasil QC Ditolak'}
+            {label || 'Mutu Ditolak'}
         </Badge>
     );
 }
@@ -78,11 +78,11 @@ export function getDamageColumns({ onSortChange, isVendor = false }) {
         },
         {
             id: 'partner',
-            header: isVendor ? 'Perusahaan Buyer' : 'Vendor Pengirim',
+            header: isVendor ? 'Perusahaan Pembeli' : 'Vendor Pengirim',
             cell: ({ row }) => {
                 const po = row.original.purchase_order;
                 const name = isVendor
-                    ? po?.tenant?.company_name ?? 'Perusahaan Buyer'
+                    ? po?.tenant?.company_name ?? 'Perusahaan Pembeli'
                     : po?.vendor?.company_name ?? 'Vendor';
                 return <span className="text-sm font-medium text-foreground">{name}</span>;
             },
@@ -114,10 +114,10 @@ export function getDamageColumns({ onSortChange, isVendor = false }) {
                 return (
                     <div className="flex flex-col gap-0.5 text-xs tabular-nums">
                         <span className="font-semibold text-foreground">
-                            Diterima: {formatNumber(r.received_quantity)} /{' '}
+                            Diterima: {formatNumber(r.received_quantity)} dari{' '}
                             {formatNumber(r.ordered_quantity)} {r.unit}
                         </span>
-                        <span className="text-muted-foreground">
+                        <span className="font-medium text-destructive">
                             Selisih: {formatNumber(r.shortage_quantity)} {r.unit} (
                             {formatNumber(r.shrinkage_percent)}%)
                         </span>
@@ -176,14 +176,29 @@ export function getDamageColumns({ onSortChange, isVendor = false }) {
             header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => {
                 const r = row.original;
-                const po = r.purchase_order;
-                const canAddEvidence = Boolean(r.can?.report_additional_evidence);
-                const canViewReceipt = Boolean(r.can?.view_receipt && r.goods_receipt_uuid);
-                const canViewPo = Boolean(r.can?.view_purchase_order && po?.uuid);
-                const canView = Boolean(r.can?.view ?? true);
+                const dispute = r.dispute;
+                const isOpenDispute = Boolean(
+                    dispute?.uuid &&
+                    dispute.status !== 'resolved' &&
+                    dispute.status !== 'selesai'
+                );
+                const canViewDispute = Boolean(isOpenDispute && r.can?.view_dispute);
+                const canAddEvidence = Boolean(isOpenDispute && r.can?.report_additional_evidence);
+                const hasSecondaryActions = canViewDispute || canAddEvidence;
 
-                if (!canView && !canAddEvidence && !canViewReceipt && !canViewPo) {
-                    return null;
+                if (!hasSecondaryActions) {
+                    return (
+                        <div className="flex items-center justify-end">
+                            <Link
+                                href={`/inspeksi-qc/laporan-kerusakan/${r.uuid}`}
+                                aria-label={`Lihat Detail ${r.commodity_name}`}
+                                className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <ChevronRight className="size-4" />
+                            </Link>
+                        </div>
+                    );
                 }
 
                 return (
@@ -205,15 +220,21 @@ export function getDamageColumns({ onSortChange, isVendor = false }) {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent
                                 align="end"
-                                className="w-60"
+                                className="min-w-[210px]"
                                 onClick={(e) => e.stopPropagation()}
                             >
                                 <DropdownMenuLabel>Aksi Laporan Kerusakan</DropdownMenuLabel>
-                                {canView && (
+                                <DropdownMenuItem asChild className="cursor-pointer">
+                                    <Link href={`/inspeksi-qc/laporan-kerusakan/${r.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                        <Eye className="mr-2 size-4 shrink-0" />
+                                        Lihat Detail
+                                    </Link>
+                                </DropdownMenuItem>
+                                {canViewDispute && (
                                     <DropdownMenuItem asChild className="cursor-pointer">
-                                        <Link href={`/inspeksi-qc/laporan-kerusakan/${r.uuid}`} className="cursor-pointer whitespace-nowrap">
-                                            <Eye className="mr-2 size-4 shrink-0" />
-                                            Lihat Detail
+                                        <Link href={`/log-sengketa/${dispute.uuid}`} className="cursor-pointer whitespace-nowrap">
+                                            <Scale className="mr-2 size-4 shrink-0" />
+                                            Lihat Log Sengketa
                                         </Link>
                                     </DropdownMenuItem>
                                 )}
@@ -222,22 +243,6 @@ export function getDamageColumns({ onSortChange, isVendor = false }) {
                                         <Link href={`/inspeksi-qc/laporan-kerusakan/${r.uuid}#tambah-bukti`} className="cursor-pointer whitespace-nowrap">
                                             <ShieldAlert className="mr-2 size-4 shrink-0 text-destructive" />
                                             Tambah Bukti Kerusakan
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                                {canViewReceipt && (
-                                    <DropdownMenuItem asChild className="cursor-pointer">
-                                        <Link href={`/inspeksi-qc/${r.goods_receipt_uuid}`} className="cursor-pointer whitespace-nowrap">
-                                            <ClipboardCheck className="mr-2 size-4 shrink-0" />
-                                            Buka Dokumen Inspeksi QC
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                                {canViewPo && (
-                                    <DropdownMenuItem asChild className="cursor-pointer">
-                                        <Link href={`/purchase-order/${po.uuid}`} className="cursor-pointer whitespace-nowrap">
-                                            <FileText className="mr-2 size-4 shrink-0" />
-                                            Lihat Purchase Order
                                         </Link>
                                     </DropdownMenuItem>
                                 )}

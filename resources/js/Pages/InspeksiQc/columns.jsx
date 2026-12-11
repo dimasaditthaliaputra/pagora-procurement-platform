@@ -2,22 +2,11 @@ import { Link } from '@inertiajs/react';
 import {
     AlertTriangle,
     CheckCircle2,
-    Eye,
-    FileText,
-    MoreHorizontal,
-    Truck,
+    ChevronRight,
     XCircle,
 } from 'lucide-react';
 import { DataTableColumnHeader } from '@/Components/data-table/data-table-column-header';
 import { Badge } from '@/Components/ui/badge';
-import { Button } from '@/Components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-} from '@/Components/ui/dropdown-menu';
 import { formatDate } from '@/lib/format';
 
 export function InspectionOverallBadge({ result, label }) {
@@ -82,11 +71,11 @@ export function getColumns({ onSortChange, isVendor = false }) {
         },
         {
             id: 'partner',
-            header: isVendor ? 'Perusahaan Buyer' : 'Vendor Pengirim',
+            header: isVendor ? 'Perusahaan Pembeli' : 'Vendor Pengirim',
             cell: ({ row }) => {
                 const po = row.original.purchase_order;
                 const companyName = isVendor
-                    ? po?.tenant?.company_name ?? 'Perusahaan Buyer'
+                    ? po?.tenant?.company_name ?? 'Perusahaan Pembeli'
                     : po?.vendor?.company_name ?? 'Vendor';
                 return <span className="font-medium text-foreground text-sm">{companyName}</span>;
             },
@@ -165,56 +154,17 @@ export function getColumns({ onSortChange, isVendor = false }) {
             header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => {
                 const receipt = row.original;
-                const canViewShipment = Boolean(receipt.can?.view_shipment && receipt.shipment?.uuid);
-                const canViewPo = Boolean(receipt.can?.view_purchase_order && receipt.purchase_order?.uuid);
 
                 return (
-                    <div
-                        className="flex items-center justify-end"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-8 p-0 cursor-pointer"
-                                    onClick={(e) => e.stopPropagation()}
-                                >
-                                    <span className="sr-only">Buka menu</span>
-                                    <MoreHorizontal className="size-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent
-                                align="end"
-                                className="w-52"
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                <DropdownMenuLabel>Aksi Inspeksi QC</DropdownMenuLabel>
-                                <DropdownMenuItem asChild>
-                                    <Link href={`/inspeksi-qc/${receipt.uuid}`} className="cursor-pointer whitespace-nowrap">
-                                        <Eye className="mr-2 size-4 shrink-0" />
-                                        Lihat Detail
-                                    </Link>
-                                </DropdownMenuItem>
-                                {canViewShipment && (
-                                    <DropdownMenuItem asChild>
-                                        <Link href={`/pengiriman/${receipt.shipment.uuid}`} className="cursor-pointer whitespace-nowrap">
-                                            <Truck className="mr-2 size-4 shrink-0" />
-                                            Lihat Pengiriman
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                                {canViewPo && (
-                                    <DropdownMenuItem asChild>
-                                        <Link href={`/purchase-order/${receipt.purchase_order.uuid}`} className="cursor-pointer whitespace-nowrap">
-                                            <FileText className="mr-2 size-4 shrink-0" />
-                                            Lihat Dokumen PO
-                                        </Link>
-                                    </DropdownMenuItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                    <div className="flex items-center justify-end">
+                        <Link
+                            href={`/inspeksi-qc/${receipt.uuid}`}
+                            aria-label="Lihat Detail Inspeksi"
+                            className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <ChevronRight className="size-4" />
+                        </Link>
                     </div>
                 );
             },

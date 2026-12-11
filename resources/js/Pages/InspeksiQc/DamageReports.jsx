@@ -9,6 +9,7 @@ import {
     Search,
     ShieldAlert,
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { DataTable } from '@/Components/data-table/data-table';
 import { DataTablePagination } from '@/Components/data-table/data-table-pagination';
@@ -26,10 +27,10 @@ import { getDamageColumns } from '@/Pages/InspeksiQc/damageColumns';
 
 export default function InspeksiQcDamageReports({
     damage_reports,
-    inspectable_orders_count = 0,
     statistics = {},
     trigger_options = [],
     dispute_status_options = [],
+    vendor_options = [],
     filters: rawFilters = {},
     current_role = 'qc_gudang',
     can = {},
@@ -50,6 +51,7 @@ export default function InspeksiQcDamageReports({
     const [search, setSearch] = useState(filters.search ?? '');
     const [triggerFilter, setTriggerFilter] = useState(filters.trigger_type ?? 'all');
     const [disputeStatusFilter, setDisputeStatusFilter] = useState(filters.dispute_status ?? 'all');
+    const [vendorUuid, setVendorUuid] = useState(filters.vendor_uuid ?? 'all');
     const [sorting, setSorting] = useState(() => {
         if (filters.sort) {
             return [{ id: filters.sort, desc: filters.direction === 'desc' }];
@@ -68,6 +70,8 @@ export default function InspeksiQcDamageReports({
                 newParams.dispute_status !== undefined
                     ? newParams.dispute_status
                     : disputeStatusFilter,
+            vendor_uuid:
+                newParams.vendor_uuid !== undefined ? newParams.vendor_uuid : vendorUuid,
             sort: newParams.sort !== undefined ? newParams.sort : (sorting[0]?.id ?? undefined),
             direction:
                 newParams.direction !== undefined
@@ -81,6 +85,7 @@ export default function InspeksiQcDamageReports({
 
         if (query.trigger_type === 'all') delete query.trigger_type;
         if (query.dispute_status === 'all') delete query.dispute_status;
+        if (query.vendor_uuid === 'all') delete query.vendor_uuid;
         if (!query.search) delete query.search;
         if (!query.sort) {
             delete query.sort;
@@ -120,6 +125,12 @@ export default function InspeksiQcDamageReports({
         handleFilterChange({ dispute_status: target, page: 1 });
     };
 
+    const handleVendorChange = (val) => {
+        const target = val || 'all';
+        setVendorUuid(target);
+        handleFilterChange({ vendor_uuid: target, page: 1 });
+    };
+
     const handleSortChange = (columnId, isDesc) => {
         setSorting([{ id: columnId, desc: isDesc }]);
         handleFilterChange({ sort: columnId, direction: isDesc ? 'desc' : 'asc', page: 1 });
@@ -137,6 +148,7 @@ export default function InspeksiQcDamageReports({
         setSearch('');
         setTriggerFilter('all');
         setDisputeStatusFilter('all');
+        setVendorUuid('all');
         setSorting([]);
         router.get(
             '/inspeksi-qc/laporan-kerusakan',
@@ -176,10 +188,17 @@ export default function InspeksiQcDamageReports({
         [statistics]
     );
 
+    const showTenantFilters = Boolean(can.filter_tenant ?? !isVendor);
+    const vendorFilterOptions = [
+        { value: 'all', label: 'Semua Vendor' },
+        ...vendor_options,
+    ];
+
     const hasFilter =
         (search && search.trim() !== '') ||
         (triggerFilter && triggerFilter !== 'all') ||
-        (disputeStatusFilter && disputeStatusFilter !== 'all');
+        (disputeStatusFilter && disputeStatusFilter !== 'all') ||
+        (vendorUuid && vendorUuid !== 'all');
 
     const breadcrumbs = [
         { label: 'Inspeksi QC', href: '/inspeksi-qc' },
@@ -188,7 +207,7 @@ export default function InspeksiQcDamageReports({
 
     return (
         <DashboardLayout breadcrumbs={breadcrumbs}>
-            <Head title="Laporan Kerusakan Barang (QC Gudang) - PAGORA" />
+            <Head title="Laporan Kerusakan Barang - PAGORA" />
 
             <div className="flex flex-col gap-6">
                 <div>
@@ -207,7 +226,6 @@ export default function InspeksiQcDamageReports({
                 <InspeksiQcNavTabs
                     activeTab="damage_reports"
                     damageCount={stats.total_damage_reports}
-                    disputeCount={stats.open_disputes_count}
                 />
 
                 {/* 4 Kartu Metrik Ringkasan Laporan Kerusakan */}
@@ -215,7 +233,7 @@ export default function InspeksiQcDamageReports({
                     <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-4 shadow-2xs">
                         <div className="flex items-start justify-between gap-2">
                             <p className="text-xs font-medium text-muted-foreground">
-                                Total Item Dilaporkan Rusak / Ditolak
+                                Total Laporan Kerusakan
                             </p>
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
                                 <ShieldAlert className="size-4" />
@@ -229,7 +247,7 @@ export default function InspeksiQcDamageReports({
                                 </span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Akumulasi laporan kerusakan QC Gudang
+                                Akumulasi item rusak atau ditolak
                             </p>
                         </div>
                     </div>
@@ -237,7 +255,7 @@ export default function InspeksiQcDamageReports({
                     <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-4 shadow-2xs">
                         <div className="flex items-start justify-between gap-2">
                             <p className="text-xs font-medium text-muted-foreground">
-                                Kerusakan Fisik / Tidak Sesuai Pesanan
+                                Kerusakan Fisik &amp; Kemasan
                             </p>
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
                                 <PackageX className="size-4" />
@@ -251,7 +269,7 @@ export default function InspeksiQcDamageReports({
                                 </span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Kemasan rusak, cacat fisik, atau susut berlebih
+                                Cacat fisik, kemasan rusak, atau susut
                             </p>
                         </div>
                     </div>
@@ -259,7 +277,7 @@ export default function InspeksiQcDamageReports({
                     <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-4 shadow-2xs">
                         <div className="flex items-start justify-between gap-2">
                             <p className="text-xs font-medium text-muted-foreground">
-                                Kualitas / Mutu Ditolak QC
+                                Mutu Tidak Sesuai Standar
                             </p>
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
                                 <AlertTriangle className="size-4" />
@@ -273,7 +291,7 @@ export default function InspeksiQcDamageReports({
                                 </span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Standar mutu komoditas tidak terpenuhi
+                                Kualitas komoditas ditolak saat inspeksi
                             </p>
                         </div>
                     </div>
@@ -281,7 +299,7 @@ export default function InspeksiQcDamageReports({
                     <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-4 shadow-2xs">
                         <div className="flex items-start justify-between gap-2">
                             <p className="text-xs font-medium text-muted-foreground">
-                                Sengketa Kerusakan Masih Terbuka
+                                Sengketa Belum Selesai
                             </p>
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
                                 <Scale className="size-4" />
@@ -295,16 +313,16 @@ export default function InspeksiQcDamageReports({
                                 </span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Menunggu tindak lanjut mediasi / pengiriman ulang
+                                Menunggu penyelesaian mediasi dengan vendor
                             </p>
                         </div>
                     </div>
                 </div>
 
                 {/* Filter Bar */}
-                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
                     <div className="grid flex-1 grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
-                        <div className="relative w-full min-w-0 sm:col-span-12 lg:col-span-5">
+                        <div className={cn('relative w-full min-w-0', showTenantFilters ? 'sm:col-span-12 lg:col-span-3' : 'sm:col-span-12 lg:col-span-5')}>
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                             <Input
                                 placeholder="Cari komoditas, nomor PO, vendor, catatan..."
@@ -314,7 +332,7 @@ export default function InspeksiQcDamageReports({
                             />
                         </div>
 
-                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-4">
+                        <div className={cn('w-full min-w-0', showTenantFilters ? 'sm:col-span-4 lg:col-span-3' : 'sm:col-span-6 lg:col-span-4')}>
                             <Select value={triggerFilter} onValueChange={handleTriggerFilterChange}>
                                 <SelectTrigger className="h-9 text-sm w-full bg-background">
                                     <SelectValue placeholder="Semua Kategori Kerusakan" />
@@ -335,7 +353,7 @@ export default function InspeksiQcDamageReports({
                             </Select>
                         </div>
 
-                        <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
+                        <div className={cn('w-full min-w-0', showTenantFilters ? 'sm:col-span-4 lg:col-span-3' : 'sm:col-span-6 lg:col-span-3')}>
                             <Select
                                 value={disputeStatusFilter}
                                 onValueChange={handleDisputeStatusFilterChange}
@@ -358,6 +376,29 @@ export default function InspeksiQcDamageReports({
                                 </SelectContent>
                             </Select>
                         </div>
+
+                        {showTenantFilters && (
+                            <div className="w-full min-w-0 sm:col-span-4 lg:col-span-3">
+                                <Select value={vendorUuid} onValueChange={handleVendorChange}>
+                                    <SelectTrigger className="h-9 text-sm w-full bg-background">
+                                        <SelectValue placeholder="Semua Vendor" />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        position="popper"
+                                        side="bottom"
+                                        align="start"
+                                        avoidCollisions={false}
+                                        className="max-h-60"
+                                    >
+                                        {vendorFilterOptions.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
                     </div>
 
                     {hasFilter && (
@@ -365,7 +406,7 @@ export default function InspeksiQcDamageReports({
                             variant="ghost"
                             size="sm"
                             onClick={handleResetFilter}
-                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start xl:self-auto whitespace-nowrap"
+                            className="h-9 gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0 self-start lg:self-auto whitespace-nowrap"
                         >
                             <FilterX className="size-4" />
                             Reset Filter

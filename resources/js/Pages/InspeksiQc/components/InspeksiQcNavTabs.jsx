@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { ClipboardCheck, ShieldAlert, Scale } from 'lucide-react';
+import { ClipboardCheck, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/Components/ui/badge';
 
-export function InspeksiQcNavTabs({ activeTab = 'inspections', damageCount = null, disputeCount = null }) {
+export function InspeksiQcNavTabs({ activeTab = 'inspections', damageCount = null }) {
     const tabs = [
         {
             id: 'inspections',
@@ -18,13 +18,6 @@ export function InspeksiQcNavTabs({ activeTab = 'inspections', damageCount = nul
             href: '/inspeksi-qc/laporan-kerusakan',
             icon: ShieldAlert,
             badge: typeof damageCount === 'number' && damageCount > 0 ? damageCount : null,
-        },
-        {
-            id: 'disputes',
-            label: 'Log Sengketa',
-            href: '/log-sengketa',
-            icon: Scale,
-            badge: typeof disputeCount === 'number' && disputeCount > 0 ? disputeCount : null,
         },
     ];
 

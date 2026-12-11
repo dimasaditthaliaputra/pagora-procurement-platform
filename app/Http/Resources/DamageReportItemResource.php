@@ -169,6 +169,7 @@ class DamageReportItemResource extends JsonResource
                 'view_receipt' => $receipt !== null && (bool) $user?->can('view', $receipt),
                 'view_purchase_order' => $po !== null && (bool) $user?->can('view', $po),
                 'view_shipment' => $shipment !== null && (bool) $user?->can('view', $shipment),
+                'view_dispute' => $dispute !== null && (bool) $user?->can('view', $dispute),
                 'report_additional_evidence' => $receipt !== null
                     && $dispute !== null
                     && (bool) $user?->can('reportDamageEvidence', [$receipt, $dispute]),

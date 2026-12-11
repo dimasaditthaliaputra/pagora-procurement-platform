@@ -108,6 +108,20 @@ class PenerimaanBarangService
     }
 
     /**
+     * Get vendor filter options scoped to the Tenant.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public function getIndexVendorOptions(User $actor): array
+    {
+        if ($actor->tenant_id === null) {
+            return [];
+        }
+
+        return $this->purchaseOrderRepository->getFilterVendorOptionsForTenant((int) $actor->tenant_id);
+    }
+
+    /**
      * Get summary metrics for the QC inspection index page.
      *
      * @return array{in_transit_orders: int, total_inspections: int, fully_accepted: int, with_rejections: int, rejected_items_count: int}
@@ -162,7 +176,7 @@ class PenerimaanBarangService
      */
     public function getInspectableQueueForUser(User $actor, ?int $limit = self::SUMMARY_QUEUE_LIMIT): array
     {
-        if ($actor->tenant_id === null || ! $actor->can('create', PenerimaanBarang::class)) {
+        if ($actor->tenant_id === null || ! $actor->can('viewQueue', PenerimaanBarang::class)) {
             return [];
         }
 
@@ -183,7 +197,7 @@ class PenerimaanBarangService
      */
     public function paginateInspectableOrdersForUser(User $actor, array $filters, int $perPage = 8): LengthAwarePaginator
     {
-        Gate::forUser($actor)->authorize('create', PenerimaanBarang::class);
+        Gate::forUser($actor)->authorize('viewQueue', PenerimaanBarang::class);
 
         if ($actor->tenant_id === null) {
             throw new AuthorizationException('Hanya petugas QC Gudang atau Owner perusahaan pembeli yang dapat melihat antrean inspeksi pesanan.');

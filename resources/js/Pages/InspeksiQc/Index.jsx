@@ -10,6 +10,7 @@ import {
     Search,
     Truck,
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { DataTable } from '@/Components/data-table/data-table';
 import { DataTablePagination } from '@/Components/data-table/data-table-pagination';
@@ -30,14 +31,15 @@ import { getColumns } from '@/Pages/InspeksiQc/columns';
 
 const RESULT_FILTER_OPTIONS = [
     { value: 'all', label: 'Semua Hasil Inspeksi' },
-    { value: 'accepted', label: 'Disetujui Lengkap (Sesuai)' },
-    { value: 'rejected', label: 'Terdapat Penolakan (Sengketa QC)' },
+    { value: 'accepted', label: 'Disetujui Lengkap' },
+    { value: 'rejected', label: 'Terdapat Penolakan' },
 ];
 
 export default function InspeksiQcIndex({
     receipts,
     inspectable_orders = [],
     statistics = {},
+    vendor_options = [],
     filters: rawFilters = {},
     current_role = 'qc_gudang',
     can = {},
@@ -57,6 +59,7 @@ export default function InspeksiQcIndex({
 
     const [search, setSearch] = useState(filters.search ?? '');
     const [resultFilter, setResultFilter] = useState(filters.result ?? 'all');
+    const [vendorUuid, setVendorUuid] = useState(filters.vendor_uuid ?? 'all');
     const [sorting, setSorting] = useState(() => {
         if (filters.sort) {
             return [{ id: filters.sort, desc: filters.direction === 'desc' }];
@@ -70,6 +73,7 @@ export default function InspeksiQcIndex({
         const query = {
             search: newParams.search !== undefined ? newParams.search : search,
             result: newParams.result !== undefined ? newParams.result : resultFilter,
+            vendor_uuid: newParams.vendor_uuid !== undefined ? newParams.vendor_uuid : vendorUuid,
             sort: newParams.sort !== undefined ? newParams.sort : (sorting[0]?.id ?? undefined),
             direction: newParams.direction !== undefined ? newParams.direction : (sorting[0]?.desc ? 'desc' : 'asc'),
             page: newParams.page !== undefined ? newParams.page : meta.current_page,
@@ -77,6 +81,7 @@ export default function InspeksiQcIndex({
         };
 
         if (query.result === 'all') delete query.result;
+        if (query.vendor_uuid === 'all') delete query.vendor_uuid;
         if (!query.search) delete query.search;
         if (!query.sort) {
             delete query.sort;
@@ -110,6 +115,12 @@ export default function InspeksiQcIndex({
         handleFilterChange({ result: target, page: 1 });
     };
 
+    const handleVendorChange = (newVendor) => {
+        const target = newVendor || 'all';
+        setVendorUuid(target);
+        handleFilterChange({ vendor_uuid: target, page: 1 });
+    };
+
     const handleSortChange = (columnId, isDesc) => {
         setSorting([{ id: columnId, desc: isDesc }]);
         handleFilterChange({ sort: columnId, direction: isDesc ? 'desc' : 'asc', page: 1 });
@@ -126,6 +137,7 @@ export default function InspeksiQcIndex({
     const handleResetFilter = () => {
         setSearch('');
         setResultFilter('all');
+        setVendorUuid('all');
         setSorting([]);
         router.get('/inspeksi-qc', {}, {
             preserveState: true,
@@ -159,9 +171,16 @@ export default function InspeksiQcIndex({
         rejected_items_count: statistics?.rejected_items_count ?? 0,
     }), [statistics]);
 
+    const showTenantFilters = Boolean(can.filter_tenant ?? !isVendor);
+    const vendorFilterOptions = [
+        { value: 'all', label: 'Semua Vendor' },
+        ...vendor_options,
+    ];
+
     const hasFilter =
         (search && search.trim() !== '') ||
-        (resultFilter && resultFilter !== 'all');
+        (resultFilter && resultFilter !== 'all') ||
+        (vendorUuid && vendorUuid !== 'all');
 
     const breadcrumbs = [
         { label: 'Inspeksi QC', href: '/inspeksi-qc' },
@@ -175,14 +194,12 @@ export default function InspeksiQcIndex({
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
                         <ClipboardCheck className="size-6 text-primary shrink-0" />
-                        Pengecekan &amp; Inspeksi Barang (QC Gudang)
+                        Pengecekan &amp; Inspeksi Barang
                     </h1>
                     <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
-                        {can.create
-                            ? 'Pilih pesanan berstatus Dalam Pengiriman (In Transit) untuk membuat form pengecekan fisik barang per item di dermaga gudang.'
-                            : isVendor
-                              ? 'Pantau hasil pemeriksaan fisik penerimaan barang oleh QC Gudang pada setiap pesanan Anda.'
-                              : 'Pantau riwayat hasil inspeksi penerimaan fisik barang dan bukti ketidaksesuaian QC Gudang.'}
+                        {isVendor
+                            ? 'Pantau hasil pemeriksaan fisik penerimaan barang oleh QC Gudang pada setiap pesanan Anda.'
+                            : 'Pantau hasil pemeriksaan fisik barang tiba dan tindak lanjuti pesanan yang siap diinspeksi.'}
                     </p>
                 </div>
 
@@ -196,16 +213,9 @@ export default function InspeksiQcIndex({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-4 shadow-2xs">
                         <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="text-xs font-medium text-muted-foreground">
-                                    Pesanan In Transit (Siap Dicek)
-                                </p>
-                                {can.create && stats.in_transit_orders > 0 && (
-                                    <span className="inline-flex items-center rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-400">
-                                        Perlu Dicek
-                                    </span>
-                                )}
-                            </div>
+                            <p className="text-xs font-medium text-muted-foreground">
+                                Menunggu Inspeksi
+                            </p>
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400">
                                 <Truck className="size-4" />
                             </div>
@@ -216,7 +226,7 @@ export default function InspeksiQcIndex({
                                 <span className="text-sm font-normal text-muted-foreground">Pesanan</span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Status Dalam Pengiriman menuju gudang
+                                Pesanan dalam pengiriman siap diperiksa
                             </p>
                         </div>
                     </div>
@@ -241,7 +251,7 @@ export default function InspeksiQcIndex({
 
                     <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-4 shadow-2xs">
                         <div className="flex items-start justify-between gap-2">
-                            <p className="text-xs font-medium text-muted-foreground">Disetujui Lengkap (Sesuai)</p>
+                            <p className="text-xs font-medium text-muted-foreground">Disetujui Lengkap</p>
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
                                 <CheckCircle2 className="size-4" />
                             </div>
@@ -252,14 +262,14 @@ export default function InspeksiQcIndex({
                                 <span className="text-sm font-normal text-muted-foreground">Pemeriksaan</span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Seluruh item diterima sesuai PO
+                                Seluruh item diterima sesuai pesanan
                             </p>
                         </div>
                     </div>
 
                     <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-4 shadow-2xs">
                         <div className="flex items-start justify-between gap-2">
-                            <p className="text-xs font-medium text-muted-foreground">Terdapat Penolakan QC</p>
+                            <p className="text-xs font-medium text-muted-foreground">Terdapat Penolakan</p>
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
                                 <AlertTriangle className="size-4" />
                             </div>
@@ -270,32 +280,34 @@ export default function InspeksiQcIndex({
                                 <span className="text-sm font-normal text-muted-foreground">Pemeriksaan</span>
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Tercatat otomatis di Log Sengketa
+                                Ditemukan ketidaksesuaian fisik atau mutu
                             </p>
                         </div>
                     </div>
                 </div>
 
-                {/* Antrean Ringkasan Pesanan Berstatus "In Transit" (Maks. 4 Terbaru) */}
-                {can.create && inspectable_orders.length > 0 && (
+                {/* Antrean Ringkasan Pesanan Dalam Pengiriman (Maks. 4 Terbaru) */}
+                {(can.create || can.view_queue) && inspectable_orders.length > 0 && (
                     <Card className="border-sky-500/30 bg-sky-500/5 shadow-2xs">
                         <CardHeader className="pb-3">
                             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                                 <div>
                                     <CardTitle className="text-base font-semibold flex items-center gap-2">
                                         <Truck className="size-4 text-sky-600 dark:text-sky-400 shrink-0" />
-                                        Daftar Pesanan Dalam Pengiriman (In Transit) - Siap Diinspeksi
+                                        Daftar Pesanan Siap Diinspeksi
                                     </CardTitle>
                                     <CardDescription className="text-xs mt-0.5">
                                         {stats.in_transit_orders > inspectable_orders.length
-                                            ? `Menampilkan ${inspectable_orders.length} pesanan terbaru dari total ${stats.in_transit_orders} pesanan In Transit. Pilih pesanan di bawah atau klik Lihat Semua.`
-                                            : 'Pilih salah satu pesanan di bawah ini untuk memuat detail pesanan dan membuat Form Pengecekan Barang.'}
+                                            ? `Menampilkan ${inspectable_orders.length} pesanan terbaru dari total ${stats.in_transit_orders} pesanan dalam pengiriman. Pilih pesanan di bawah atau klik Lihat Semua.`
+                                            : can.create
+                                              ? 'Pilih salah satu pesanan dalam pengiriman di bawah ini untuk memuat detail pesanan dan membuat Form Pengecekan Barang.'
+                                              : 'Daftar pesanan dalam pengiriman yang sedang menunggu pemeriksaan fisik di gudang.'}
                                     </CardDescription>
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                                     <Badge variant="sky" className="w-fit tabular-nums">
-                                        {stats.in_transit_orders || inspectable_orders.length} Pesanan Menunggu QC
+                                        {stats.in_transit_orders || inspectable_orders.length} Pesanan Menunggu Inspeksi
                                     </Badge>
                                     <Button
                                         variant="outline"
@@ -314,7 +326,10 @@ export default function InspeksiQcIndex({
                             </div>
                         </CardHeader>
                         <CardContent className="pt-0">
-                            <InspectableOrderList orders={inspectable_orders} />
+                            <InspectableOrderList
+                                orders={inspectable_orders}
+                                canCreate={Boolean(can.create)}
+                            />
                         </CardContent>
                     </Card>
                 )}
@@ -322,7 +337,7 @@ export default function InspeksiQcIndex({
                 {/* Filter Bar Riwayat Inspeksi */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-lg border bg-card/60 backdrop-blur-xs">
                     <div className="grid flex-1 grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
-                        <div className="relative w-full min-w-0 sm:col-span-7 lg:col-span-8">
+                        <div className={cn('relative w-full min-w-0', showTenantFilters ? 'sm:col-span-12 lg:col-span-5' : 'sm:col-span-7 lg:col-span-8')}>
                             <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground pointer-events-none" />
                             <Input
                                 placeholder="Cari nomor PO, vendor, plat nomor, catatan..."
@@ -331,7 +346,7 @@ export default function InspeksiQcIndex({
                                 className="pl-9 h-9 w-full bg-background"
                             />
                         </div>
-                        <div className="w-full min-w-0 sm:col-span-5 lg:col-span-4">
+                        <div className={cn('w-full min-w-0', showTenantFilters ? 'sm:col-span-6 lg:col-span-4' : 'sm:col-span-5 lg:col-span-4')}>
                             <Select value={resultFilter} onValueChange={handleResultFilterChange}>
                                 <SelectTrigger className="h-9 text-sm w-full bg-background">
                                     <SelectValue placeholder="Semua Hasil Inspeksi" />
@@ -345,6 +360,28 @@ export default function InspeksiQcIndex({
                                 </SelectContent>
                             </Select>
                         </div>
+                        {showTenantFilters && (
+                            <div className="w-full min-w-0 sm:col-span-6 lg:col-span-3">
+                                <Select value={vendorUuid} onValueChange={handleVendorChange}>
+                                    <SelectTrigger className="h-9 text-sm w-full bg-background">
+                                        <SelectValue placeholder="Semua Vendor" />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        position="popper"
+                                        side="bottom"
+                                        align="start"
+                                        avoidCollisions={false}
+                                        className="max-h-60"
+                                    >
+                                        {vendorFilterOptions.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
                     </div>
 
                     {hasFilter && (

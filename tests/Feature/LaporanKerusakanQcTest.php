@@ -564,4 +564,66 @@ class LaporanKerusakanQcTest extends TestCase
             ])
             ->assertNotFound();
     }
+
+    public function test_tenant_can_filter_damage_reports_by_vendor_and_dispute_action_visibility_respects_role(): void
+    {
+        KerjaSama::create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $this->tenantA->id,
+            'vendor_id' => $this->vendorB->id,
+            'requested_by' => 'tenant',
+            'status' => StatusKerjaSama::Agreed->value,
+        ]);
+
+        [$poA, , $itemA1, $itemA2] = $this->createInTransitOrderWithTwoItems();
+        [$poB, , $itemB1, $itemB2] = $this->createInTransitOrderWithTwoItems(
+            tenant: $this->tenantA,
+            vendor: $this->vendorB,
+            creator: $this->purchasingA,
+            reporter: $this->vendorUserB,
+        );
+
+        $this->submitDamageInspectionReport($poA, $itemA1, $itemA2, PemicuSengketa::GoodsMismatch->value);
+        $this->submitDamageInspectionReport($poB, $itemB1, $itemB2, PemicuSengketa::QcRejected->value);
+
+        // Owner sees both damage reports with clean trigger labels and can.view_dispute = true
+        $this->actingAs($this->ownerA)
+            ->get('/inspeksi-qc/laporan-kerusakan')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('can.filter_tenant', true)
+                ->has('vendor_options', 2)
+                ->has('damage_reports.data', 2)
+                ->where('damage_reports.data.0.can.view_dispute', true)
+            );
+
+        // Filtering by vendor_uuid narrows to Vendor B with Mutu Ditolak label
+        $this->actingAs($this->ownerA)
+            ->get("/inspeksi-qc/laporan-kerusakan?vendor_uuid={$this->vendorB->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('damage_reports.data', 1)
+                ->where('damage_reports.data.0.dispute.trigger_type_label', 'Mutu Ditolak')
+            );
+
+        // QC Gudang sees report_additional_evidence = true and view_dispute = false
+        $this->actingAs($this->qcA)
+            ->get('/inspeksi-qc/laporan-kerusakan')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('damage_reports.data.0.can.view_dispute', false)
+                ->where('damage_reports.data.0.can.report_additional_evidence', true)
+            );
+
+        // Vendor A sees no vendor filter options and only their own damage reports
+        $this->actingAs($this->vendorUserA)
+            ->get("/inspeksi-qc/laporan-kerusakan?vendor_uuid={$this->vendorB->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('can.filter_tenant', false)
+                ->has('vendor_options', 0)
+                ->has('damage_reports.data', 1)
+                ->where('damage_reports.data.0.dispute.trigger_type_label', 'Kerusakan Fisik')
+            );
+    }
 }

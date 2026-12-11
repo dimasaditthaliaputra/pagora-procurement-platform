@@ -18,8 +18,8 @@ enum PemicuSengketa: string
     public function label(): string
     {
         return match ($this) {
-            self::GoodsMismatch => 'Barang Rusak / Tidak Sesuai Pesanan',
-            self::QcRejected => 'Hasil QC Ditolak (Mutu Tidak Sesuai)',
+            self::GoodsMismatch => 'Kerusakan Fisik',
+            self::QcRejected => 'Mutu Ditolak',
             self::QuantityMismatch => 'Jumlah Barang Tidak Sesuai Invoice',
             self::AmountMismatch => 'Nilai Tagihan Tidak Sesuai Kesepakatan',
             self::SettlementDisagreement => 'Ketidaksepakatan Penyelesaian Transaksi',

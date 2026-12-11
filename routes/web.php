@@ -303,7 +303,7 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
         ->group(function () {
             Route::get('/', 'index')->can('viewAny', PenerimaanBarang::class)->name('index');
             Route::get('/pesanan-in-transit', 'inTransitOrders')
-                ->can('create', PenerimaanBarang::class)
+                ->can('viewQueue', PenerimaanBarang::class)
                 ->name('in-transit.index');
             Route::get('/create', 'create')->can('create', PenerimaanBarang::class)->name('create');
             Route::post('/', 'store')->can('create', PenerimaanBarang::class)->name('store');

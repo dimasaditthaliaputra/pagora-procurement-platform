@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import {
     Calendar,
     ClipboardCheck,
+    FileText,
     Package,
     RefreshCw,
     Truck,
@@ -11,23 +12,23 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 
 export const INSPECTABLE_TABULAR_GRID =
-    'lg:grid lg:grid-cols-[minmax(180px,1.25fr)_minmax(200px,1.45fr)_minmax(140px,1fr)_200px] lg:items-center lg:gap-4';
+    'lg:grid lg:grid-cols-[minmax(180px,1.25fr)_minmax(200px,1.45fr)_minmax(150px,1fr)_200px] lg:items-center lg:gap-4';
 
 export function InspectableOrderTableHeader() {
     return (
         <div
             aria-hidden="true"
-            className={`hidden ${INSPECTABLE_TABULAR_GRID} rounded-lg border border-border/50 bg-muted/40 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground`}
+            className={`hidden ${INSPECTABLE_TABULAR_GRID} rounded-lg border border-border/50 bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground`}
         >
             <div>Nomor PO &amp; Vendor</div>
             <div>Jalur &amp; Armada Pengiriman</div>
-            <div>Muatan &amp; Estimasi Tiba</div>
-            <div className="text-right">Aksi Inspeksi QC</div>
+            <div>Muatan &amp; Perkiraan Tiba</div>
+            <div className="text-right">Aksi Inspeksi</div>
         </div>
     );
 }
 
-export function InspectableOrderCard({ order }) {
+export function InspectableOrderCard({ order, canCreate = false }) {
     return (
         <div
             className={`flex flex-col gap-3 rounded-xl border border-border/70 bg-card px-4 py-3.5 shadow-2xs transition-colors hover:border-sky-500/45 ${INSPECTABLE_TABULAR_GRID}`}
@@ -39,7 +40,7 @@ export function InspectableOrderCard({ order }) {
                         {order.po_number}
                     </span>
                     <Badge variant="sky" className="text-[10px] px-1.5 py-0">
-                        In Transit
+                        Dalam Pengiriman
                     </Badge>
                     {order.shipment?.is_reshipment && (
                         <Badge variant="warning" className="gap-1 text-[10px] px-1.5 py-0">
@@ -102,35 +103,58 @@ export function InspectableOrderCard({ order }) {
                 {order.shipment?.estimated_arrival_date && (
                     <span className="inline-flex items-center gap-1 text-muted-foreground tabular-nums">
                         <Calendar className="size-3 shrink-0" />
-                        ETA {formatDate(order.shipment.estimated_arrival_date)}
+                        Perkiraan Tiba: {formatDate(order.shipment.estimated_arrival_date)}
                     </span>
                 )}
             </div>
 
             {/* Kolom 4: Tombol Aksi Inspeksi */}
             <div className="flex items-center justify-end border-t border-border/60 pt-3 lg:border-t-0 lg:pt-0">
-                <Button
-                    asChild
-                    size="sm"
-                    className="h-9 w-full sm:w-auto px-3.5 text-xs font-semibold cursor-pointer shadow-2xs"
-                >
-                    <Link href={`/inspeksi-qc/create?po=${order.uuid}`}>
-                        <ClipboardCheck className="size-3.5" />
-                        Buat Form Pengecekan
-                    </Link>
-                </Button>
+                {canCreate ? (
+                    <Button
+                        asChild
+                        size="sm"
+                        className="h-9 w-full sm:w-auto px-3.5 text-xs font-semibold cursor-pointer shadow-2xs"
+                    >
+                        <Link href={`/inspeksi-qc/create?po=${order.uuid}`}>
+                            <ClipboardCheck className="size-3.5" />
+                            Buat Form Pengecekan
+                        </Link>
+                    </Button>
+                ) : (
+                    <Button
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        className="h-9 w-full sm:w-auto px-3.5 text-xs font-semibold cursor-pointer bg-background"
+                    >
+                        <Link href={order.shipment?.uuid ? `/pengiriman/${order.shipment.uuid}` : `/purchase-order/${order.uuid}`}>
+                            {order.shipment?.uuid ? (
+                                <>
+                                    <Truck className="size-3.5" />
+                                    Lihat Pengiriman
+                                </>
+                            ) : (
+                                <>
+                                    <FileText className="size-3.5" />
+                                    Lihat Detail PO
+                                </>
+                            )}
+                        </Link>
+                    </Button>
+                )}
             </div>
         </div>
     );
 }
 
-export function InspectableOrderList({ orders = [] }) {
+export function InspectableOrderList({ orders = [], canCreate = false }) {
     return (
         <div className="space-y-2.5">
             <InspectableOrderTableHeader />
             <div className="space-y-2.5">
                 {orders.map((order) => (
-                    <InspectableOrderCard key={order.uuid} order={order} />
+                    <InspectableOrderCard key={order.uuid} order={order} canCreate={canCreate} />
                 ))}
             </div>
         </div>

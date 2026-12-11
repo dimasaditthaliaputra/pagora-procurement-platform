@@ -790,4 +790,85 @@ class InspeksiQcTest extends TestCase
         $this->actingAs($this->vendorUserA)->get('/inspeksi-qc/pesanan-in-transit')->assertForbidden();
         $this->actingAs($this->superadmin)->get('/inspeksi-qc/pesanan-in-transit')->assertForbidden();
     }
+
+    public function test_owner_can_monitor_inspectable_queue_and_tenant_can_filter_receipts_by_vendor(): void
+    {
+        KerjaSama::create([
+            'uuid' => (string) Str::uuid(),
+            'tenant_id' => $this->tenantA->id,
+            'vendor_id' => $this->vendorB->id,
+            'requested_by' => 'tenant',
+            'status' => StatusKerjaSama::Agreed->value,
+        ]);
+
+        [$poA, , $itemA1, $itemA2] = $this->createInTransitOrderWithTwoItems();
+        [$poB] = $this->createInTransitOrderWithTwoItems(
+            tenant: $this->tenantA,
+            vendor: $this->vendorB,
+            creator: $this->purchasingA,
+            reporter: $this->vendorUserB,
+        );
+
+        // Owner sees awaiting-inspection queue for monitoring even when can.create is false by default
+        $this->actingAs($this->ownerA)
+            ->get('/inspeksi-qc')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('InspeksiQc/Index')
+                ->where('can.create', false)
+                ->where('can.view_queue', true)
+                ->where('can.filter_tenant', true)
+                ->has('inspectable_orders', 2)
+                ->has('vendor_options', 2)
+            );
+
+        $this->actingAs($this->ownerA)
+            ->get('/inspeksi-qc/pesanan-in-transit')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('can.create', false)
+                ->has('orders.data', 2)
+            );
+
+        // Perform QC on PO A only so receipts table has Vendor A receipt; verify clean result label & vendor filter
+        $this->actingAs($this->qcA)->post('/inspeksi-qc', [
+            'purchase_order_uuid' => $poA->uuid,
+            'matched_plate_number' => 'L 8821 PG',
+            'items' => [
+                [
+                    'po_item_uuid' => $itemA1->uuid,
+                    'status' => StatusItemPenerimaan::Accepted->value,
+                    'received_quantity' => 500,
+                ],
+                [
+                    'po_item_uuid' => $itemA2->uuid,
+                    'status' => StatusItemPenerimaan::Accepted->value,
+                    'received_quantity' => 300,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $this->actingAs($this->ownerA)
+            ->get("/inspeksi-qc?vendor_uuid={$this->vendorA->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('receipts.data', 1)
+                ->where('receipts.data.0.overall_result_label', 'Disetujui Lengkap')
+            );
+
+        $this->actingAs($this->ownerA)
+            ->get("/inspeksi-qc?vendor_uuid={$this->vendorB->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('receipts.data', 0)
+            );
+
+        $this->actingAs($this->vendorUserA)
+            ->get('/inspeksi-qc')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('can.filter_tenant', false)
+                ->has('vendor_options', 0)
+            );
+    }
 }

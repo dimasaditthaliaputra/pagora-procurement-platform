@@ -104,7 +104,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
                 $poQuery->where('perusahaan_buyer_id', $tenantId);
             });
 
-        return $this->applyFiltersAndPaginate($query, $filters, $perPage);
+        return $this->applyFiltersAndPaginate($query, $filters, $perPage, true);
     }
 
     /**
@@ -122,7 +122,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
                     ->where('status', '!=', StatusPurchaseOrder::Draft->value);
             });
 
-        return $this->applyFiltersAndPaginate($query, $filters, $perPage);
+        return $this->applyFiltersAndPaginate($query, $filters, $perPage, false);
     }
 
     /**
@@ -140,7 +140,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
                 $poQuery->where('perusahaan_buyer_id', $tenantId);
             });
 
-        return $this->applyDamageFiltersAndPaginate($query, $filters, $perPage);
+        return $this->applyDamageFiltersAndPaginate($query, $filters, $perPage, true);
     }
 
     /**
@@ -159,7 +159,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
                     ->where('status', '!=', StatusPurchaseOrder::Draft->value);
             });
 
-        return $this->applyDamageFiltersAndPaginate($query, $filters, $perPage);
+        return $this->applyDamageFiltersAndPaginate($query, $filters, $perPage, false);
     }
 
     /**
@@ -629,7 +629,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
      * @param  array<string, mixed>  $filters
      * @return LengthAwarePaginator<PenerimaanBarang>
      */
-    private function applyFiltersAndPaginate(Builder $query, array $filters, int $perPage): LengthAwarePaginator
+    private function applyFiltersAndPaginate(Builder $query, array $filters, int $perPage, bool $isTenant): LengthAwarePaginator
     {
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $search = trim((string) ($filters['search'] ?? ''));
@@ -654,6 +654,11 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
             $query->whereHas('items', fn (Builder $q) => $q->where('status', StatusItemPenerimaan::Rejected->value));
         }
 
+        $vendorUuid = trim((string) ($filters['vendor_uuid'] ?? ''));
+        if ($isTenant && $vendorUuid !== '' && $vendorUuid !== 'all') {
+            $query->whereHas('purchaseOrder.vendor', fn (Builder $vq) => $vq->where('uuid', $vendorUuid));
+        }
+
         $sort = in_array($filters['sort'] ?? null, self::SORTABLE, true)
             ? (string) $filters['sort']
             : 'inspected_at';
@@ -667,13 +672,13 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
     }
 
     /**
-     * Apply search, trigger_type & dispute_status filters, whitelisted sort, and pagination on damage reports.
+     * Apply search, trigger_type, dispute_status & vendor filters, whitelisted sort, and pagination on damage reports.
      *
      * @param  Builder<PenerimaanBarangItem>  $query
      * @param  array<string, mixed>  $filters
      * @return LengthAwarePaginator<PenerimaanBarangItem>
      */
-    private function applyDamageFiltersAndPaginate(Builder $query, array $filters, int $perPage): LengthAwarePaginator
+    private function applyDamageFiltersAndPaginate(Builder $query, array $filters, int $perPage, bool $isTenant): LengthAwarePaginator
     {
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $search = trim((string) ($filters['search'] ?? ''));
@@ -702,6 +707,11 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
         $disputeStatus = trim((string) ($filters['dispute_status'] ?? ''));
         if ($disputeStatus !== '' && $disputeStatus !== 'all') {
             $query->whereHas('poItem.sengketa', fn (Builder $sq) => $sq->where('status', $disputeStatus));
+        }
+
+        $vendorUuid = trim((string) ($filters['vendor_uuid'] ?? ''));
+        if ($isTenant && $vendorUuid !== '' && $vendorUuid !== 'all') {
+            $query->whereHas('goodsReceipt.purchaseOrder.vendor', fn (Builder $vq) => $vq->where('uuid', $vendorUuid));
         }
 
         $sort = in_array($filters['sort'] ?? null, self::DAMAGE_SORTABLE, true)

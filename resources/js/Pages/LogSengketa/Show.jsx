@@ -271,20 +271,36 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                         <DokumenPenyelesaianCard dispute={dispute} />
 
                         {/* Riwayat Smart Negotiation Chat */}
-                        <Card className="shadow-sm">
-                            <CardHeader className="border-b">
-                                <CardTitle className="text-base font-semibold flex items-center gap-2">
-                                    <MessagesSquare className="size-4 text-primary" />
-                                    Riwayat Negosiasi PO
-                                    <Badge variant="outline" className="ml-auto">{messages.length} pesan</Badge>
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-5">
-                                {messages.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        Tidak ada riwayat negosiasi untuk Purchase Order ini.
-                                    </p>
-                                ) : (
+                        {messages.length === 0 ? (
+                            <Card size="sm" className="shadow-sm py-3">
+                                <CardContent className="px-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                                        <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                                            <MessagesSquare className="size-4 text-muted-foreground shrink-0" />
+                                            Riwayat Negosiasi PO
+                                        </span>
+                                        <span className="text-muted-foreground hidden sm:inline" aria-hidden="true">
+                                            ·
+                                        </span>
+                                        <p className="text-xs text-muted-foreground">
+                                            Tidak ada riwayat negosiasi untuk Purchase Order ini.
+                                        </p>
+                                    </div>
+                                    <Badge variant="outline" className="text-muted-foreground shrink-0">
+                                        0 pesan
+                                    </Badge>
+                                </CardContent>
+                            </Card>
+                        ) : (
+                            <Card className="shadow-sm">
+                                <CardHeader className="border-b">
+                                    <CardTitle className="text-base font-semibold flex items-center gap-2">
+                                        <MessagesSquare className="size-4 text-primary" />
+                                        Riwayat Negosiasi PO
+                                        <Badge variant="outline" className="ml-auto">{messages.length} pesan</Badge>
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="p-5">
                                     <div className="max-h-96 overflow-y-auto space-y-3 pr-1">
                                         {messages.map((msg) => (
                                             <div
@@ -315,9 +331,9 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                             </div>
                                         ))}
                                     </div>
-                                )}
-                            </CardContent>
-                        </Card>
+                                </CardContent>
+                            </Card>
+                        )}
 
                         {/* Jejak Audit Log Sengketa */}
                         <Card className="shadow-sm">

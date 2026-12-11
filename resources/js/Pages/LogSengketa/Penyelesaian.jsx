@@ -38,6 +38,14 @@ const RESOLUTION_NOTES_PLACEHOLDERS = {
 
 const invalidClass = (error) => error && 'border-destructive focus-visible:ring-destructive';
 
+function getLocalToday() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 function FieldError({ message }) {
     return message ? <p className="text-xs font-medium text-destructive">{message}</p> : null;
 }
@@ -58,7 +66,7 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
     const allRejectedItems = options.returnable_items ?? [];
     const reshipmentItems = options.reshipment_items ?? [];
     const returnable = allRejectedItems.filter((item) => item.remaining_quantity > 0);
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalToday();
 
     const available = {
         reshipment: options.can_reship,
@@ -108,14 +116,20 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
         }
 
         if (data.resolution_type === 'return') {
+            if (data.document_date && data.document_date < today) {
+                found.document_date = 'Tanggal retur minimal hari ini atau setelahnya.';
+            }
             const chosen = data.rows.filter((row) => row.selected);
             if (chosen.length === 0) found.items = 'Pilih minimal 1 item yang diretur.';
             data.rows.forEach((row, index) => {
                 if (!row.selected) return;
+                const maxQty = returnable[index].remaining_quantity;
+                const minQty = Math.min(1, maxQty);
                 const quantity = Number(row.quantity);
-                if (!row.quantity || quantity <= 0) found[`rows.${index}.quantity`] = 'Kuantitas retur harus lebih dari 0.';
-                else if (quantity > returnable[index].remaining_quantity) {
-                    found[`rows.${index}.quantity`] = `Maksimal ${formatNumber(returnable[index].remaining_quantity)} ${returnable[index].unit}.`;
+                if (!row.quantity || Number.isNaN(quantity) || quantity < minQty) {
+                    found[`rows.${index}.quantity`] = `Kuantitas retur minimal ${formatNumber(minQty)} ${returnable[index].unit}.`;
+                } else if (quantity > maxQty) {
+                    found[`rows.${index}.quantity`] = `Maksimal ${formatNumber(maxQty)} ${returnable[index].unit}.`;
                 }
             });
         }
@@ -211,8 +225,20 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                         aria-checked={active}
                                         disabled={!enabled || processing}
                                         onClick={() => {
-                                            setData('resolution_type', option.value);
-                                            clearErrors('resolution_type');
+                                            setData((prev) => {
+                                                let nextDate = prev.document_date || today;
+                                                if (option.value === 'return' && nextDate < today) {
+                                                    nextDate = today;
+                                                } else if (option.value === 'credit_note' && nextDate > today) {
+                                                    nextDate = today;
+                                                }
+                                                return {
+                                                    ...prev,
+                                                    resolution_type: option.value,
+                                                    document_date: nextDate,
+                                                };
+                                            });
+                                            clearErrors('resolution_type', 'document_date');
                                         }}
                                         className={cn(
                                             'rounded-lg border p-3 text-left space-y-1 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
@@ -357,11 +383,47 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                                         id={`row_qty_${index}`}
                                                         type="number"
                                                         inputMode="decimal"
-                                                        min="0"
+                                                        min={Math.min(1, item.remaining_quantity)}
+                                                        max={item.remaining_quantity}
                                                         step="any"
                                                         value={row.quantity}
                                                         disabled={processing}
-                                                        onChange={(e) => updateRow(index, { quantity: e.target.value })}
+                                                        onWheel={(e) => e.currentTarget.blur()}
+                                                        onKeyDown={(e) => {
+                                                            if (['-', '+', 'e', 'E'].includes(e.key)) {
+                                                                e.preventDefault();
+                                                            }
+                                                        }}
+                                                        onChange={(e) => {
+                                                            const maxQty = item.remaining_quantity;
+                                                            const minQty = Math.min(1, maxQty);
+                                                            const raw = e.target.value.replace(/-/g, '');
+                                                            if (raw === '') {
+                                                                updateRow(index, { quantity: '' });
+                                                                return;
+                                                            }
+                                                            const parsed = Number(raw);
+                                                            if (Number.isNaN(parsed)) return;
+                                                            if (parsed > maxQty) {
+                                                                updateRow(index, { quantity: String(maxQty) });
+                                                                return;
+                                                            }
+                                                            if (minQty >= 1 && parsed < 1) {
+                                                                updateRow(index, { quantity: '1' });
+                                                                return;
+                                                            }
+                                                            updateRow(index, { quantity: raw });
+                                                        }}
+                                                        onBlur={() => {
+                                                            const maxQty = item.remaining_quantity;
+                                                            const minQty = Math.min(1, maxQty);
+                                                            const parsed = Number(row.quantity);
+                                                            if (!row.quantity || Number.isNaN(parsed) || parsed < minQty) {
+                                                                updateRow(index, { quantity: String(minQty) });
+                                                            } else if (parsed > maxQty) {
+                                                                updateRow(index, { quantity: String(maxQty) });
+                                                            }
+                                                        }}
                                                         aria-invalid={Boolean(error)}
                                                         className={invalidClass(error)}
                                                     />
@@ -374,7 +436,7 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                                         value={row.notes}
                                                         disabled={processing}
                                                         onChange={(e) => updateRow(index, { notes: e.target.value })}
-                                                        placeholder="Opsional"
+                                                        placeholder="Contoh: 3 karung kemasan robek dan isi lembap"
                                                     />
                                                 </div>
                                             </div>
@@ -388,11 +450,12 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                 <Input
                                     id="document_date"
                                     type="date"
-                                    max={today}
+                                    min={today}
                                     value={data.document_date}
                                     disabled={processing}
                                     onChange={(e) => {
-                                        setData('document_date', e.target.value);
+                                        const nextVal = e.target.value;
+                                        setData('document_date', nextVal && nextVal < today ? today : nextVal);
                                         clearErrors('document_date');
                                     }}
                                     aria-invalid={Boolean(errors.document_date)}

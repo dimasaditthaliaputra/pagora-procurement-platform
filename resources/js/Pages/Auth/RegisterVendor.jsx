@@ -1636,7 +1636,7 @@ export default function RegisterVendor({
                                                 id="postal_code"
                                                 type="text"
                                                 inputMode="numeric"
-                                                placeholder="17530"
+                                                placeholder="Contoh: 17530"
                                                 value={data.postal_code}
                                                 onPaste={(e) => {
                                                     e.preventDefault();

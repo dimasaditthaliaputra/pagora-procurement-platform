@@ -70,22 +70,13 @@ export default function HeroSection({ isAuthenticated, appName, logoUrl }) {
                 <p className="mt-4 max-w-[600px] animate-fade-in-up type-body-m text-warm-60 [animation-delay:80ms]">
                     Harga Pagu dari data Bank Indonesia, negosiasi per item, hingga 3-Way Matching sebelum pembayaran, dalam satu portal.
                 </p>
-                <div className="mt-6 flex w-full animate-fade-in-up flex-col items-center justify-center gap-3 [animation-delay:160ms] tab:w-auto tab:flex-row">
-                    {isAuthenticated ? (
+                {isAuthenticated && (
+                    <div className="mt-6 flex w-full animate-fade-in-up flex-col items-center justify-center gap-3 [animation-delay:160ms] tab:w-auto tab:flex-row">
                         <LandingButton href="/dashboard" size="responsive">
                             Buka Dasbor
                         </LandingButton>
-                    ) : (
-                        <>
-                            <LandingButton href="/register" size="responsive">
-                                Daftar sebagai Perusahaan
-                            </LandingButton>
-                            <LandingButton href="/register/vendor" variant="secondary" size="responsive">
-                                Daftar sebagai Vendor
-                            </LandingButton>
-                        </>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
 
             <div aria-hidden="true" className="landing-container relative mt-10 flex justify-center pb-12 [perspective:1600px] desk:mt-9 desk:pb-10">

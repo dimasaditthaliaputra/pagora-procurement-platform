@@ -113,6 +113,15 @@ class KomoditasService
             $data['slug'] = $this->generateUniqueSlug((string) ($data['name'] ?? ''));
             $data['uuid'] = (string) Str::uuid();
 
+            if (empty($data['sku'])) {
+                $categoryName = $data['commodity_category_id']
+                    ? $this->categoryRepository->getActive()->firstWhere('id', $data['commodity_category_id'])?->name
+                    : null;
+                $data['sku'] = $this->generateUniqueSku((string) ($data['name'] ?? ''), $categoryName);
+            } else {
+                $data['sku'] = Str::upper(trim((string) $data['sku']));
+            }
+
             if (! isset($data['is_active'])) {
                 $data['is_active'] = true;
             }
@@ -247,6 +256,43 @@ class KomoditasService
         }
 
         return $slug;
+    }
+
+    /**
+     * Generate unique SKU code from commodity name & category (e.g. BS-PPK-01).
+     */
+    public function generateUniqueSku(string $name, ?string $categoryName = null, ?string $ignoreUuid = null): string
+    {
+        $buildInitials = static function (?string $text, string $fallback): string {
+            if (! $text) {
+                return $fallback;
+            }
+            $words = preg_split('/[^A-Za-z0-9]+/', Str::upper(trim($text)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            if (count($words) >= 2) {
+                return substr(implode('', array_map(fn (string $w): string => $w[0], $words)), 0, 3);
+            }
+            if (count($words) === 1) {
+                return substr($words[0], 0, 3);
+            }
+
+            return $fallback;
+        };
+
+        $nameCode = $buildInitials($name, 'KMD');
+        $catCode = $buildInitials($categoryName, 'GEN');
+        $prefix = "{$nameCode}-{$catCode}";
+
+        $counter = 1;
+        do {
+            $candidate = sprintf('%s-%02d', $prefix, $counter);
+            $exists = Komoditas::query()
+                ->where('sku', $candidate)
+                ->when($ignoreUuid, fn ($q) => $q->where('uuid', '!=', $ignoreUuid))
+                ->exists();
+            $counter++;
+        } while ($exists);
+
+        return $candidate;
     }
 
     /**

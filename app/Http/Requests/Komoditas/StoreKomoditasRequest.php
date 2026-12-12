@@ -13,19 +13,11 @@ use Illuminate\Validation\Rule;
 
 class StoreKomoditasRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return $this->user()?->can('create', Komoditas::class) ?? false;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         return [
@@ -54,13 +46,13 @@ class StoreKomoditasRequest extends FormRequest
                 $this->knownBankIndonesiaCode(...),
             ],
             'sku' => [
-                'nullable',
+                'required',
                 'string',
                 'max:50',
                 Rule::unique('commodities', 'sku')->whereNull('deleted_at'),
             ],
             'commodity_category_uuid' => [
-                'nullable',
+                'required',
                 'uuid',
                 Rule::exists('commodity_categories', 'uuid')->where('is_active', true)->whereNull('deleted_at'),
             ],
@@ -69,11 +61,6 @@ class StoreKomoditasRequest extends FormRequest
         ];
     }
 
-    /**
-     * Get custom validation messages in Indonesian.
-     *
-     * @return array<string, string>
-     */
     public function messages(): array
     {
         return [
@@ -89,8 +76,10 @@ class StoreKomoditasRequest extends FormRequest
             'api_reference_code.max' => 'Kode referensi API maksimal 50 karakter.',
             'api_reference_code.regex' => 'Kode komoditas Bank Indonesia tidak valid.',
             'api_reference_code.unique' => 'Komoditas Bank Indonesia ini sudah dipetakan ke komoditas lain.',
+            'sku.required' => 'SKU / Kode Material wajib diisi.',
             'sku.unique' => 'SKU komoditas sudah digunakan.',
             'sku.max' => 'SKU tidak boleh lebih dari 50 karakter.',
+            'commodity_category_uuid.required' => 'Kategori bahan wajib dipilih.',
             'commodity_category_uuid.exists' => 'Kategori yang dipilih tidak valid.',
             'commodity_category_uuid.uuid' => 'Kategori yang dipilih tidak valid.',
             'specification.max' => 'Spesifikasi tidak boleh lebih dari 2000 karakter.',
@@ -98,9 +87,6 @@ class StoreKomoditasRequest extends FormRequest
         ];
     }
 
-    /**
-     * Only checked while the Bank Indonesia list can be loaded, so the form keeps working when the price service is down.
-     */
     private function knownBankIndonesiaCode(string $attribute, mixed $value, Closure $fail): void
     {
         $bankIndonesia = app(KomoditasService::class)->getBiCommodityOptions();

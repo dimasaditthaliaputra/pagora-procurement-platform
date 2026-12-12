@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
-import { Save } from 'lucide-react';
+import { Save, Sparkles } from 'lucide-react';
 import { cn, sortCategoriesWithLainnyaLast } from '@/lib/utils';
 import { notify } from '@/lib/notify';
 import { Button } from '@/Components/ui/button';
@@ -19,6 +20,32 @@ import {
 import { LoadingButton } from '@/Components/loading-button';
 import { isShrinkageTolerance } from '@/lib/validators';
 
+function buildInitials(text, fallback) {
+    if (!text || !text.trim()) return fallback;
+    const words = text
+        .trim()
+        .toUpperCase()
+        .split(/[^A-Z0-9]+/)
+        .filter(Boolean);
+
+    if (words.length >= 2) {
+        return words
+            .map((w) => w[0])
+            .join('')
+            .slice(0, 3);
+    }
+    if (words.length === 1) {
+        return words[0].slice(0, 3);
+    }
+    return fallback;
+}
+
+function generateAutoSku(name, categoryName, uniqueSeq = '01') {
+    const nameCode = buildInitials(name, 'KMD');
+    const catCode = buildInitials(categoryName, 'GEN');
+    return `${nameCode}-${catCode}-${uniqueSeq}`;
+}
+
 export function KomoditasForm({
     initialData = null,
     isEdit = false,
@@ -36,6 +63,37 @@ export function KomoditasForm({
         specification: initialData?.specification ?? '',
         is_active: initialData?.is_active ?? true,
     });
+
+    // Jika mode edit dan sudah punya SKU, anggap manual agar tidak berubah otomatis saat edit nama/kategori
+    const [isSkuManual, setIsSkuManual] = useState(Boolean(isEdit && initialData?.sku));
+    // Suffix unik 2 digit/karakter per sesi form agar tidak bentrok
+    const [sessionSeq] = useState(() =>
+        String(Math.floor(1 + Math.random() * 89)).padStart(2, '0')
+    );
+
+    const getCategoryNameByUuid = (uuid) =>
+        category_options.find((c) => c.uuid === uuid)?.name ?? '';
+
+    const syncAutoSku = (nextName, nextCategoryUuid, force = false) => {
+        if (isSkuManual && !force) return;
+        if (!nextName.trim() && !nextCategoryUuid) {
+            setData('sku', '');
+            return;
+        }
+        const catName = getCategoryNameByUuid(nextCategoryUuid);
+        const generated = generateAutoSku(nextName, catName, sessionSeq);
+        setData('sku', generated);
+        if (errors.sku) clearErrors('sku');
+    };
+
+    const handleRegenerateSku = () => {
+        const randomSeq = String(Math.floor(1 + Math.random() * 98)).padStart(2, '0');
+        const catName = getCategoryNameByUuid(data.commodity_category_uuid);
+        const generated = generateAutoSku(data.name, catName, randomSeq);
+        setIsSkuManual(false);
+        setData('sku', generated);
+        if (errors.sku) clearErrors('sku');
+    };
 
     // Keep a stored code selectable even if Bank Indonesia no longer lists it.
     const biOptions = bi_commodities.options.some((option) => option.value === data.api_reference_code) || !data.api_reference_code
@@ -55,13 +113,21 @@ export function KomoditasForm({
             hasError = true;
         }
 
-        if (data.sku && data.sku.trim().length > 50) {
+        if (!data.sku || !data.sku.trim()) {
+            setError('sku', 'SKU / Kode Material wajib diisi.');
+            hasError = true;
+        } else if (data.sku.trim().length > 50) {
             setError('sku', 'SKU tidak boleh lebih dari 50 karakter.');
             hasError = true;
         }
 
         if (!data.unit) {
             setError('unit', 'Satuan komoditas wajib dipilih.');
+            hasError = true;
+        }
+
+        if (!data.commodity_category_uuid) {
+            setError('commodity_category_uuid', 'Kategori bahan wajib dipilih.');
             hasError = true;
         }
 
@@ -142,12 +208,15 @@ export function KomoditasForm({
                                 </Label>
                                 <Input
                                     id="name"
+                                    required
                                     maxLength={150}
                                     placeholder="Contoh: Beras Premium IR-64, Gula Pasir Rafinasi"
                                     value={data.name}
                                     onChange={(e) => {
-                                        setData('name', e.target.value);
+                                        const val = e.target.value;
+                                        setData('name', val);
                                         if (errors.name) clearErrors('name');
+                                        syncAutoSku(val, data.commodity_category_uuid);
                                     }}
                                     aria-invalid={Boolean(errors.name)}
                                     className={cn('h-9', errors.name && 'border-destructive focus-visible:ring-destructive')}
@@ -160,20 +229,33 @@ export function KomoditasForm({
                             </div>
 
                             <div className="grid gap-1.5">
-                                <Label htmlFor="sku" className={cn('text-sm', errors.sku && 'text-destructive')}>
-                                    SKU / Kode Material
-                                </Label>
+                                <div className="flex items-center justify-between gap-2">
+                                    <Label htmlFor="sku" className={cn('text-sm', errors.sku && 'text-destructive')}>
+                                        SKU / Kode Material <span className="text-rose-500">*</span>
+                                    </Label>
+                                    <button
+                                        type="button"
+                                        onClick={handleRegenerateSku}
+                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                                    >
+                                        <Sparkles className="size-3" />
+                                        Generate Otomatis
+                                    </button>
+                                </div>
                                 <Input
                                     id="sku"
+                                    required
                                     maxLength={50}
-                                    placeholder="Contoh: RAW-BRS-001"
+                                    placeholder="Contoh: BS-PPK-01"
                                     value={data.sku}
                                     onChange={(e) => {
-                                        setData('sku', e.target.value.toUpperCase());
+                                        const val = e.target.value.toUpperCase();
+                                        setIsSkuManual(true);
+                                        setData('sku', val);
                                         if (errors.sku) clearErrors('sku');
                                     }}
                                     aria-invalid={Boolean(errors.sku)}
-                                    className={cn('h-9', errors.sku && 'border-destructive focus-visible:ring-destructive')}
+                                    className={cn('h-9 font-mono', errors.sku && 'border-destructive focus-visible:ring-destructive')}
                                 />
                                 {errors.sku && (
                                     <p className="text-xs font-medium text-destructive">
@@ -207,7 +289,7 @@ export function KomoditasForm({
 
                             <div className="grid gap-1.5">
                                 <Label htmlFor="commodity_category_uuid" className={cn('text-sm', errors.commodity_category_uuid && 'text-destructive')}>
-                                    Kategori Bahan
+                                    Kategori Bahan <span className="text-rose-500">*</span>
                                 </Label>
                                 <Combobox
                                     options={formattedKategoriOptions}
@@ -215,6 +297,7 @@ export function KomoditasForm({
                                     onChange={(val) => {
                                         setData('commodity_category_uuid', val);
                                         if (errors.commodity_category_uuid) clearErrors('commodity_category_uuid');
+                                        syncAutoSku(data.name, val);
                                     }}
                                     placeholder="Pilih kategori bahan..."
                                     searchPlaceholder="Cari kategori (Beras, Minyak...)"
@@ -254,7 +337,6 @@ export function KomoditasForm({
                                     placeholder="Contoh: 2.5"
                                     value={data.default_shrinkage_tolerance ?? ''}
                                     onKeyDown={(e) => {
-                                        // Tolak koma, eksponen (e/E), serta tanda plus/minus secara langsung
                                         if (e.key === ',' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '-') {
                                             e.preventDefault();
                                         }
@@ -263,7 +345,6 @@ export function KomoditasForm({
                                         const pasted = e.clipboardData.getData('text');
                                         if (pasted.includes(',')) {
                                             e.preventDefault();
-                                            // Cegah jika mengandung koma dan bukan format titik yang sah
                                             const sanitized = pasted.replace(/,/g, '.');
                                             if (/^(?:100(?:\.0{0,2})?|[0-9]{0,2}(?:\.[0-9]{0,2})?)$/.test(sanitized)) {
                                                 setData('default_shrinkage_tolerance', sanitized);
@@ -273,7 +354,6 @@ export function KomoditasForm({
                                     }}
                                     onChange={(e) => {
                                         const val = e.target.value;
-                                        // Guard format: hanya izinkan string kosong atau desimal bertitik (0-100, maks 2 desimal)
                                         if (val === '' || /^(?:100(?:\.0{0,2})?|[0-9]{0,2}(?:\.[0-9]{0,2})?)$/.test(val)) {
                                             setData('default_shrinkage_tolerance', val);
                                             if (errors.default_shrinkage_tolerance) clearErrors('default_shrinkage_tolerance');

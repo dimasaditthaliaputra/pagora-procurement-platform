@@ -1475,7 +1475,7 @@ export default function Register({ google_user = null, status = null, acceptance
                                                     setData('kode_pos', limitPostalCodeInput(e.target.value));
                                                     if (errors.kode_pos) clearErrors('kode_pos');
                                                 }}
-                                                placeholder="17530"
+                                                placeholder="Contoh: 17530"
                                                 aria-invalid={!!errors.kode_pos}
                                                 disabled={processing}
                                                 className={cn(

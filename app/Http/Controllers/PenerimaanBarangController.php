@@ -18,6 +18,7 @@ use App\Http\Resources\PenerimaanBarangResource;
 use App\Models\PenerimaanBarang;
 use App\Models\User;
 use App\Services\PenerimaanBarangService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -643,29 +644,29 @@ class PenerimaanBarangController extends Controller
         ]);
     }
 
-public function downloadPdf(Request $request, string $uuid): \Illuminate\Http\Response    {
+    public function downloadPdf(Request $request, string $uuid): \Illuminate\Http\Response
+    {
         $user = $request->user();
-        if (! $user instanceof \App\Models\User) {
+        if (! $user instanceof User) {
             abort(401, 'Sesi tidak valid.');
         }
 
-        $query = \App\Models\PenerimaanBarang::query()
-            ->with(['purchaseOrder.tenant', 'purchaseOrder.vendor', 'shipment', 'inspector', 'items.poItem.komoditas'])
-            ->where('uuid', $uuid);
+        try {
+            $receipt = $this->penerimaanService->findByUuidForUser($user, $uuid);
+            $receipt->loadMissing(['purchaseOrder.tenant', 'purchaseOrder.vendor', 'shipment', 'inspector', 'items.poItem.komoditas']);
 
-        if ($user->vendor_id !== null) {
-            $query->whereHas('purchaseOrder', fn ($q) => $q->where('vendor_id', $user->vendor_id));
-        } elseif (! $user->isSuperadmin() && $user->tenant_id !== null) {
-            $query->whereHas('purchaseOrder', fn ($q) => $q->where('perusahaan_buyer_id', $user->tenant_id));
+            $nomorPo = (string) ($receipt->purchaseOrder->nomor_po ?? $receipt->uuid);
+            $safeNumber = (string) preg_replace('/[^A-Za-z0-9._-]/', '-', $nomorPo);
+
+            $pdf = Pdf::loadView('pdf.berita-acara-qc', [
+                'receipt' => $receipt,
+            ])->setPaper('a4', 'portrait');
+
+            return $pdf->download('berita-acara-qc-'.$safeNumber.'.pdf');
+        } catch (AuthorizationException $e) {
+            abort(403, $e->getMessage());
+        } catch (ModelNotFoundException) {
+            abort(404, 'Data hasil inspeksi QC tidak ditemukan.');
         }
-
-        $receipt = $query->firstOrFail();
-        $nomorPo = $receipt->purchaseOrder->nomor_po ?? $receipt->uuid;
-
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.berita-acara-qc', [
-            'receipt' => $receipt,
-        ])->setPaper('a4', 'portrait');
-
-        return $pdf->download('berita-acara-qc-'.$nomorPo.'.pdf');
     }
 }

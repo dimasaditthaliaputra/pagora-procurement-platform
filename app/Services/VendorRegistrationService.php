@@ -229,19 +229,13 @@ class VendorRegistrationService
         // Stored before the transaction so every uploaded file is removed if any database write fails.
         $storedDocuments = $this->storeLegalDocuments((array) ($data['legal_documents'] ?? []), $data);
         $storedPaths = array_column($storedDocuments, 'file_path');
+        $logoFile = $data['logo'] ?? null;
+        $logoPath = $logoFile instanceof UploadedFile
+            ? $this->fileStorage->store($logoFile, 'company-logos/vendors', 'public', uuidName: true)
+            : null;
 
-        $vendor = $this->fileStorage->rollbackOnFailure(self::DOCUMENT_DISK, $storedPaths, function () use (
-            $data,
-            $categories,
-            $accountName,
-            $accountEmail,
-            $accountPassword,
-            $invitationToken,
-            $storedDocuments,
-            $isGoogleRegistration,
-            $googleUser
-        ): Vendor {
-            return DB::transaction(function () use (
+        try {
+            $vendor = $this->fileStorage->rollbackOnFailure(self::DOCUMENT_DISK, $storedPaths, function () use (
                 $data,
                 $categories,
                 $accountName,
@@ -249,88 +243,107 @@ class VendorRegistrationService
                 $accountPassword,
                 $invitationToken,
                 $storedDocuments,
+                $logoPath,
                 $isGoogleRegistration,
                 $googleUser
             ): Vendor {
-                $baseSlug = Str::slug((string) $data['company_name']);
+                return DB::transaction(function () use (
+                    $data,
+                    $categories,
+                    $accountName,
+                    $accountEmail,
+                    $accountPassword,
+                    $invitationToken,
+                    $storedDocuments,
+                    $logoPath,
+                    $isGoogleRegistration,
+                    $googleUser
+                ): Vendor {
+                    $baseSlug = Str::slug((string) $data['company_name']);
 
-                $vendor = $this->vendorRepository->create([
-                    'company_name' => trim((string) $data['company_name']),
-                    'business_entity' => strtolower(trim((string) ($data['business_entity'] ?? 'pt'))),
-                    'slug' => $baseSlug.'-'.Str::lower(Str::random(6)),
-                    'tax_number' => NpwpHelper::normalize((string) $data['tax_number']),
-                    'is_pkp' => filter_var($data['is_pkp'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                    'contact_email' => strtolower(trim((string) $data['contact_email'])),
-                    'phone' => (string) $data['phone'],
-                    'address' => trim((string) $data['address']),
-                    'city' => filled($data['city'] ?? null) ? trim((string) $data['city']) : null,
-                    'province' => filled($data['province'] ?? null) ? trim((string) $data['province']) : null,
-                    'postal_code' => filled($data['postal_code'] ?? null) ? trim((string) $data['postal_code']) : null,
-                    'kategori_komoditas' => $categories->pluck('name')->implode(', '),
-                    'verification_status' => VerificationStatus::Pending,
-                    'is_active' => true,
-                ]);
-
-                $vendor->commodityCategories()->sync($categories->pluck('id')->all());
-
-                $vendorRole = Role::where('name', RoleName::Vendor->value)->firstOrFail();
-
-                $userData = [
-                    'name' => $accountName,
-                    'email' => $accountEmail,
-                    'email_verified_at' => now(),
-                    'password' => Hash::make($accountPassword),
-                    'role_id' => (int) $vendorRole->getKey(),
-                    'vendor_id' => (int) $vendor->getKey(),
-                    'is_active' => false,
-                ];
-
-                if ($isGoogleRegistration) {
-                    $userData['google_id'] = $data['google_id'] ?? ($googleUser['google_id'] ?? null);
-                    $userData['avatar'] = $data['avatar'] ?? ($googleUser['avatar'] ?? null);
-                } else {
-                    $userData['google_id'] = null;
-                    $userData['avatar'] = null;
-                }
-
-                $user = $this->userRepository->create($userData);
-
-                foreach ($storedDocuments as $document) {
-                    $this->dokumenRepository->create([
-                        'vendor_id' => $vendor->getKey(),
-                        'document_type' => $document['document_type'],
-                        'document_number' => $document['document_number'],
-                        'file_path' => $document['file_path'],
+                    $vendor = $this->vendorRepository->create([
+                        'company_name' => trim((string) $data['company_name']),
+                        'business_entity' => strtolower(trim((string) ($data['business_entity'] ?? 'pt'))),
+                        'slug' => $baseSlug.'-'.Str::lower(Str::random(6)),
+                        'tax_number' => NpwpHelper::normalize((string) $data['tax_number']),
+                        'is_pkp' => filter_var($data['is_pkp'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                        'contact_email' => strtolower(trim((string) $data['contact_email'])),
+                        'phone' => (string) $data['phone'],
+                        'address' => trim((string) $data['address']),
+                        'city' => filled($data['city'] ?? null) ? trim((string) $data['city']) : null,
+                        'province' => filled($data['province'] ?? null) ? trim((string) $data['province']) : null,
+                        'postal_code' => filled($data['postal_code'] ?? null) ? trim((string) $data['postal_code']) : null,
+                        'logo_path' => $logoPath,
+                        'kategori_komoditas' => $categories->pluck('name')->implode(', '),
                         'verification_status' => VerificationStatus::Pending,
-                        'verified_by' => null,
-                        'verified_at' => null,
-                        'rejection_reason' => null,
+                        'is_active' => true,
                     ]);
-                }
 
-                if (is_string($invitationToken) && $invitationToken !== '') {
-                    $invitation = $this->undanganRepository->findByToken($invitationToken);
-                    if ($invitation !== null && $invitation->isValid()) {
-                        $this->undanganRepository->update($invitation, [
-                            'status' => StatusUndanganVendor::Accepted,
-                            'registered_at' => now(),
+                    $vendor->commodityCategories()->sync($categories->pluck('id')->all());
+
+                    $vendorRole = Role::where('name', RoleName::Vendor->value)->firstOrFail();
+
+                    $userData = [
+                        'name' => $accountName,
+                        'email' => $accountEmail,
+                        'email_verified_at' => now(),
+                        'password' => Hash::make($accountPassword),
+                        'role_id' => (int) $vendorRole->getKey(),
+                        'vendor_id' => (int) $vendor->getKey(),
+                        'is_active' => false,
+                    ];
+
+                    if ($isGoogleRegistration) {
+                        $userData['google_id'] = $data['google_id'] ?? ($googleUser['google_id'] ?? null);
+                        $userData['avatar'] = $data['avatar'] ?? ($googleUser['avatar'] ?? null);
+                    } else {
+                        $userData['google_id'] = null;
+                        $userData['avatar'] = null;
+                    }
+
+                    $user = $this->userRepository->create($userData);
+
+                    foreach ($storedDocuments as $document) {
+                        $this->dokumenRepository->create([
+                            'vendor_id' => $vendor->getKey(),
+                            'document_type' => $document['document_type'],
+                            'document_number' => $document['document_number'],
+                            'file_path' => $document['file_path'],
+                            'verification_status' => VerificationStatus::Pending,
+                            'verified_by' => null,
+                            'verified_at' => null,
+                            'rejection_reason' => null,
                         ]);
                     }
-                }
 
-                if ($isGoogleRegistration) {
-                    try {
-                        $user->notify(new GoogleRegistrationPasswordNotification($user, $accountPassword, 'Vendor (Pemasok)'));
-                    } catch (Throwable) {
-                        // Jangan gagalkan registrasi jika gagal mengirim notifikasi email
+                    if (is_string($invitationToken) && $invitationToken !== '') {
+                        $invitation = $this->undanganRepository->findByToken($invitationToken);
+                        if ($invitation !== null && $invitation->isValid()) {
+                            $this->undanganRepository->update($invitation, [
+                                'status' => StatusUndanganVendor::Accepted,
+                                'registered_at' => now(),
+                            ]);
+                        }
                     }
 
-                    session()->forget(['google_user', 'google_auth_flow']);
-                }
+                    if ($isGoogleRegistration) {
+                        try {
+                            $user->notify(new GoogleRegistrationPasswordNotification($user, $accountPassword, 'Vendor (Pemasok)'));
+                        } catch (Throwable) {
+                            // Jangan gagalkan registrasi jika gagal mengirim notifikasi email
+                        }
 
-                return $vendor;
+                        session()->forget(['google_user', 'google_auth_flow']);
+                    }
+
+                    return $vendor;
+                });
             });
-        });
+        } catch (Throwable $e) {
+            $this->fileStorage->delete('public', $logoPath);
+
+            throw $e;
+        }
 
         try {
             $superadminRoleId = Role::where('name', RoleName::Superadmin->value)->value('id');

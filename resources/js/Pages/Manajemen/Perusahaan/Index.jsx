@@ -13,9 +13,12 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { notify } from '@/lib/notify';
+import { uploadingLabel } from '@/lib/file';
+import { useUploadFeedback } from '@/hooks/use-upload-feedback';
 import { isEmail, isPhoneNumber, isPostalCode, limitNpwpInput, limitPhoneInput, limitPostalCodeInput } from '@/lib/validators';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { Combobox } from '@/Components/combobox';
+import { FileDropzone } from '@/Components/file-dropzone';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
@@ -99,7 +102,8 @@ export default function PerusahaanIndex({ perusahaan, province_options = [] }) {
         ? 'PKP — Pengusaha Kena Pajak (PPN)'
         : 'Non-PKP — Bukan Pengusaha Kena Pajak (Non PPN)';
 
-    const { data, setData, put, processing, errors, setError, clearErrors } = useForm({
+    const form = useForm({
+        _method: 'put',
         company_name: perusahaan?.company_name ?? '',
         contact_email: perusahaan?.contact_email ?? '',
         phone: perusahaan?.phone ?? '',
@@ -107,7 +111,12 @@ export default function PerusahaanIndex({ perusahaan, province_options = [] }) {
         city: perusahaan?.city ?? '',
         province: perusahaan?.province ?? '',
         postal_code: perusahaan?.postal_code ?? '',
+        logo: null,
+        hapus_logo: false,
     });
+    const { data, setData, post, processing, errors, setError, clearErrors } = form;
+    const logoFeedback = useUploadFeedback(form, 'logo');
+    const logoPreview = data.logo ?? (data.hapus_logo ? null : (perusahaan?.logo_url ?? null));
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -194,14 +203,28 @@ export default function PerusahaanIndex({ perusahaan, province_options = [] }) {
             failed.push('postal_code');
         }
 
+        if (data.logo instanceof File) {
+            const validExt = /\.(png|jpe?g|webp)$/i.test(data.logo.name);
+            const validMime = ['image/png', 'image/jpeg', 'image/webp'].includes(data.logo.type);
+            if (!validExt && !validMime) {
+                setError('logo', 'Format logo perusahaan harus berupa PNG, JPG, JPEG, atau WEBP.');
+                failed.push('logo');
+            } else if (data.logo.size > 2 * 1024 * 1024) {
+                setError('logo', 'Ukuran logo perusahaan maksimal 2 MB.');
+                failed.push('logo');
+            }
+        }
+
         if (failed.length > 0) {
             document.getElementById(failed[0])?.focus();
             notify.validationFailed();
             return;
         }
 
-        put('/manajemen/perusahaan', {
+        post('/manajemen/perusahaan', {
+            forceFormData: true,
             preserveScroll: true,
+            onSuccess: () => setData((prev) => ({ ...prev, logo: null, hapus_logo: false })),
             onError: () => notify.validationFailed(),
         });
     };
@@ -503,6 +526,43 @@ export default function PerusahaanIndex({ perusahaan, province_options = [] }) {
                                                 />
                                             </Field>
                                         </div>
+
+                                        {/* Logo Perusahaan (Opsional) */}
+                                        <div id="logo" tabIndex={-1} className="sm:col-span-2 space-y-1.5">
+                                            <Label className={cn('text-sm font-medium', errors.logo && 'text-destructive')}>
+                                                Logo Perusahaan <span className="text-muted-foreground font-normal">(Opsional)</span>
+                                            </Label>
+                                            <FileDropzone
+                                                value={logoPreview}
+                                                onChange={(file) => {
+                                                    setData((prev) => ({
+                                                        ...prev,
+                                                        logo: file,
+                                                        hapus_logo: file === null && Boolean(perusahaan?.logo_url),
+                                                    }));
+                                                    clearErrors('logo');
+                                                }}
+                                                onError={(message) => {
+                                                    setError('logo', message);
+                                                    notify.validationFailed();
+                                                }}
+                                                error={errors.logo}
+                                                accept={{
+                                                    'image/png': ['.png'],
+                                                    'image/jpeg': ['.jpg', '.jpeg'],
+                                                    'image/webp': ['.webp'],
+                                                }}
+                                                maxSize={2 * 1024 * 1024}
+                                                disabled={processing}
+                                                label="Unggah Logo Perusahaan"
+                                                description={
+                                                    isVendor
+                                                        ? 'Format PNG, JPG, atau WEBP (Maksimal 2 MB). Ditampilkan pada kop surat Surat Jalan dan Invoice.'
+                                                        : 'Format PNG, JPG, atau WEBP (Maksimal 2 MB). Ditampilkan pada kop surat Purchase Order dan Berita Acara QC.'
+                                                }
+                                                {...logoFeedback}
+                                            />
+                                        </div>
                                     </div>
                                 </CardContent>
 
@@ -510,7 +570,7 @@ export default function PerusahaanIndex({ perusahaan, province_options = [] }) {
                                     <LoadingButton
                                         type="submit"
                                         loading={processing}
-                                        loadingText="Menyimpan Perubahan..."
+                                        loadingText={uploadingLabel(logoFeedback.progress, 'Menyimpan Perubahan...')}
                                         className="gap-2 h-9 cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white"
                                     >
                                         <Save className="size-4" />

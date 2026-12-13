@@ -12,6 +12,7 @@ use App\Http\Resources\PengirimanResource;
 use App\Models\Pengiriman;
 use App\Models\User;
 use App\Services\PengirimanService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -235,29 +236,29 @@ class PengirimanController extends Controller
         }
     }
 
-    public function downloadPdf(Request $request, string $uuid): \Illuminate\Http\Response    {
+    public function downloadPdf(Request $request, string $uuid): \Illuminate\Http\Response
+    {
         $user = $request->user();
-        if (! $user instanceof \App\Models\User) {
+        if (! $user instanceof User) {
             abort(401, 'Sesi tidak valid.');
         }
 
-        $query = \App\Models\Pengiriman::query()
-            ->with(['purchaseOrder.tenant', 'purchaseOrder.vendor', 'purchaseOrder.poItems.komoditas', 'reporter'])
-            ->where('uuid', $uuid);
+        try {
+            $shipment = $this->service->findByUuidForUser($user, $uuid);
+            $shipment->loadMissing(['purchaseOrder.tenant', 'purchaseOrder.vendor', 'purchaseOrder.poItems.komoditas', 'reporter']);
 
-        if ($user->vendor_id !== null) {
-            $query->whereHas('purchaseOrder', fn ($q) => $q->where('vendor_id', $user->vendor_id));
-        } elseif (! $user->isSuperadmin() && $user->tenant_id !== null) {
-            $query->whereHas('purchaseOrder', fn ($q) => $q->where('perusahaan_buyer_id', $user->tenant_id));
+            $nomorPo = (string) ($shipment->purchaseOrder->nomor_po ?? $shipment->uuid);
+            $safeNumber = (string) preg_replace('/[^A-Za-z0-9._-]/', '-', $nomorPo);
+
+            $pdf = Pdf::loadView('pdf.surat-jalan', [
+                'shipment' => $shipment,
+            ])->setPaper('a4', 'portrait');
+
+            return $pdf->download('surat-jalan-'.$safeNumber.'.pdf');
+        } catch (AuthorizationException $e) {
+            abort(403, $e->getMessage());
+        } catch (ModelNotFoundException) {
+            abort(404, 'Data pengiriman tidak ditemukan.');
         }
-
-        $shipment = $query->firstOrFail();
-        $nomorPo = $shipment->purchaseOrder->nomor_po ?? $shipment->uuid;
-
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.surat-jalan', [
-            'shipment' => $shipment,
-        ])->setPaper('a4', 'portrait');
-
-        return $pdf->download('surat-jalan-'.$nomorPo.'.pdf');
     }
 }

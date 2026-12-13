@@ -127,7 +127,7 @@ export default function InvoiceShow({ invoice }) {
                                 download
                             >
                                 <Download className="mr-1.5 size-4" />
-                                Download PDF
+                                Unduh PDF
                             </a>
                         </Button>
                     </div>

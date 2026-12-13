@@ -174,10 +174,12 @@ Aturan (di Service/Form Request): role `vendor` ⇒ `vendor_id` terisi & `tenant
 | tax_number | string(30) null | `nomor_npwp` | NPWP (indeks unik mutlak di-drop via migration 2026_11_19_000001 untuk mengakomodasi kantor cabang; fraud/spam dimitigasi via Pre-Registration Guard & Admin Duplication Flags) |
 | phone | string(30) null | [baru] | Nomor telepon perusahaan (E.164) |
 | legal_document_path | string(500) null | `file_url` | Berkas legalitas NPWP/SIUP tenant (format PDF, maks 5 MB) |
+| logo_path | string(500) null | [baru] | Logo perusahaan opsional (PNG/JPG/WEBP, maks 2 MB) di disk publik |
 | address | text null | `alamat` | Alamat jalan / detail lokasi |
 | city | string(100) null | [baru] | Kota / Kabupaten |
 | province | string(100) null, idx | [baru] | Provinsi (mengacu pada 38 provinsi resmi di Indonesia) |
 | postal_code | string(10) null | [baru] | Kode pos (5 digit angka) |
+| logo_path | string(500) null | [baru] | Logo perusahaan opsional (PNG/JPG/WEBP, maks 2 MB) di disk publik |
 | verification_status | string(30) NN default `pending`, idx | [baru] | `pending`, `approved`, `rejected` |
 | verification_note | text null | [baru] | Alasan penolakan |
 | verified_by | FK→users null | [baru] | Superadmin |
@@ -199,6 +201,7 @@ Aturan (di Service/Form Request): role `vendor` ⇒ `vendor_id` terisi & `tenant
 | city | string(100) null | [baru] | Kota / Kabupaten |
 | province | string(100) null, idx | [baru] | Provinsi (mengacu pada 38 provinsi resmi di Indonesia) |
 | postal_code | string(10) null | [baru] | Kode pos (5 digit angka) |
+| logo_path | string(500) null | [baru] | Logo perusahaan opsional (PNG/JPG/WEBP, maks 2 MB) di disk publik |
 | verification_status | string(30) NN default `pending`, idx | `status_verifikasi` | `pending`, `approved`, `rejected` |
 | is_active | boolean NN default true | `status_aktif` | `false` = **blokir global** (Superadmin) |
 | block_reason | text null | `alasan_pemblokiran` | |
@@ -742,6 +745,7 @@ Cocok bila untuk setiap item: `invoice_items.quantity ≤ kuantitas diterima yan
 | 2026-11-20 | **Modul 10 selesai (Pembayaran Midtrans — UC-17 langkah 5–7, FR-29, FR-39, BR-13, BR-26, NFR-04)**: tabel baru `payments` (`uuid`, `gateway_order_id` unik, `snap_token`, `timestamps`; nomor `PAY-YYYY-0001`). Midtrans Snap lewat HTTP client Laravel (tanpa paket baru); `.env`: `MIDTRANS_MERCHANT_ID`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION` (`false` = Sandbox; `true` = Production dengan kode yang sama). Pembayaran dimulai Owner/Purchasing hanya bila invoice `matched`, PO `ready_to_pay`, tanpa sengketa terbuka; jumlah = tagihan − credit note `confirmed` − pembayaran `paid`. Notifikasi Midtrans `POST /pembayaran/midtrans/notifikasi` (publik, tanpa CSRF) diverifikasi `signature_key` (SHA512) dan jumlahnya; `settlement`/`capture` → `paid`, `deny`/`cancel`/`expire`/`failure` → `failed` (boleh dicoba lagi), `paid` tidak pernah berubah. Semua invoice PO lunas → PO `lunas`. Tombol tutup Snap memanggil `POST /pembayaran/{uuid}/sinkron` (status API Midtrans) agar tetap sinkron tanpa URL publik. Migration `2026_11_20_100001_*` | — |
 | 2026-12-09 | Tambah kolom alamat terstruktur (`city` string(100) nullable, `province` string(100) nullable + index, `postal_code` string(10) nullable) pada tabel `tenants` dan `vendors` beserta backfill dari kolom `address` eksisting untuk mendukung input wajib alamat jalan, kota/kabupaten, provinsi (38 provinsi resmi di Indonesia), dan kode pos 5 digit pada registrasi & pembaruan profil perusahaan (PRD UC-01, UC-02, UC-07, FR-01, FR-02, FR-08) | — |
 | 2026-12-10 | Penyelarasan akses & visibilitas tabel `notifications` (`PRD` UC-23, FR-43): pendokumentasian seluruh nilai `type` aktif (`shipment`, `goods_receipt`, `inspection`, `invoice`, `dispute`, `employee`, `commodity`, `tenant`, `vendor`), filter berbasis izin RBAC & akses `action_url` untuk menyembunyikan notifikasi yang tidak berhak diakses pengguna, serta perbaikan target tautan & copywriting ramah per role; tidak ada perubahan struktur kolom DB | — |
+| 2026-12-13 | Tambah kolom opsional `logo_path` (`string(500) nullable`) pada tabel `tenants` dan `vendors` untuk unggah logo perusahaan (PNG/JPG/WEBP, maks 2 MB) pada registrasi dan profil perusahaan serta kop surat dokumen PDF resmi | - |
 
 ## 12. Keputusan Teknis (2026-10-31)
 

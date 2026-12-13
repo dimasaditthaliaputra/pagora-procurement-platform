@@ -24,10 +24,27 @@
     </style>
 </head>
 <body>
+    @php
+        $isVendorView = $isVendorView ?? false;
+        $tenantAddress = $po->tenant && method_exists($po->tenant, 'fullAddress')
+            ? ($po->tenant->fullAddress() ?: $po->tenant->address)
+            : ($po->tenant->address ?? null);
+        $vendorAddress = $po->vendor && method_exists($po->vendor, 'fullAddress')
+            ? ($po->vendor->fullAddress() ?: $po->vendor->address)
+            : ($po->vendor->address ?? null);
+        $activeItems = ($po->poItems ?? collect())
+            ->filter(fn ($item): bool => $item->status_item !== \App\Enums\NegotiationStatus::Removed)
+            ->values();
+    @endphp
+
     @include('pdf._header', [
         'docTitle' => 'PURCHASE ORDER',
         'docNumber' => $po->nomor_po,
         'docDate' => $po->tanggal_po?->format('d/m/Y') ?? '-',
+        'issuerName' => $po->tenant->company_name ?? '-',
+        'issuerAddress' => $tenantAddress ?? '-',
+        'issuerNpwp' => $po->tenant->tax_number ?? '-',
+        'issuerLogoPath' => $po->tenant->logo_path ?? null,
     ])
 
     <table class="grid-table">
@@ -36,17 +53,19 @@
                 <div class="section-title">PIHAK PEMBELI (TENANT)</div>
                 <table class="info-table">
                     <tr><td class="label">Perusahaan</td><td>: {{ $po->tenant->company_name ?? '-' }}</td></tr>
+                    <tr><td class="label">NPWP</td><td>: {{ $po->tenant->tax_number ?? '-' }}</td></tr>
                     <tr><td class="label">Telepon</td><td>: {{ $po->tenant->phone ?? '-' }}</td></tr>
-                    <tr><td class="label">Alamat</td><td>: {{ method_exists($po->tenant, 'fullAddress') ? $po->tenant->fullAddress() : ($po->tenant->address ?? '-') }}</td></tr>
+                    <tr><td class="label">Alamat</td><td>: {{ $tenantAddress ?? '-' }}</td></tr>
                 </table>
             </td>
             <td class="col" style="padding-right: 0; padding-left: 10px;">
                 <div class="section-title">PIHAK PEMASOK (VENDOR)</div>
                 <table class="info-table">
                     <tr><td class="label">Perusahaan</td><td>: {{ $po->vendor->company_name ?? '-' }}</td></tr>
+                    <tr><td class="label">NPWP</td><td>: {{ $po->vendor->tax_number ?? '-' }}</td></tr>
                     <tr><td class="label">Email</td><td>: {{ $po->vendor->contact_email ?? '-' }}</td></tr>
                     <tr><td class="label">Telepon</td><td>: {{ $po->vendor->phone ?? '-' }}</td></tr>
-                    <tr><td class="label">Alamat</td><td>: {{ method_exists($po->vendor, 'fullAddress') ? $po->vendor->fullAddress() : ($po->vendor->address ?? '-') }}</td></tr>
+                    <tr><td class="label">Alamat</td><td>: {{ $vendorAddress ?? '-' }}</td></tr>
                 </table>
             </td>
         </tr>
@@ -75,19 +94,23 @@
         </thead>
         <tbody>
             @php $grandTotal = 0; @endphp
-            @forelse ($po->poItems as $index => $item)
+            @forelse ($activeItems as $index => $item)
                 @php
                     $qty = (float) $item->jumlah_pesanan;
-                    $price = (float) ($item->harga_satuan_po ?? 0);
-                    $sub = (float) ($item->subtotal ?? ($qty * $price));
+                    $unitPrice = $item->harga_satuan_po !== null
+                        ? (float) $item->harga_satuan_po
+                        : ($isVendorView ? null : ($item->estimated_unit_price !== null ? (float) $item->estimated_unit_price : null));
+                    $sub = $item->subtotal !== null
+                        ? (float) $item->subtotal
+                        : ($unitPrice !== null ? round($qty * $unitPrice, 2) : 0.0);
                     $grandTotal += $sub;
                 @endphp
                 <tr>
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $item->komoditas->name ?? '-' }} {{ !empty($item->komoditas?->unit) ? '('.$item->komoditas->unit.')' : '' }}</td>
                     <td class="text-right">{{ number_format($qty, 3, ',', '.') }}</td>
-                    <td class="text-right">Rp {{ number_format($price, 2, ',', '.') }}</td>
-                    <td class="text-right">Rp {{ number_format($sub, 2, ',', '.') }}</td>
+                    <td class="text-right">{{ $unitPrice !== null ? 'Rp '.number_format($unitPrice, 2, ',', '.') : '-' }}</td>
+                    <td class="text-right">{{ $unitPrice !== null ? 'Rp '.number_format($sub, 2, ',', '.') : '-' }}</td>
                 </tr>
             @empty
                 <tr><td colspan="5" style="text-align: center;">Tidak ada item pesanan.</td></tr>

@@ -26,12 +26,19 @@
         $po = $receipt->purchaseOrder;
         $shipment = $receipt->shipment;
         $nomorBa = 'BA-QC-'.($po->nomor_po ?? strtoupper(substr($receipt->uuid, 0, 8)));
+        $tenantAddress = $po?->tenant && method_exists($po->tenant, 'fullAddress')
+            ? ($po->tenant->fullAddress() ?: $po->tenant->address)
+            : ($po?->tenant?->address ?? null);
     @endphp
 
     @include('pdf._header', [
         'docTitle' => 'BERITA ACARA INSPEKSI QC',
         'docNumber' => $nomorBa,
         'docDate' => $receipt->inspected_at?->format('d/m/Y H:i') ?? '-',
+        'issuerName' => $po?->tenant?->company_name ?? '-',
+        'issuerAddress' => $tenantAddress ?? '-',
+        'issuerNpwp' => $po?->tenant?->tax_number ?? '-',
+        'issuerLogoPath' => $po?->tenant?->logo_path ?? null,
     ])
 
     <div class="section-title">INFORMASI PEMERIKSAAN BARANG</div>

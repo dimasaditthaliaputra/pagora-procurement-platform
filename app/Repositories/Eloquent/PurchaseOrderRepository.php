@@ -83,6 +83,7 @@ class PurchaseOrderRepository implements PurchaseOrderRepositoryInterface
             ->where('perusahaan_buyer_id', $tenantId)
             ->with([
                 'vendor:id,uuid,company_name,contact_email,phone',
+                'tenant:id,uuid,company_name,tax_number,address,city,province,postal_code',
                 'pembuat:id,uuid,name,email',
                 'poItems.komoditas:id,uuid,name,unit',
             ])
@@ -130,7 +131,7 @@ class PurchaseOrderRepository implements PurchaseOrderRepositoryInterface
             ->where('vendor_id', $vendorId)
             ->where('status', '!=', 'draft') // Drafts are internal to tenant
             ->with([
-                'tenant:id,uuid,company_name,tax_number,address',
+                'tenant:id,uuid,company_name,tax_number,address,city,province,postal_code',
                 'pembuat:id,uuid,name,email',
                 'poItems.komoditas:id,uuid,name,unit',
             ])
@@ -163,8 +164,8 @@ class PurchaseOrderRepository implements PurchaseOrderRepositoryInterface
             ->when($vendorId !== null, fn ($q) => $q->where('vendor_id', $vendorId))
             ->where('uuid', $uuid)
             ->with([
-                'vendor:id,uuid,company_name,contact_email,phone,address',
-                'tenant:id,uuid,company_name,tax_number,address',
+                'vendor:id,uuid,company_name,contact_email,phone,address,city,province,postal_code',
+                'tenant:id,uuid,company_name,tax_number,address,city,province,postal_code',
                 'pembuat:id,uuid,name,email',
                 'poItems.komoditas:id,uuid,name,unit',
                 'chatNegosiasi.pengirim.role',

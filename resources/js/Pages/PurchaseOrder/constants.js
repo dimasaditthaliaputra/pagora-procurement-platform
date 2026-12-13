@@ -54,12 +54,12 @@ export const itemPaguSubtotal = (item) =>
 
 // Items dropped during negotiation (`removed`) are not part of the order total.
 export const totalPo = (items = []) =>
-    items
+    (items ?? [])
         .filter((item) => item.status_item !== 'removed')
         .reduce((sum, item) => sum + itemSubtotal(item), 0);
 
 export const totalPagu = (items = []) =>
-    items
+    (items ?? [])
         .filter((item) => item.status_item !== 'removed' && item.harga_pagu !== null && item.harga_pagu !== undefined)
         .reduce((sum, item) => sum + itemPaguSubtotal(item), 0);
 

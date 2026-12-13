@@ -107,7 +107,6 @@ export function AppSidebar({ className, ...props }) {
                     { title: 'Rekanan Vendor', icon: Building2, href: '/master/vendor', routeName: 'master.vendor.index', exact: true, ability: 'vendor.view_any', tenantOnly: true },
                     { title: 'Calon Mitra', icon: Handshake, href: '/kerja-sama/calon-mitra', routeName: 'kerja-sama.calon-mitra', ability: 'kerja-sama.calon-mitra.view', vendorOnly: true },
                     { title: 'Komoditas', icon: Boxes, href: '/master/komoditas', routeName: 'master.komoditas', ability: 'komoditas.view_any' },
-                    { title: 'Pengguna', icon: Users, href: '/manajemen/pengguna', routeName: 'manajemen.pengguna', ability: 'pengguna.view_any' },
                     { title: 'Role & Akses', icon: ShieldCheck, href: '/manajemen/role-akses', routeName: 'manajemen.role-akses', ability: 'role.view_any' },
                     { title: 'Pengaturan', icon: Settings, href: '/pengaturan/profil', routeName: 'pengaturan', ability: 'pengaturan.view_any' },
                     { title: 'Pengguna', icon: Users, href: '/manajemen/pengguna', routeName: 'manajemen.pengguna', ability: 'pengguna.view_any', excludeVendor: true },

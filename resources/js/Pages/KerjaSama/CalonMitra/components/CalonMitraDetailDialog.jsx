@@ -22,6 +22,7 @@ import {
     CheckCircle2,
     Clock,
     FileText,
+    Handshake,
     Mail,
     MapPin,
     Phone,
@@ -46,6 +47,7 @@ function formatDate(isoString) {
 
 export function CalonMitraDetailDialog({ buyer, open, onOpenChange }) {
     const [mode, setMode] = useState('view'); // 'view' | 'reject' | 'cancel' | 'end'
+    const [applyConfirmOpen, setApplyConfirmOpen] = useState(false);
     const [introMessage, setIntroMessage] = useState('');
     const [introError, setIntroError] = useState('');
     const [rejectionReason, setRejectionReason] = useState('');
@@ -55,6 +57,7 @@ export function CalonMitraDetailDialog({ buyer, open, onOpenChange }) {
     useEffect(() => {
         if (!open) {
             setMode('view');
+            setApplyConfirmOpen(false);
             setIntroMessage('');
             setIntroError('');
             setRejectionReason('');
@@ -84,8 +87,8 @@ export function CalonMitraDetailDialog({ buyer, open, onOpenChange }) {
 
     const handleSubmitApplication = (e) => {
         e?.preventDefault();
-        if (introMessage.trim().length > 1000) {
-            setIntroError('Pesan pengantar maksimal 1000 karakter.');
+        if (introMessage.trim().length > 600) {
+            setIntroError('Pesan pengajuan maksimal 600 karakter.');
             notify.validationFailed();
             return;
         }
@@ -96,7 +99,10 @@ export function CalonMitraDetailDialog({ buyer, open, onOpenChange }) {
             { message: introMessage.trim() || null },
             {
                 preserveScroll: true,
-                onSuccess: () => onOpenChange(false),
+                onSuccess: () => {
+                    setApplyConfirmOpen(false);
+                    onOpenChange(false);
+                },
                 onError: (errs) => {
                     if (errs?.message) setIntroError(errs.message);
                     notify.validationFailed();
@@ -180,6 +186,7 @@ export function CalonMitraDetailDialog({ buyer, open, onOpenChange }) {
         mode === 'view' && (canApply || isIncomingInvitation || isOutgoingPending || isAgreed);
 
     return (
+        <>
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
                 className="sm:max-w-2xl max-h-[90vh] overflow-y-auto"
@@ -334,35 +341,6 @@ export function CalonMitraDetailDialog({ buyer, open, onOpenChange }) {
                         </div>
                     )}
 
-                    {/* Form Pesan Pengantar (Belum Bermitra / Ajukan Ulang) */}
-                    {canApply && mode === 'view' && (
-                        <div className="space-y-1.5 pt-1">
-                            <Label htmlFor="calon_mitra_message" className="text-xs font-semibold">
-                                Pesan Pengantar (Opsional)
-                            </Label>
-                            <Textarea
-                                id="calon_mitra_message"
-                                rows={3}
-                                maxLength={1000}
-                                value={introMessage}
-                                onChange={(e) => {
-                                    setIntroMessage(e.target.value.slice(0, 1000));
-                                    if (introError) setIntroError('');
-                                }}
-                                disabled={submitting}
-                                placeholder="Contoh: Kami siap memasok bahan baku segar dengan pengiriman rutin ke wilayah Anda..."
-                                aria-invalid={Boolean(introError)}
-                                className={cn(
-                                    'text-sm resize-none',
-                                    introError && 'border-destructive focus-visible:ring-destructive'
-                                )}
-                            />
-                            {introError && (
-                                <p className="text-xs font-medium text-destructive">{introError}</p>
-                            )}
-                        </div>
-                    )}
-
                     {/* Inline Form: Tolak Undangan Masuk */}
                     {mode === 'reject' && (
                         <form
@@ -497,17 +475,19 @@ export function CalonMitraDetailDialog({ buyer, open, onOpenChange }) {
                 {hasFooterActions && (
                     <DialogFooter className="flex items-center justify-end gap-2 pt-2">
                         {canApply && (
-                            <LoadingButton
+                            <Button
                                 type="button"
                                 size="sm"
-                                loading={submitting}
-                                loadingText="Mengirim Pengajuan..."
+                                disabled={submitting}
                                 className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
-                                onClick={handleSubmitApplication}
+                                onClick={() => {
+                                    setIntroError('');
+                                    setApplyConfirmOpen(true);
+                                }}
                             >
-                                <Send className="size-3.5" />
-                                Ajukan Kerja Sama
-                            </LoadingButton>
+                                <Handshake className="size-3.5" />
+                                Kerja Sama
+                            </Button>
                         )}
 
                         {isIncomingInvitation && (
@@ -568,5 +548,91 @@ export function CalonMitraDetailDialog({ buyer, open, onOpenChange }) {
                 )}
             </DialogContent>
         </Dialog>
+
+        <Dialog
+            open={applyConfirmOpen}
+            onOpenChange={(nextOpen) => {
+                if (submitting) return;
+                setApplyConfirmOpen(nextOpen);
+                if (!nextOpen) {
+                    setIntroError('');
+                }
+            }}
+        >
+            <DialogContent
+                className="sm:max-w-md"
+                onPointerDownOutside={(e) => submitting && e.preventDefault()}
+                onEscapeKeyDown={(e) => submitting && e.preventDefault()}
+            >
+                <form onSubmit={handleSubmitApplication} noValidate>
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Handshake className="size-5 text-emerald-600" />
+                            Konfirmasi Kerja Sama
+                        </DialogTitle>
+                        <DialogDescription>
+                            Ajukan kerja sama pengadaan kepada{' '}
+                            <span className="font-medium text-foreground">{buyer.company_name}</span>.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-1.5 py-4">
+                        <Label htmlFor="calon_mitra_message" className="text-xs font-semibold">
+                            Pesan Pengajuan (Opsional)
+                        </Label>
+                        <Textarea
+                            id="calon_mitra_message"
+                            rows={4}
+                            maxLength={600}
+                            value={introMessage}
+                            onChange={(e) => {
+                                setIntroMessage(e.target.value.slice(0, 600));
+                                if (introError) setIntroError('');
+                            }}
+                            disabled={submitting}
+                            placeholder="Tuliskan pesan pengantar atau penawaran pasokan perusahaan Anda (maksimal 600 karakter)..."
+                            aria-invalid={Boolean(introError)}
+                            className={cn(
+                                'text-sm resize-none',
+                                introError && 'border-destructive focus-visible:ring-destructive'
+                            )}
+                        />
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                            {introError ? (
+                                <p className="font-medium text-destructive">{introError}</p>
+                            ) : (
+                                <span className="text-muted-foreground">Maksimal 600 karakter.</span>
+                            )}
+                            <span className="text-muted-foreground tabular-nums shrink-0">
+                                {introMessage.length}/600
+                            </span>
+                        </div>
+                    </div>
+
+                    <DialogFooter className="gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={submitting}
+                            onClick={() => setApplyConfirmOpen(false)}
+                        >
+                            Batal
+                        </Button>
+                        <LoadingButton
+                            type="submit"
+                            size="sm"
+                            loading={submitting}
+                            loadingText="Mengirim Pengajuan..."
+                            className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                        >
+                            <Send className="size-3.5" />
+                            Ajukan Kerja Sama
+                        </LoadingButton>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+        </>
     );
 }

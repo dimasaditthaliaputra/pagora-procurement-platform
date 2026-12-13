@@ -115,9 +115,9 @@ class KerjaSamaController extends Controller
         }
 
         $validated = $request->validate([
-            'message' => ['nullable', 'string', 'max:1000'],
+            'message' => ['nullable', 'string', 'max:600'],
         ], [
-            'message.max' => 'Pesan pengantar maksimal 1000 karakter.',
+            'message.max' => 'Pesan pengajuan maksimal 600 karakter.',
         ]);
 
         try {

@@ -203,6 +203,48 @@ class VendorController extends Controller
     }
 
     /**
+     * Send a partnership invitation to an active and verified vendor from the Tenant partner list.
+     */
+    public function invitePartnership(Request $request, string $uuid): JsonResponse|RedirectResponse
+    {
+        /** @var User|null $user */
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return ResponseHelper::forbidden('Sesi pengguna tidak valid.', null, $request);
+        }
+
+        $validated = $request->validate([
+            'message' => ['nullable', 'string', 'max:600'],
+        ], [
+            'message.max' => 'Pesan undangan maksimal 600 karakter.',
+        ]);
+
+        try {
+            $this->vendorService->invitePartnership(
+                $uuid,
+                $user,
+                $validated['message'] ?? null
+            );
+
+            return ResponseHelper::success(
+                'Undangan kerja sama berhasil dikirim ke vendor.',
+                null,
+                route('master.vendor.index'),
+                $request
+            );
+        } catch (AuthorizationException $e) {
+            return ResponseHelper::forbidden($e->getMessage(), null, $request);
+        } catch (ModelNotFoundException) {
+            return ResponseHelper::notFound('Data vendor tidak ditemukan.', null, $request);
+        } catch (ValidationException $e) {
+            return ResponseHelper::validationError($e->errors(), 'Gagal mengirim undangan kerja sama.', $request);
+        } catch (Throwable $e) {
+            return ResponseHelper::serverError('Terjadi kesalahan saat mengirim undangan kerja sama.', $e, $request);
+        }
+    }
+
+    /**
      * Respond (accept or reject) to an incoming partnership request from a vendor.
      */
     public function respondPartnership(Request $request, string $uuid): JsonResponse|RedirectResponse

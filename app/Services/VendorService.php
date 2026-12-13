@@ -108,6 +108,76 @@ class VendorService
     }
 
     /**
+     * Send a partnership invitation (or re-invite after rejection/cancellation) from Tenant to an active approved Vendor.
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     * @throws ValidationException
+     */
+    public function invitePartnership(string $vendorUuid, User $actor, ?string $message = null): KerjaSama
+    {
+        Gate::forUser($actor)->authorize('invite', Vendor::class);
+
+        if ($actor->tenant_id === null) {
+            throw new AuthorizationException('Hanya akun Tenant berizin yang dapat mengundang kerja sama.');
+        }
+
+        $vendor = $this->findByUuid($vendorUuid);
+        if (! $vendor->is_active || $vendor->verification_status !== VerificationStatus::Approved) {
+            throw new ModelNotFoundException('Data vendor aktif tidak ditemukan.');
+        }
+
+        $tenantId = (int) $actor->tenant_id;
+        $trimmedMessage = $message !== null && trim($message) !== '' ? trim($message) : null;
+
+        return DB::transaction(function () use ($vendor, $actor, $tenantId, $trimmedMessage): KerjaSama {
+            $existing = $this->kerjaSamaRepository->findByTenantAndVendor($tenantId, $vendor->id);
+
+            if ($existing) {
+                if (! in_array($existing->status, [StatusKerjaSama::Rejected, StatusKerjaSama::Cancelled], true)) {
+                    throw ValidationException::withMessages([
+                        'partnership' => 'Undangan atau kerja sama dengan vendor ini sudah aktif atau sedang menunggu respons.',
+                    ]);
+                }
+
+                $partnership = $this->kerjaSamaRepository->update($existing, [
+                    'requested_by' => 'tenant',
+                    'message' => $trimmedMessage,
+                    'status' => StatusKerjaSama::Pending,
+                    'rejection_reason' => null,
+                ]);
+            } else {
+                $partnership = $this->kerjaSamaRepository->create([
+                    'tenant_id' => $tenantId,
+                    'vendor_id' => $vendor->id,
+                    'requested_by' => 'tenant',
+                    'message' => $trimmedMessage,
+                    'status' => StatusKerjaSama::Pending,
+                ]);
+            }
+
+            $vendorUsers = $vendor->users()->where('is_active', true)->get();
+            $tenantName = $actor->perusahaanBuyer?->company_name ?? 'Perusahaan Pembeli';
+
+            if ($vendorUsers->isNotEmpty()) {
+                $this->notificationService->sendToMany(
+                    $vendorUsers,
+                    'partnership',
+                    'Undangan Kerja Sama Baru',
+                    "{$tenantName} mengundang perusahaan Anda untuk menjalin kerja sama pengadaan.",
+                    '/kerja-sama/calon-mitra',
+                    [
+                        'partnership_uuid' => $partnership->uuid,
+                        'status' => $partnership->status->value,
+                    ]
+                );
+            }
+
+            return $partnership;
+        });
+    }
+
+    /**
      * Accept or reject an incoming partnership request from a vendor.
      *
      * @throws AuthorizationException

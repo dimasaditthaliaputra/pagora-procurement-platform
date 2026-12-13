@@ -22,9 +22,11 @@ import {
     CheckCircle2,
     Download,
     FileText,
+    Handshake,
     Mail,
     MapPin,
     Phone,
+    Send,
     ShieldAlert,
     XCircle,
 } from 'lucide-react';
@@ -68,6 +70,9 @@ function formatDocumentLabel(type) {
 
 export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = false }) {
     const [mode, setMode] = useState('view'); // 'view' | 'reject' | 'end'
+    const [inviteConfirmOpen, setInviteConfirmOpen] = useState(false);
+    const [inviteMessage, setInviteMessage] = useState('');
+    const [inviteError, setInviteError] = useState('');
     const [rejectionReason, setRejectionReason] = useState('');
     const [rejectionError, setRejectionError] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -75,6 +80,9 @@ export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = fal
     useEffect(() => {
         if (!open) {
             setMode('view');
+            setInviteConfirmOpen(false);
+            setInviteMessage('');
+            setInviteError('');
             setRejectionReason('');
             setRejectionError('');
             setSubmitting(false);
@@ -87,6 +95,10 @@ export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = fal
         (doc) => !['ktp', 'ktp_penanggung_jawab'].includes(String(doc.document_type ?? '').toLowerCase())
     );
     const partnership = vendor.partnership ?? null;
+    const canInvite =
+        !partnership ||
+        partnership.status === 'rejected' ||
+        partnership.status === 'cancelled';
     const isIncomingPending =
         partnership?.status === 'pending' && partnership?.requested_by === 'vendor';
     const isOutgoingPending =
@@ -100,6 +112,36 @@ export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = fal
     const handleOpenChange = (nextOpen) => {
         if (submitting) return;
         onOpenChange(nextOpen);
+    };
+
+    const handleConfirmInvite = (e) => {
+        e?.preventDefault();
+        const trimmed = inviteMessage.trim();
+        if (trimmed.length > 600) {
+            setInviteError('Pesan undangan maksimal 600 karakter.');
+            notify.validationFailed();
+            return;
+        }
+
+        setSubmitting(true);
+        router.post(
+            `/master/vendor/${vendor.uuid}/kemitraan/undang`,
+            { message: trimmed || null },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setInviteConfirmOpen(false);
+                    onOpenChange(false);
+                },
+                onError: (errs) => {
+                    if (errs?.message) {
+                        setInviteError(errs.message);
+                    }
+                    notify.validationFailed();
+                },
+                onFinish: () => setSubmitting(false),
+            }
+        );
     };
 
     const handleAccept = () => {
@@ -161,9 +203,11 @@ export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = fal
         );
     };
 
-    const hasFooterActions = canManage && mode === 'view' && (isIncomingPending || isAgreed);
+    const hasFooterActions =
+        canManage && mode === 'view' && (canInvite || isIncomingPending || isAgreed);
 
     return (
+        <>
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
                 className="sm:max-w-2xl max-h-[90vh] overflow-y-auto"
@@ -252,20 +296,34 @@ export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = fal
 
                     {/* Status Banner / Catatan Kemitraan */}
                     {isIncomingPending && (
-                        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                            <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                            <span>
-                                Vendor ini mengajukan permohonan kemitraan ke perusahaan Anda. Tinjau berkas legalitas sebelum menerima atau menolak pengajuan.
-                            </span>
+                        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300 space-y-1.5">
+                            <div className="flex items-start gap-2">
+                                <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                                <span>
+                                    Vendor ini mengajukan permohonan kemitraan ke perusahaan Anda. Tinjau berkas legalitas sebelum menerima atau menolak pengajuan.
+                                </span>
+                            </div>
+                            {partnership?.message && (
+                                <p className="text-foreground bg-background/70 rounded p-2 border border-amber-500/20 italic whitespace-pre-wrap">
+                                    &ldquo;{partnership.message}&rdquo;
+                                </p>
+                            )}
                         </div>
                     )}
 
                     {isOutgoingPending && (
-                        <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground flex items-start gap-2">
-                            <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                            <span>
-                                Undangan kemitraan telah dikirim ke vendor dan sedang menunggu tanggapan.
-                            </span>
+                        <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground space-y-1.5">
+                            <div className="flex items-start gap-2">
+                                <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                                <span>
+                                    Undangan kemitraan telah dikirim ke vendor dan sedang menunggu tanggapan.
+                                </span>
+                            </div>
+                            {partnership?.message && (
+                                <p className="text-foreground bg-background/70 rounded p-2 border italic whitespace-pre-wrap">
+                                    &ldquo;{partnership.message}&rdquo;
+                                </p>
+                            )}
                         </div>
                     )}
 
@@ -452,6 +510,22 @@ export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = fal
 
                 {hasFooterActions && (
                     <DialogFooter className="flex items-center justify-end gap-2 pt-2">
+                        {canInvite && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                disabled={submitting}
+                                className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                                onClick={() => {
+                                    setInviteError('');
+                                    setInviteConfirmOpen(true);
+                                }}
+                            >
+                                <Handshake className="size-3.5" />
+                                Kerja Sama
+                            </Button>
+                        )}
+
                         {isIncomingPending && (
                             <>
                                 <Button
@@ -496,5 +570,91 @@ export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = fal
                 )}
             </DialogContent>
         </Dialog>
+
+        <Dialog
+            open={inviteConfirmOpen}
+            onOpenChange={(nextOpen) => {
+                if (submitting) return;
+                setInviteConfirmOpen(nextOpen);
+                if (!nextOpen) {
+                    setInviteError('');
+                }
+            }}
+        >
+            <DialogContent
+                className="sm:max-w-md"
+                onPointerDownOutside={(e) => submitting && e.preventDefault()}
+                onEscapeKeyDown={(e) => submitting && e.preventDefault()}
+            >
+                <form onSubmit={handleConfirmInvite} noValidate>
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Handshake className="size-5 text-emerald-600" />
+                            Konfirmasi Kerja Sama
+                        </DialogTitle>
+                        <DialogDescription>
+                            Kirim undangan kerja sama pengadaan kepada{' '}
+                            <span className="font-medium text-foreground">{vendor.company_name}</span>.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-1.5 py-4">
+                        <Label htmlFor="tenant_invitation_message" className="text-xs font-semibold">
+                            Pesan Undangan (Opsional)
+                        </Label>
+                        <Textarea
+                            id="tenant_invitation_message"
+                            rows={4}
+                            maxLength={600}
+                            value={inviteMessage}
+                            onChange={(e) => {
+                                setInviteMessage(e.target.value.slice(0, 600));
+                                if (inviteError) setInviteError('');
+                            }}
+                            disabled={submitting}
+                            placeholder="Tuliskan pesan pengantar atau kebutuhan pasokan untuk vendor (maksimal 600 karakter)..."
+                            aria-invalid={Boolean(inviteError)}
+                            className={cn(
+                                'text-sm resize-none',
+                                inviteError && 'border-destructive focus-visible:ring-destructive'
+                            )}
+                        />
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                            {inviteError ? (
+                                <p className="font-medium text-destructive">{inviteError}</p>
+                            ) : (
+                                <span className="text-muted-foreground">Maksimal 600 karakter.</span>
+                            )}
+                            <span className="text-muted-foreground tabular-nums shrink-0">
+                                {inviteMessage.length}/600
+                            </span>
+                        </div>
+                    </div>
+
+                    <DialogFooter className="gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={submitting}
+                            onClick={() => setInviteConfirmOpen(false)}
+                        >
+                            Batal
+                        </Button>
+                        <LoadingButton
+                            type="submit"
+                            size="sm"
+                            loading={submitting}
+                            loadingText="Mengirim Undangan..."
+                            className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                        >
+                            <Send className="size-3.5" />
+                            Kirim Undangan
+                        </LoadingButton>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+        </>
     );
 }

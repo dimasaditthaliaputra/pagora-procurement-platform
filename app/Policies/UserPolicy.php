@@ -29,8 +29,9 @@ class UserPolicy
     }
 
     /**
-     * Own account may be edited (role change is blocked in the service); other accounts
+     * Own account may be edited by Owner (role change is blocked in the service); other accounts
      * only when the target's current role is one the actor may assign.
+     * Manajemen is strictly limited to Managing Purchasing and QC Gudang accounts only.
      */
     public function update(User $user, User $target): bool
     {
@@ -38,14 +39,34 @@ class UserPolicy
             return false;
         }
 
+        if ($user->roleName() === RoleName::Manajemen) {
+            return $this->canAssign($user, $target->roleName());
+        }
+
         return $user->isSuperadmin() || $user->is($target) || $this->canAssign($user, $target->roleName());
     }
 
     /**
-     * The signed-in account can never delete itself.
+     * Determine whether the actor can toggle the active status of a target account.
+     */
+    public function toggleStatus(User $user, User $target): bool
+    {
+        if ($user->is($target)) {
+            return false;
+        }
+
+        return $this->update($user, $target);
+    }
+
+    /**
+     * The signed-in account can never delete itself, and Manajemen can never delete any user.
      */
     public function delete(User $user, User $target): bool
     {
+        if ($user->roleName() === RoleName::Manajemen) {
+            return false;
+        }
+
         if (! $user->hasPermission('pengguna.delete') || $user->is($target) || ! $this->isWithinScope($user, $target)) {
             return false;
         }

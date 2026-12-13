@@ -16,7 +16,33 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $uuid
+ * @property string $slug
+ * @property string $company_name
+ * @property string|null $business_entity
+ * @property string|null $tax_number
+ * @property bool $is_pkp
+ * @property string|null $contact_email
+ * @property string|null $phone
+ * @property string|null $address
+ * @property string|null $city
+ * @property string|null $province
+ * @property string|null $postal_code
+ * @property string|null $logo_path
+ * @property string|null $kategori_komoditas
+ * @property VerificationStatus $verification_status
+ * @property bool $is_active
+ * @property string|null $block_reason
+ * @property int|null $blocked_by
+ * @property Carbon|null $blocked_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ */
 #[Fillable([
     'uuid',
     'slug',

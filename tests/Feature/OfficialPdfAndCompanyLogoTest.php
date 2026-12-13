@@ -27,6 +27,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use Database\Seeders\CommodityCategorySeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -173,6 +174,15 @@ class OfficialPdfAndCompanyLogoTest extends TestCase
         return $code;
     }
 
+    /**
+     * @return array{
+     *     po: PurchaseOrder,
+     *     poItem: PoItem,
+     *     shipment: Pengiriman,
+     *     receipt: PenerimaanBarang,
+     *     invoice: Invoice,
+     * }
+     */
     private function createFullProcurementChain(): array
     {
         $po = PurchaseOrder::create([
@@ -289,9 +299,12 @@ class OfficialPdfAndCompanyLogoTest extends TestCase
 
         $response->assertRedirect(route('register.success'));
 
+        /** @var FilesystemAdapter $publicDisk */
+        $publicDisk = Storage::disk('public');
+
         $tenant = PerusahaanBuyer::where('company_name', 'PT Tenant Dengan Logo')->firstOrFail();
         $this->assertNotNull($tenant->logo_path);
-        Storage::disk('public')->assertExists($tenant->logo_path);
+        $publicDisk->assertExists((string) $tenant->logo_path);
 
         // Invalid format (> 2 MB or PDF) must be rejected
         $emailInvalid = 'owner.invalid@perusahaan-uji.test';
@@ -361,9 +374,12 @@ class OfficialPdfAndCompanyLogoTest extends TestCase
 
         $response->assertRedirect(route('register.success'));
 
+        /** @var FilesystemAdapter $publicDisk */
+        $publicDisk = Storage::disk('public');
+
         $vendor = Vendor::where('company_name', 'PT Vendor Dengan Logo')->firstOrFail();
         $this->assertNotNull($vendor->logo_path);
-        Storage::disk('public')->assertExists($vendor->logo_path);
+        $publicDisk->assertExists((string) $vendor->logo_path);
 
         // Oversized logo (> 2 MB) must fail validation
         $emailBig = 'vendor.big@pemasok-uji.test';
@@ -400,6 +416,12 @@ class OfficialPdfAndCompanyLogoTest extends TestCase
 
     public function test_tenant_owner_and_vendor_can_upload_replace_and_remove_company_logo(): void
     {
+        /** @var FilesystemAdapter $publicDisk */
+        $publicDisk = Storage::disk('public');
+
+        // Manajemen may not mutate Company Profile
+        $this->actingAs($this->manajemen)->get('/manajemen/perusahaan')->assertForbidden();
+
         // 1. Tenant Owner uploads logo
         $uploadResponse = $this->actingAs($this->owner)->post('/manajemen/perusahaan', [
             '_method' => 'put',
@@ -414,15 +436,15 @@ class OfficialPdfAndCompanyLogoTest extends TestCase
 
         $uploadResponse->assertRedirect('/manajemen/perusahaan');
         $this->tenant->refresh();
-        $firstPath = $this->tenant->logo_path;
-        $this->assertNotNull($firstPath);
-        Storage::disk('public')->assertExists($firstPath);
+        $firstPath = (string) $this->tenant->logo_path;
+        $this->assertNotSame('', $firstPath);
+        $publicDisk->assertExists($firstPath);
 
         $this->actingAs($this->owner)
             ->get('/manajemen/perusahaan')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('perusahaan.logo_url', Storage::disk('public')->url($firstPath))
+                ->where('perusahaan.logo_url', $publicDisk->url($firstPath))
             );
 
         // Public file route serves company-logos
@@ -441,11 +463,11 @@ class OfficialPdfAndCompanyLogoTest extends TestCase
         ])->assertRedirect('/manajemen/perusahaan');
 
         $this->tenant->refresh();
-        $secondPath = $this->tenant->logo_path;
-        $this->assertNotNull($secondPath);
+        $secondPath = (string) $this->tenant->logo_path;
+        $this->assertNotSame('', $secondPath);
         $this->assertNotSame($firstPath, $secondPath);
-        Storage::disk('public')->assertMissing($firstPath);
-        Storage::disk('public')->assertExists($secondPath);
+        $publicDisk->assertMissing($firstPath);
+        $publicDisk->assertExists($secondPath);
 
         // 3. Tenant Owner deletes logo
         $this->actingAs($this->owner)->post('/manajemen/perusahaan', [
@@ -461,7 +483,7 @@ class OfficialPdfAndCompanyLogoTest extends TestCase
 
         $this->tenant->refresh();
         $this->assertNull($this->tenant->logo_path);
-        Storage::disk('public')->assertMissing($secondPath);
+        $publicDisk->assertMissing($secondPath);
 
         // 4. Vendor uploads and deletes logo
         $this->actingAs($this->vendorUser)->post('/manajemen/perusahaan', [
@@ -477,9 +499,9 @@ class OfficialPdfAndCompanyLogoTest extends TestCase
         ])->assertRedirect('/manajemen/perusahaan');
 
         $this->vendor->refresh();
-        $vendorLogoPath = $this->vendor->logo_path;
-        $this->assertNotNull($vendorLogoPath);
-        Storage::disk('public')->assertExists($vendorLogoPath);
+        $vendorLogoPath = (string) $this->vendor->logo_path;
+        $this->assertNotSame('', $vendorLogoPath);
+        $publicDisk->assertExists($vendorLogoPath);
 
         $this->actingAs($this->vendorUser)->post('/manajemen/perusahaan', [
             '_method' => 'put',
@@ -495,7 +517,7 @@ class OfficialPdfAndCompanyLogoTest extends TestCase
 
         $this->vendor->refresh();
         $this->assertNull($this->vendor->logo_path);
-        Storage::disk('public')->assertMissing($vendorLogoPath);
+        $publicDisk->assertMissing($vendorLogoPath);
     }
 
     public function test_all_four_pdf_templates_render_with_company_logos_and_without_logos(): void

@@ -263,9 +263,9 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
                 ->name('batalkan');
 
             Route::get('/{uuid}/download', 'downloadPdf')
-              ->whereUuid('uuid')
-              ->can('viewAny', PurchaseOrder::class)
-              ->name('download');
+                ->whereUuid('uuid')
+                ->can('viewAny', PurchaseOrder::class)
+                ->name('download');
         });
 
     // Smart Negotiation Chat per item (UC-12, UC-13, FR-19..21). Messages reach the other party by polling (NFR-12).
@@ -301,9 +301,9 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
             Route::get('/{uuid}', 'show')->whereUuid('uuid')->can('viewAny', Pengiriman::class)->name('show');
             Route::patch('/{uuid}/tiba', 'markArrived')->whereUuid('uuid')->can('viewAny', Pengiriman::class)->name('mark-arrived');
             Route::get('/{uuid}/download', 'downloadPdf')
-              ->whereUuid('uuid')
-              ->can('viewAny', Pengiriman::class)
-              ->name('download');
+                ->whereUuid('uuid')
+                ->can('viewAny', Pengiriman::class)
+                ->name('download');
         });
 
     // Inspeksi Barang & Laporan Kerusakan QC Gudang (Goods Receipt — UC-15 + «extend» Melaporkan Kerusakan Barang)
@@ -339,9 +339,9 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
                 ->name('photo');
             Route::get('/{uuid}', 'show')->whereUuid('uuid')->can('viewAny', PenerimaanBarang::class)->name('show');
             Route::get('/{uuid}/download', 'downloadPdf')
-              ->whereUuid('uuid')
-              ->can('viewAny', PenerimaanBarang::class)
-              ->name('download');
+                ->whereUuid('uuid')
+                ->can('viewAny', PenerimaanBarang::class)
+                ->name('download');
         });
 
     // Log Sengketa — Meninjau Kendala Pengadaan (UC-18, FR-31)
@@ -450,6 +450,10 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
                 ->can('viewAny', Vendor::class)
                 ->name('dokumen.download');
 
+            Route::post('/{uuid}/kemitraan/undang', 'invitePartnership')
+                ->whereUuid('uuid')
+                ->name('kemitraan.undang');
+
             Route::post('/{uuid}/kemitraan/respon', 'respondPartnership')
                 ->whereUuid('uuid')
                 ->name('kemitraan.respon');
@@ -465,7 +469,7 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
             Route::post('/{uuid}/buka-blokir', 'bukaBlokir')
                 ->whereUuid('uuid')
                 ->name('buka-blokir');
-            
+
         });
 
     // Master Vendor Legal Document Verification

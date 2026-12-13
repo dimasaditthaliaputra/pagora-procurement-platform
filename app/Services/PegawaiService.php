@@ -408,6 +408,11 @@ class PegawaiService
     public function delete(string $uuid, User $actor): bool
     {
         $user = $this->findByUuid($uuid);
+
+        if ($actor->roleName() === RoleName::Manajemen || ! $actor->hasPermission('pengguna.delete')) {
+            Gate::forUser($actor)->authorize('delete', $user);
+        }
+
         if ($user->is($actor)) {
             throw ValidationException::withMessages([
                 'error' => 'Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif.',

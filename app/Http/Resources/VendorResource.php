@@ -93,6 +93,7 @@ class VendorResource extends JsonResource
                 'status' => $this->partnerships->first()->status->value,
                 'status_label' => $this->partnerships->first()->status->label(),
                 'requested_by' => $this->partnerships->first()->requested_by,
+                'message' => $this->partnerships->first()->message,
                 'rejection_reason' => $this->partnerships->first()->rejection_reason,
                 'block_reason' => $this->partnerships->first()->block_reason,
             ] : null,

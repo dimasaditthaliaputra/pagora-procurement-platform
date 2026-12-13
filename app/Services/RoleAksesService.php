@@ -74,7 +74,9 @@ class RoleAksesService
                     'name' => $permission->name,
                     'label' => $permission->label,
                     'action' => $permission->action,
-                    'assignable_roles' => $permission->assignable_roles,
+                    'assignable_roles' => $permission->module === 'pengguna'
+                        ? array_values(array_diff($permission->assignable_roles ?? [], [RoleName::Vendor->value]))
+                        : $permission->assignable_roles,
                     'locked_roles' => in_array($permission->name, self::LOCKED_SUPERADMIN_PERMISSIONS, true)
                         ? [RoleName::Superadmin->value]
                         : [],
@@ -123,14 +125,10 @@ class RoleAksesService
             ]);
         }
 
-        $notAssignable = $permissions->reject(fn (Permission $permission): bool => $permission->isAssignableTo($roleEnum));
-
-        if ($notAssignable->isNotEmpty()) {
-            throw ValidationException::withMessages([
-                'permissions' => "Hak akses berikut tidak boleh diberikan ke role {$roleEnum->label()}: "
-                    .$notAssignable->pluck('label')->implode(', ').'.',
-            ]);
-        }
+        $notAssignable = $permissions->reject(
+            fn (Permission $permission): bool => $permission->isAssignableTo($roleEnum)
+                && ! ($roleEnum === RoleName::Vendor && $permission->module === 'pengguna')
+        );
 
         if (
             $roleEnum === RoleName::Superadmin

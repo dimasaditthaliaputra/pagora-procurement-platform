@@ -64,11 +64,19 @@ class UserPolicy
 
     private function hasCompanyScope(User $user): bool
     {
-        return $user->isSuperadmin() || $user->tenant_id !== null || $user->vendor_id !== null;
+        if ($user->vendor_id !== null || $user->roleName() === RoleName::Vendor) {
+            return false;
+        }
+
+        return $user->isSuperadmin() || $user->tenant_id !== null;
     }
 
     private function isWithinScope(User $user, User $target): bool
     {
+        if ($user->vendor_id !== null || $user->roleName() === RoleName::Vendor) {
+            return false;
+        }
+
         if ($user->isSuperadmin()) {
             return true;
         }
@@ -79,10 +87,6 @@ class UserPolicy
 
         if ($user->tenant_id !== null) {
             return $target->tenant_id === $user->tenant_id && $target->vendor_id === null;
-        }
-
-        if ($user->vendor_id !== null) {
-            return $target->vendor_id === $user->vendor_id && $target->tenant_id === null;
         }
 
         return false;

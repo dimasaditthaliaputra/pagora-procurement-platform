@@ -33,7 +33,7 @@ class HomeController extends Controller
 
         $profil = $pengaturanService->profilPublik();
         $appName = (string) ($profil['nama'] ?? config('app.name', 'PAGORA'));
-        $contactEmail = (string) config('mail.from.address', 'support@pagora.id');
+        $contactEmail = (string) config('mail.from.address', 'pagora.procurement@gmail.com');
 
         $replacements = [
             '{{TANGGAL_BERLAKU}}' => '1 November 2026',

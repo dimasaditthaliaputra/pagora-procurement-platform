@@ -234,4 +234,30 @@ class PengirimanController extends Controller
             return ResponseHelper::serverError('Gagal mengonfirmasi kedatangan pengiriman.', $e, $request);
         }
     }
+
+    public function downloadPdf(Request $request, string $uuid): \Illuminate\Http\Response    {
+        $user = $request->user();
+        if (! $user instanceof \App\Models\User) {
+            abort(401, 'Sesi tidak valid.');
+        }
+
+        $query = \App\Models\Pengiriman::query()
+            ->with(['purchaseOrder.tenant', 'purchaseOrder.vendor', 'purchaseOrder.poItems.komoditas', 'reporter'])
+            ->where('uuid', $uuid);
+
+        if ($user->vendor_id !== null) {
+            $query->whereHas('purchaseOrder', fn ($q) => $q->where('vendor_id', $user->vendor_id));
+        } elseif (! $user->isSuperadmin() && $user->tenant_id !== null) {
+            $query->whereHas('purchaseOrder', fn ($q) => $q->where('perusahaan_buyer_id', $user->tenant_id));
+        }
+
+        $shipment = $query->firstOrFail();
+        $nomorPo = $shipment->purchaseOrder->nomor_po ?? $shipment->uuid;
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.surat-jalan', [
+            'shipment' => $shipment,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('surat-jalan-'.$nomorPo.'.pdf');
+    }
 }

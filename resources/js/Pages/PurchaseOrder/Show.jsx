@@ -133,7 +133,14 @@ export default function PurchaseOrderShow({ purchase_order }) {
                         <Button variant="outline" size="sm" asChild className="h-8">
                             <Link href="/purchase-order">
                                 <ArrowLeft className="mr-1.5 size-3.5" />
-                                Kembali
+                                Kembali {po?.uuid && (
+                            <Button variant="outline" size="sm" asChild className="h-8">
+                                <a href={`/purchase-order/${po.uuid}/download`} download>
+                                    <Download className="mr-1.5 size-3.5" />
+                                    Unduh PDF
+                                </a>
+                            </Button>
+                        )}
                             </Link>
                         </Button>
                         {draft && (

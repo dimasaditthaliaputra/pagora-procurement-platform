@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { router } from '@inertiajs/react';
 import {
     Dialog,
     DialogContent,
@@ -7,16 +9,21 @@ import {
     DialogTitle,
 } from '@/Components/ui/dialog';
 import { Button } from '@/Components/ui/button';
+import { Label } from '@/Components/ui/label';
+import { Textarea } from '@/Components/ui/textarea';
 import {
     AlertTriangle,
     Building2,
+    CheckCircle2,
     Download,
     FileText,
+    Loader2,
     Mail,
     MapPin,
     Phone,
     ShieldAlert,
     ShieldCheck,
+    XCircle,
 } from 'lucide-react';
 import { VerificationStatusBadge } from '../columns';
 
@@ -47,16 +54,96 @@ function formatDocumentLabel(type) {
         .join(' ');
 }
 
-export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject, onBlock, onUnblock }) {
+export function DetailDialog({
+    vendor,
+    open,
+    onOpenChange,
+    bulkVerifyUrl,
+    onBlock,
+    onUnblock,
+}) {
+    const [rejectMode, setRejectMode] = useState(false);
+    const [rejectionReason, setRejectionReason] = useState('');
+    const [reasonError, setReasonError] = useState('');
+    const [submittingAction, setSubmittingAction] = useState(null); // 'approve' | 'reject' | null
+
+    // Reset form alasan penolakan saat berganti vendor atau modal ditutup
+    useEffect(() => {
+        setRejectMode(false);
+        setRejectionReason('');
+        setReasonError('');
+        setSubmittingAction(null);
+    }, [vendor?.uuid, open]);
+
     if (!vendor) return null;
 
     const documents = vendor.documents ?? [];
+    const pendingDocuments = documents.filter((doc) => doc.verification_status === 'pending');
+    const hasPendingDocs = pendingDocuments.length > 0;
     const isBlocked = vendor.is_active === false;
     const isApproved = vendor.verification_status === 'approved';
     const isPending = vendor.verification_status === 'pending';
 
-    // Approval/rejection dialogs need the vendor name next to the document.
-    const withVendor = (doc) => ({ ...doc, vendor });
+    const targetUrl =
+        bulkVerifyUrl || `/master/vendor/verifikasi-dokumen/vendor/${vendor.uuid}/verifikasi`;
+
+    const handleBulkApprove = () => {
+        if (submittingAction || !hasPendingDocs) return;
+        setSubmittingAction('approve');
+        setReasonError('');
+
+        router.post(
+            targetUrl,
+            { aksi: 'approve' },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onFinish: () => {
+                    setSubmittingAction(null);
+                },
+            }
+        );
+    };
+
+    const handleBulkReject = (e) => {
+        e?.preventDefault();
+        if (submittingAction || !hasPendingDocs) return;
+
+        const trimmed = rejectionReason.trim();
+        if (!trimmed) {
+            setReasonError('Alasan penolakan wajib diisi sebelum mengonfirmasi penolakan.');
+            return;
+        }
+
+        setSubmittingAction('reject');
+        setReasonError('');
+
+        router.post(
+            targetUrl,
+            {
+                aksi: 'reject',
+                rejection_reason: trimmed,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    setRejectMode(false);
+                    setRejectionReason('');
+                },
+                onError: (errors) => {
+                    if (errors?.rejection_reason) {
+                        setReasonError(errors.rejection_reason);
+                    }
+                },
+                onFinish: () => {
+                    setSubmittingAction(null);
+                },
+            }
+        );
+    };
+
+    const showBlockFooter = (isApproved && !isBlocked && onBlock) || (isBlocked && onUnblock);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -179,7 +266,7 @@ export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject, 
                         </div>
                     )}
 
-                    {/* Berkas Legalitas */}
+                    {/* Berkas Legalitas (tanpa tombol Setujui/Tolak per dokumen) */}
                     <div className="rounded-lg border p-3.5 space-y-2.5">
                         <div className="flex items-center justify-between">
                             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
@@ -194,7 +281,6 @@ export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject, 
                         {documents.length > 0 ? (
                             <div className="space-y-2">
                                 {documents.map((doc) => {
-                                    const isPending = doc.verification_status === 'pending';
                                     const docLabel = formatDocumentLabel(doc.document_type);
 
                                     return (
@@ -225,31 +311,6 @@ export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject, 
                                                                 Unduh Berkas
                                                             </a>
                                                         </Button>
-                                                    )}
-                                                    {isPending && (
-                                                        <>
-                                                            <Button
-                                                                variant="destructive"
-                                                                size="sm"
-                                                                className="h-7 px-2.5 text-xs cursor-pointer"
-                                                                onClick={() => {
-                                                                    onOpenChange(false);
-                                                                    onReject(withVendor(doc));
-                                                                }}
-                                                            >
-                                                                Tolak
-                                                            </Button>
-                                                            <Button
-                                                                size="sm"
-                                                                className="h-7 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
-                                                                onClick={() => {
-                                                                    onOpenChange(false);
-                                                                    onApprove(withVendor(doc));
-                                                                }}
-                                                            >
-                                                                Setujui
-                                                            </Button>
-                                                        </>
                                                     )}
                                                 </div>
                                             </div>
@@ -286,15 +347,117 @@ export function DetailDialog({ vendor, open, onOpenChange, onApprove, onReject, 
                         )}
                     </div>
 
-                    {isPending && (
+                    {/* Form Alasan Penolakan (muncul tepat di bawah daftar berkas sebelum konfirmasi Tolak) */}
+                    {hasPendingDocs && rejectMode && (
+                        <form
+                            id="bulk-reject-legalitas-form"
+                            onSubmit={handleBulkReject}
+                            className="rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 space-y-2.5"
+                        >
+                            <div className="space-y-1">
+                                <Label htmlFor="rejection_reason" className="text-xs font-semibold text-destructive flex items-center gap-1.5">
+                                    <ShieldAlert className="size-3.5" />
+                                    Alasan Penolakan Legalitas Vendor <span className="text-destructive">*</span>
+                                </Label>
+                                <p className="text-[11px] text-muted-foreground">
+                                    Alasan ini akan dicatat pada {pendingDocuments.length} dokumen yang belum diverifikasi dan dikirimkan kepada vendor.
+                                </p>
+                            </div>
+                            <Textarea
+                                id="rejection_reason"
+                                rows={3}
+                                value={rejectionReason}
+                                onChange={(e) => {
+                                    setRejectionReason(e.target.value);
+                                    if (reasonError) setReasonError('');
+                                }}
+                                placeholder="Contoh: Nomor NPWP tidak terbaca jelas atau file NIB yang diunggah sudah kedaluwarsa..."
+                                className="bg-background text-xs resize-none"
+                                disabled={submittingAction !== null}
+                                autoFocus
+                            />
+                            {reasonError && (
+                                <p className="text-[11px] font-medium text-destructive">
+                                    {reasonError}
+                                </p>
+                            )}
+                        </form>
+                    )}
+
+                    {isPending && !rejectMode && (
                         <p className="text-xs text-muted-foreground">
-                            Email persetujuan dikirim ke vendor setelah <strong>semua</strong> dokumen disetujui.
+                            Tindakan di bawah akan memproses seluruh dokumen berstatus <strong>Menunggu Verifikasi</strong> ({pendingDocuments.length} dokumen) sekaligus. Email persetujuan dikirim ke vendor setelah semua dokumen disetujui.
                         </p>
                     )}
                 </div>
 
-                {((isApproved && !isBlocked && onBlock) || (isBlocked && onUnblock)) && (
-                    <DialogFooter className="flex items-center justify-end gap-2 pt-2">
+                {/* Footer Aksi: Dirangkap di bawah modal tanpa menutup modal */}
+                {(hasPendingDocs || showBlockFooter) && (
+                    <DialogFooter className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t">
+                        {hasPendingDocs && !rejectMode && (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="sm"
+                                    className="gap-1.5 cursor-pointer"
+                                    disabled={submittingAction !== null}
+                                    onClick={() => setRejectMode(true)}
+                                >
+                                    <XCircle className="size-3.5" />
+                                    Tolak Legalitas
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                                    disabled={submittingAction !== null}
+                                    onClick={handleBulkApprove}
+                                >
+                                    {submittingAction === 'approve' ? (
+                                        <Loader2 className="size-3.5 animate-spin" />
+                                    ) : (
+                                        <CheckCircle2 className="size-3.5" />
+                                    )}
+                                    Setujui Semua ({pendingDocuments.length})
+                                </Button>
+                            </>
+                        )}
+
+                        {hasPendingDocs && rejectMode && (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="cursor-pointer"
+                                    disabled={submittingAction !== null}
+                                    onClick={() => {
+                                        setRejectMode(false);
+                                        setRejectionReason('');
+                                        setReasonError('');
+                                    }}
+                                >
+                                    Batal
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    form="bulk-reject-legalitas-form"
+                                    variant="destructive"
+                                    size="sm"
+                                    className="gap-1.5 cursor-pointer"
+                                    disabled={submittingAction !== null}
+                                >
+                                    {submittingAction === 'reject' ? (
+                                        <Loader2 className="size-3.5 animate-spin" />
+                                    ) : (
+                                        <XCircle className="size-3.5" />
+                                    )}
+                                    Konfirmasi Tolak
+                                </Button>
+                            </>
+                        )}
+
                         {isApproved && !isBlocked && onBlock && (
                             <Button
                                 type="button"

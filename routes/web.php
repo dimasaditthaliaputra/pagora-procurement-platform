@@ -452,6 +452,7 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
             Route::post('/{uuid}/buka-blokir', 'bukaBlokir')
                 ->whereUuid('uuid')
                 ->name('buka-blokir');
+            
         });
 
     // Master Vendor Legal Document Verification
@@ -472,6 +473,10 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
             Route::get('/{uuid}/file', 'download')
                 ->whereUuid('uuid')
                 ->name('download');
+
+            Route::post('/vendor/{vendorUuid}/verifikasi', 'verifyVendor')
+                ->whereUuid('vendorUuid')
+                ->name('verify-vendor');
         });
 
     // Master Tenant Legal Document Verification
@@ -524,6 +529,9 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
             Route::post('/vendor/{uuid}/buka-blokir', 'bukaBlokirVendor')
                 ->whereUuid('uuid')
                 ->name('vendor.buka-blokir');
+            Route::post('/vendor/{vendorUuid}/verifikasi-semua', 'verifyAllVendorDocs')
+                ->whereUuid('vendorUuid')
+                ->name('vendor.verify-all');
         });
 
     Route::redirect('/superadmin/verifikasi-dokumen', '/master/vendor/verifikasi-dokumen');

@@ -175,6 +175,79 @@ class VerifikasiDokumenService
     }
 
     /**
+     * Verify all pending legal documents for a given vendor at once.
+     *
+     * @throws ModelNotFoundException
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function verifyAllByVendorUuid(
+        string $vendorUuid,
+        string $action,
+        User $verifier,
+        ?string $rejectionReason = null
+    ): Vendor {
+        $vendor = Vendor::query()
+            ->where('uuid', $vendorUuid)
+            ->first();
+
+        if ($vendor === null) {
+            throw (new ModelNotFoundException(
+                'Data vendor tidak ditemukan.'
+            ))->setModel(Vendor::class, [$vendorUuid]);
+        }
+
+        /** @var array{0: Vendor, 1: bool} $result */
+        [$updatedVendor, $allApproved] = DB::transaction(function () use (
+            $vendor,
+            $action,
+            $verifier,
+            $rejectionReason
+        ): array {
+            $documents = $this->repository->getByVendorId($vendor->getKey())
+                ->filter(fn (DokumenLegalitasVendor $doc): bool => $doc->verification_status === VerificationStatus::Pending);
+
+            if ($documents->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'verification_status' => 'Tidak ada dokumen legalitas yang menunggu verifikasi.',
+                ]);
+            }
+
+            $approved = $action === 'approve';
+            $now = now();
+            $trimmedReason = $approved ? null : trim((string) $rejectionReason);
+
+            foreach ($documents as $document) {
+                Gate::forUser($verifier)->authorize('verify', $document);
+
+                $this->repository->update($document, [
+                    'verification_status' => $approved
+                        ? VerificationStatus::Approved
+                        : VerificationStatus::Rejected,
+                    'verified_by' => $verifier->id,
+                    'verified_at' => $now,
+                    'rejection_reason' => $trimmedReason,
+                ]);
+            }
+
+            $allApproved = $this->syncVendorStatus($vendor);
+
+            return [$vendor->fresh(['documents']), $allApproved];
+        });
+
+        if ($allApproved && filled($updatedVendor->contact_email)) {
+            Mail::to($updatedVendor->contact_email)->send(
+                new VendorApprovalMail(
+                    vendorName: $updatedVendor->company_name,
+                    companyName: $updatedVendor->company_name,
+                )
+            );
+        }
+
+        return $updatedVendor;
+    }
+
+    /**
      * Derive the vendor status from all of its documents: it stays pending while any document
      * is unprocessed, becomes rejected if any is rejected, and approved only when all are approved.
      *

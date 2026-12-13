@@ -110,6 +110,7 @@ export function AppSidebar({ className, ...props }) {
                     { title: 'Pengguna', icon: Users, href: '/manajemen/pengguna', routeName: 'manajemen.pengguna', ability: 'pengguna.view_any' },
                     { title: 'Role & Akses', icon: ShieldCheck, href: '/manajemen/role-akses', routeName: 'manajemen.role-akses', ability: 'role.view_any' },
                     { title: 'Pengaturan', icon: Settings, href: '/pengaturan/profil', routeName: 'pengaturan', ability: 'pengaturan.view_any' },
+                    { title: 'Pengguna', icon: Users, href: '/manajemen/pengguna', routeName: 'manajemen.pengguna', ability: 'pengguna.view_any', excludeVendor: true },
                 ],
             },
         ];
@@ -118,6 +119,7 @@ export function AppSidebar({ className, ...props }) {
             .map((group) => ({
                 ...group,
                 items: group.items.filter((item) => {
+                    if (item.excludeVendor && isVendor) return false;
                     if (item.tenantOnly && isSuperadmin) return false;
                     if (item.vendorOnly && !isVendor) return false;
                     if (item.ability && !permissions[item.ability]) return false;
@@ -126,6 +128,7 @@ export function AppSidebar({ className, ...props }) {
                 }),
             }))
             .filter((group) => group.items.length > 0);
+            
     }, [auth?.role?.name, permissions, searchQuery, currentPath]);
 
     const hasResults = navGroups.length > 0;

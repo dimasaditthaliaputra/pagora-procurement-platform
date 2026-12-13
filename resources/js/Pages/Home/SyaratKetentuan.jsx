@@ -23,7 +23,7 @@ const DEFAULT_META = {
     effective_date: '1 November 2026',
     language: 'id',
     operator_name: 'PAGORA',
-    contact_email: 'support@pagora.id',
+    contact_email: 'pagora.procurement@gmail.com',
     jurisdiction: 'Pengadilan Negeri di wilayah hukum Republik Indonesia',
 };
 

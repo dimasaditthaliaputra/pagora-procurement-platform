@@ -759,17 +759,17 @@ export default function MitraIndustriIndex({
                             actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorDoc?.uuid}/verifikasi`}
                         />
                         <VendorDocDetailDialog
-                            vendor={selectedVendorForDoc}
+                            vendor={
+                                vendor_docs?.data?.find((v) => v.uuid === selectedVendorForDoc?.uuid) ??
+                                selectedVendorForDoc
+                            }
                             open={vendorDocDetailOpen}
                             onOpenChange={setVendorDocDetailOpen}
-                            onApprove={(doc) => {
-                                setSelectedVendorDoc(doc);
-                                setVendorDocApproveOpen(true);
-                            }}
-                            onReject={(doc) => {
-                                setSelectedVendorDoc(doc);
-                                setVendorDocRejectOpen(true);
-                            }}
+                            bulkVerifyUrl={
+                                selectedVendorForDoc?.uuid
+                                    ? `/manajemen/mitra-industri/vendor/${selectedVendorForDoc.uuid}/verifikasi-semua`
+                                    : undefined
+                            }
                             onBlock={(vendor) => {
                                 setSelectedVendorAction(vendor);
                                 setVendorBlokirOpen(true);
@@ -797,4 +797,3 @@ export default function MitraIndustriIndex({
         </DashboardLayout>
     );
 }
-

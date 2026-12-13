@@ -323,12 +323,15 @@ export default function VerifikasiDokumenIndex({
             />
 
             <DetailDialog
-                vendor={vendors?.data?.find((v) => v.uuid === selectedVendor?.uuid) ?? selectedVendor}
-                open={detailDialogOpen}
-                onOpenChange={setDetailDialogOpen}
-                onApprove={handleOpenApprove}
-                onReject={handleOpenReject}
-            />
+             vendor={vendors?.data?.find((v) => v.uuid === selectedVendor?.uuid) ?? selectedVendor}
+             open={detailDialogOpen}
+             onOpenChange={setDetailDialogOpen}
+             bulkVerifyUrl={
+                 selectedVendor?.uuid
+                     ? `/master/vendor/verifikasi-dokumen/vendor/${selectedVendor.uuid}/verifikasi`
+                     : undefined
+             }
+         />
         </DashboardLayout>
     );
 }

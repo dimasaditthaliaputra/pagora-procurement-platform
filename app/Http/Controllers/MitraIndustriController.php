@@ -198,6 +198,58 @@ class MitraIndustriController extends Controller
     }
 
     /**
+     * Verify all pending legal documents for a vendor in bulk from Mitra Industri page.
+     */
+    /**
+     * Verify all pending legal documents for a vendor in bulk from Mitra Industri page.
+     */
+    public function verifyAllVendorDocs(
+        \App\Http\Requests\Verifikasi\VerifikasiDokumenRequest $request,
+        string $vendorUuid
+    ): JsonResponse|RedirectResponse {
+        try {
+            /** @var User|null $user */
+            $user = $request->user();
+            if (! $user instanceof User) {
+                return ResponseHelper::forbidden('Sesi pengguna tidak valid.', null, $request);
+            }
+
+            $validated = $request->validated();
+            $action = (string) ($validated['aksi'] ?? '');
+
+            $vendor = $this->vendorDocService->verifyAllByVendorUuid(
+                $vendorUuid,
+                $action,
+                $user,
+                isset($validated['rejection_reason']) ? (string) $validated['rejection_reason'] : null
+            );
+
+            $msg = $action === 'approve'
+                ? 'Seluruh dokumen legalitas vendor berhasil disetujui.'
+                : 'Dokumen legalitas vendor ditolak.';
+
+            return ResponseHelper::success(
+                $msg,
+                new \App\Http\Resources\VerifikasiVendorResource($vendor),
+                route('manajemen.mitra-industri.index', ['tab' => 'vendor']),
+                $request
+            );
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            return ResponseHelper::validationError(
+                $exception->errors(),
+                'Terjadi kesalahan validasi data.',
+                $request
+            );
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            return ResponseHelper::forbidden('Anda tidak memiliki akses untuk memverifikasi dokumen.', null, $request);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            return ResponseHelper::notFound('Data vendor tidak ditemukan.', null, $request);
+        } catch (\Throwable $exception) {
+            return ResponseHelper::serverError('Gagal memproses verifikasi legalitas vendor.', $exception, $request);
+        }
+    }
+
+    /**
      * Unduh dokumen legalitas vendor.
      */
     public function downloadVendorDoc(Request $request, string $uuid): StreamedResponse|JsonResponse|RedirectResponse

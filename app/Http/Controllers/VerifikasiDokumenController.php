@@ -121,6 +121,62 @@ class VerifikasiDokumenController extends Controller
     }
 
     /**
+     * Verify all pending legal documents for a vendor in bulk.
+     */
+    public function verifyVendor(
+        VerifikasiDokumenRequest $request,
+        string $vendorUuid
+    ): JsonResponse|RedirectResponse {
+        try {
+            /** @var User|null $user */
+            $user = $request->user();
+
+            if (! $user instanceof User) {
+                return ResponseHelper::forbidden('Sesi pengguna tidak valid.', null, $request);
+            }
+
+            $validated = $request->validated();
+            $action = (string) ($validated['aksi'] ?? '');
+
+            $vendor = $this->service->verifyAllByVendorUuid(
+                $vendorUuid,
+                $action,
+                $user,
+                isset($validated['rejection_reason']) ? (string) $validated['rejection_reason'] : null
+            );
+
+            return ResponseHelper::success(
+                $action === 'approve'
+                    ? 'Seluruh dokumen legalitas vendor berhasil disetujui.'
+                    : 'Dokumen legalitas vendor ditolak.',
+                new VerifikasiVendorResource($vendor),
+                route('master.vendor.verifikasi-dokumen.index'),
+                $request
+            );
+        } catch (ValidationException $exception) {
+            return ResponseHelper::validationError(
+                $exception->errors(),
+                'Terjadi kesalahan validasi data.',
+                $request
+            );
+        } catch (AuthorizationException) {
+            return ResponseHelper::forbidden('Anda tidak memiliki akses untuk memverifikasi dokumen.', null, $request);
+        } catch (ModelNotFoundException) {
+            return ResponseHelper::notFound(
+                'Data vendor tidak ditemukan.',
+                null,
+                $request
+            );
+        } catch (Throwable $exception) {
+            return ResponseHelper::serverError(
+                'Gagal memproses verifikasi dokumen legalitas vendor.',
+                $exception,
+                $request
+            );
+        }
+    }
+
+    /**
      * Stream a private legal document to an authorized user.
      */
     public function download(Request $request, string $uuid): StreamedResponse|JsonResponse|RedirectResponse

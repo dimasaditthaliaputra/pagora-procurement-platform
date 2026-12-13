@@ -123,13 +123,11 @@
 </head>
 <body>
 
-    <div class="header">
-        <p class="title">INVOICE</p>
-        <p class="subtitle">Dokumen Tagihan Digital PAGORA</p>
-        <p class="invoice-number">
-            Nomor: {{ $invoice->nomor_invoice_vendor }}
-        </p>
-    </div>
+    @include('pdf._header', [
+        'docTitle' => 'INVOICE',
+        'docNumber' => $invoice->nomor_invoice_vendor,
+        'docDate' => $invoice->tanggal_invoice?->format('d/m/Y') ?? '-',
+    ])
 
     <div class="section-title">INFORMASI VENDOR</div>
 

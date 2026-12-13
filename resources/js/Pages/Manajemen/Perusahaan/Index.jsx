@@ -10,7 +10,6 @@ import {
     Save,
     ExternalLink,
     Tag,
-    Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { notify } from '@/lib/notify';
@@ -93,7 +92,6 @@ function Field({ id, label, required = false, error, hint, className, children }
 
 export default function PerusahaanIndex({ perusahaan, province_options = [] }) {
     const isVendor = perusahaan?.tipe === 'vendor';
-    const pureNpwp = limitNpwpInput(perusahaan?.tax_number ?? '');
     const businessEntityLabel =
         BUSINESS_ENTITY_LABELS[String(perusahaan?.business_entity ?? '').toLowerCase()] ||
         (perusahaan?.business_entity ? String(perusahaan.business_entity).toUpperCase() : '-');
@@ -278,25 +276,6 @@ export default function PerusahaanIndex({ perusahaan, province_options = [] }) {
                                                     errors.company_name && 'border-destructive focus-visible:ring-destructive'
                                                 )}
                                             />
-                                        </Field>
-
-                                        {/* Nomor NPWP Perusahaan (Terkunci) */}
-                                        <Field
-                                            id="tax_number"
-                                            label="Nomor NPWP Perusahaan"
-                                            required
-                                            hint="Format 15 atau 16 digit angka murni. Data legal terverifikasi tidak dapat diubah mandiri."
-                                        >
-                                            <div className="relative">
-                                                <Input
-                                                    id="tax_number"
-                                                    value={pureNpwp || '-'}
-                                                    readOnly
-                                                    disabled
-                                                    className="h-9 pr-9 bg-muted/50 text-foreground/80 font-mono text-sm"
-                                                />
-                                                <Lock className="absolute right-3 top-2.5 size-4 text-muted-foreground pointer-events-none" />
-                                            </div>
                                         </Field>
 
                                         {/* Nomor Telepon Perusahaan */}

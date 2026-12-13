@@ -87,7 +87,14 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                         <Button variant="outline" size="sm" asChild className="h-8">
                             <Link href="/inspeksi-qc">
                                 <ArrowLeft className="mr-1.5 size-3.5" />
-                                Kembali
+                                Kembali {receipt?.uuid && (
+                            <Button variant="outline" size="sm" asChild className="h-8">
+                                <a href={`/inspeksi-qc/${receipt.uuid}/download`} download>
+                                    <Download className="mr-1.5 size-3.5" />
+                                    Unduh Berita Acara PDF
+                                </a>
+                            </Button>
+                        )}
                             </Link>
                         </Button>
                         {receipt?.can?.view_shipment && shipment?.uuid && (

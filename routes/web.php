@@ -261,6 +261,11 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
             Route::post('/{uuid}/batalkan', 'batalkan')
                 ->whereUuid('uuid')
                 ->name('batalkan');
+
+            Route::get('/{uuid}/download', 'downloadPdf')
+              ->whereUuid('uuid')
+              ->can('viewAny', PurchaseOrder::class)
+              ->name('download');
         });
 
     // Smart Negotiation Chat per item (UC-12, UC-13, FR-19..21). Messages reach the other party by polling (NFR-12).
@@ -295,6 +300,10 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
             Route::post('/', 'store')->can('create', Pengiriman::class)->name('store');
             Route::get('/{uuid}', 'show')->whereUuid('uuid')->can('viewAny', Pengiriman::class)->name('show');
             Route::patch('/{uuid}/tiba', 'markArrived')->whereUuid('uuid')->can('viewAny', Pengiriman::class)->name('mark-arrived');
+            Route::get('/{uuid}/download', 'downloadPdf')
+              ->whereUuid('uuid')
+              ->can('viewAny', Pengiriman::class)
+              ->name('download');
         });
 
     // Inspeksi Barang & Laporan Kerusakan QC Gudang (Goods Receipt — UC-15 + «extend» Melaporkan Kerusakan Barang)
@@ -329,6 +338,10 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
                 ->can('viewAny', PenerimaanBarang::class)
                 ->name('photo');
             Route::get('/{uuid}', 'show')->whereUuid('uuid')->can('viewAny', PenerimaanBarang::class)->name('show');
+            Route::get('/{uuid}/download', 'downloadPdf')
+              ->whereUuid('uuid')
+              ->can('viewAny', PenerimaanBarang::class)
+              ->name('download');
         });
 
     // Log Sengketa — Meninjau Kendala Pengadaan (UC-18, FR-31)

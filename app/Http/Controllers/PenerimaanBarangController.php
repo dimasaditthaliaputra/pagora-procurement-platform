@@ -642,4 +642,30 @@ class PenerimaanBarangController extends Controller
             'Cache-Control' => 'private, max-age=3600',
         ]);
     }
+
+public function downloadPdf(Request $request, string $uuid): \Illuminate\Http\Response    {
+        $user = $request->user();
+        if (! $user instanceof \App\Models\User) {
+            abort(401, 'Sesi tidak valid.');
+        }
+
+        $query = \App\Models\PenerimaanBarang::query()
+            ->with(['purchaseOrder.tenant', 'purchaseOrder.vendor', 'shipment', 'inspector', 'items.poItem.komoditas'])
+            ->where('uuid', $uuid);
+
+        if ($user->vendor_id !== null) {
+            $query->whereHas('purchaseOrder', fn ($q) => $q->where('vendor_id', $user->vendor_id));
+        } elseif (! $user->isSuperadmin() && $user->tenant_id !== null) {
+            $query->whereHas('purchaseOrder', fn ($q) => $q->where('perusahaan_buyer_id', $user->tenant_id));
+        }
+
+        $receipt = $query->firstOrFail();
+        $nomorPo = $receipt->purchaseOrder->nomor_po ?? $receipt->uuid;
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.berita-acara-qc', [
+            'receipt' => $receipt,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('berita-acara-qc-'.$nomorPo.'.pdf');
+    }
 }

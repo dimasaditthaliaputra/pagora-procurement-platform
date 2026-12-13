@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Surat Jalan Pengiriman {{ $shipment->purchaseOrder->nomor_po ?? '' }}</title>
+    <style>
+        @page { margin: 35px 40px; }
+        body { font-family: DejaVu Sans, sans-serif; color: #263238; font-size: 10.5px; line-height: 1.5; }
+        .section-title { font-size: 11.5px; font-weight: bold; color: #1e40af; margin: 16px 0 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; }
+        .grid-table { width: 100%; border-collapse: collapse; }
+        .grid-table td.col { width: 50%; vertical-align: top; padding-right: 10px; }
+        .info-table { width: 100%; border-collapse: collapse; }
+        .info-table td { padding: 3px 2px; vertical-align: top; }
+        .label { color: #64748b; width: 130px; }
+        .items-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        .items-table th { background: #1e40af; color: #ffffff; padding: 8px 7px; text-align: left; font-size: 10px; }
+        .items-table td { border-bottom: 1px solid #e2e8f0; padding: 8px 7px; }
+        .text-right { text-align: right; }
+        .signature { margin-top: 40px; width: 100%; }
+        .signature td { width: 33.33%; text-align: center; vertical-align: top; }
+        .footer { margin-top: 35px; border-top: 1px solid #cbd5e1; padding-top: 10px; text-align: center; color: #64748b; font-size: 9px; }
+    </style>
+</head>
+<body>
+    @php
+        $po = $shipment->purchaseOrder;
+        $nomorSj = 'SJ-'.($po->nomor_po ?? strtoupper(substr($shipment->uuid, 0, 8)));
+    @endphp
+
+    @include('pdf._header', [
+        'docTitle' => 'SURAT JALAN PENGIRIMAN',
+        'docNumber' => $nomorSj,
+        'docDate' => $shipment->created_at?->format('d/m/Y') ?? '-',
+    ])
+
+    <table class="grid-table">
+        <tr>
+            <td class="col">
+                <div class="section-title">PENGIRIM (VENDOR)</div>
+                <table class="info-table">
+                    <tr><td class="label">Nama Vendor</td><td>: {{ $po?->vendor?->company_name ?? '-' }}</td></tr>
+                    <tr><td class="label">Telepon</td><td>: {{ $po?->vendor?->phone ?? '-' }}</td></tr>
+                    <tr><td class="label">Alamat Asal</td><td>: {{ $po?->vendor && method_exists($po->vendor, 'fullAddress') ? $po->vendor->fullAddress() : ($po?->vendor?->address ?? '-') }}</td></tr>
+                </table>
+            </td>
+            <td class="col" style="padding-right: 0; padding-left: 10px;">
+                <div class="section-title">PENERIMA (TENANT)</div>
+                <table class="info-table">
+                    <tr><td class="label">Nama Tenant</td><td>: {{ $po?->tenant?->company_name ?? '-' }}</td></tr>
+                    <tr><td class="label">Telepon</td><td>: {{ $po?->tenant?->phone ?? '-' }}</td></tr>
+                    <tr><td class="label">Alamat Tujuan</td><td>: {{ $po?->tenant && method_exists($po->tenant, 'fullAddress') ? $po->tenant->fullAddress() : ($po?->tenant?->address ?? '-') }}</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <div class="section-title">INFORMASI ARMADA &amp; LOGISTIK</div>
+    <table class="info-table">
+        <tr><td class="label">Referensi Purchase Order</td><td>: {{ $po->nomor_po ?? '-' }}</td></tr>
+        <tr><td class="label">Ekspedisi / Kurir</td><td>: {{ $shipment->carrier_name ?? '-' }}</td></tr>
+        <tr><td class="label">Nomor Polisi Armada</td><td>: <strong>{{ $shipment->vehicle_plate_number ?? '-' }}</strong></td></tr>
+        <tr><td class="label">Rute Pengiriman</td><td>: {{ $shipment->route ?? '-' }}</td></tr>
+        <tr><td class="label">Estimasi Tiba</td><td>: {{ $shipment->estimated_arrival_date?->format('d/m/Y') ?? '-' }}</td></tr>
+        <tr><td class="label">Status Pengiriman</td><td>: {{ $shipment->status?->label() ?? ucfirst((string) ($shipment->status->value ?? $shipment->status)) }}</td></tr>
+    </table>
+
+    <div class="section-title">DAFTAR MUATAN BARANG</div>
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th style="width: 6%;">No.</th>
+                <th style="width: 44%;">Nama Komoditas</th>
+                <th style="width: 20%;">Satuan</th>
+                <th class="text-right" style="width: 30%;">Jumlah Dikirim</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($po?->poItems ?? [] as $index => $item)
+                <tr>
+                    <td>{{ $index + 1 }}</td>
+                    <td>{{ $item->komoditas->name ?? '-' }}</td>
+                    <td>{{ $item->komoditas->unit ?? '-' }}</td>
+                    <td class="text-right">{{ number_format((float) $item->jumlah_pesanan, 3, ',', '.') }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="4" style="text-align: center;">Tidak ada rincian muatan.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    <table class="signature">
+        <tr>
+            <td>Pengirim (Vendor),<br><br><br><br><strong>{{ $shipment->reporter->name ?? ($po?->vendor?->company_name ?? '-') }}</strong></td>
+            <td>Pengemudi / Kurir,<br><br><br><br><strong>( .............................. )</strong></td>
+            <td>Penerima (Gudang Tenant),<br><br><br><br><strong>{{ $po?->tenant?->company_name ?? '-' }}</strong></td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        Surat Jalan Pengiriman digital diterbitkan melalui sistem PAGORA · Ref PO: {{ $po->nomor_po ?? '-' }}
+    </div>
+</body>
+</html>

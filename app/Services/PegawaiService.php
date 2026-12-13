@@ -421,6 +421,12 @@ class PegawaiService
 
         Gate::forUser($actor)->authorize('delete', $user);
 
+        if (! $actor->isSuperadmin() && $user->is_active) {
+            throw ValidationException::withMessages([
+                'error' => 'Akun pengguna harus dinonaktifkan terlebih dahulu sebelum dihapus.',
+            ]);
+        }
+
         return $this->userRepository->delete($user);
     }
 

@@ -535,13 +535,30 @@ class PegawaiTest extends TestCase
             $this->assertTrue((bool) $protectedUser->fresh()->is_active);
         }
 
-        // 5. Manajemen cannot delete any user account regardless of role
+        // 5. Manajemen cannot delete any user account regardless of role or active status
+        $purchasing->update(['is_active' => false]);
         foreach ([$purchasing, $qc, $owner, $fellowManajemen, $manajemen] as $targetUser) {
             $this->actingAs($manajemen)
                 ->deleteJson("/manajemen/pengguna/{$targetUser->uuid}")
                 ->assertForbidden();
             $this->assertNotSoftDeleted('users', ['uuid' => $targetUser->uuid]);
         }
+
+        // 6. Owner cannot delete an active user, and can delete once deactivated
+        $purchasing->update(['is_active' => true]);
+        $this->actingAs($owner)
+            ->delete("/manajemen/pengguna/{$purchasing->uuid}")
+            ->assertSessionHasErrors('error');
+        $this->assertNotSoftDeleted('users', ['uuid' => $purchasing->uuid]);
+
+        $this->actingAs($owner)->patch("/manajemen/pengguna/{$purchasing->uuid}/toggle-status")->assertRedirect();
+        $this->assertFalse((bool) $purchasing->fresh()->is_active);
+
+        $this->actingAs($owner)
+            ->delete("/manajemen/pengguna/{$purchasing->uuid}")
+            ->assertRedirect('/manajemen/pengguna')
+            ->assertSessionHas('success');
+        $this->assertSoftDeleted('users', ['uuid' => $purchasing->uuid]);
     }
 
     public function test_perusahaan_buyer_only_sees_and_manages_own_company_users(): void

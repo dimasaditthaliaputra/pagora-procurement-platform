@@ -555,10 +555,11 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                         <Textarea
                             id="resolution_notes"
                             rows={4}
+                            maxLength={600}
                             value={data.resolution_notes}
                             disabled={processing}
                             onChange={(e) => {
-                                setData('resolution_notes', e.target.value);
+                                setData('resolution_notes', e.target.value.slice(0, 600));
                                 clearErrors('resolution_notes');
                             }}
                             placeholder={

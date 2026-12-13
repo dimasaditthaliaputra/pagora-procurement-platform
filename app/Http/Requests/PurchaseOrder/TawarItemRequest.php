@@ -24,7 +24,7 @@ class TawarItemRequest extends FormRequest
     {
         return [
             'offer_amount' => ['required', 'numeric', 'min:1', 'max:9999999999999.99', 'decimal:0,2'],
-            'message' => ['nullable', 'string', 'max:500'],
+            'message' => ['nullable', 'string', 'max:600'],
         ];
     }
 
@@ -39,7 +39,7 @@ class TawarItemRequest extends FormRequest
             'offer_amount.min' => 'Harga satuan minimal Rp 1.',
             'offer_amount.max' => 'Harga satuan terlalu besar.',
             'offer_amount.decimal' => 'Harga satuan maksimal 2 angka di belakang koma.',
-            'message.max' => 'Catatan maksimal 500 karakter.',
+            'message.max' => 'Catatan maksimal 600 karakter.',
         ];
     }
 }

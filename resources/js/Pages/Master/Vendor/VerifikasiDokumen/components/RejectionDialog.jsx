@@ -43,8 +43,8 @@ export function RejectionDialog({ document, open, onOpenChange, actionUrl }) {
             return;
         }
 
-        if (trimmed.length > 1000) {
-            setError('Alasan penolakan maksimal 1000 karakter.');
+        if (trimmed.length > 600) {
+            setError('Alasan penolakan maksimal 600 karakter.');
             notify.validationFailed();
             return;
         }
@@ -105,14 +105,15 @@ export function RejectionDialog({ document, open, onOpenChange, actionUrl }) {
                                 Alasan Penolakan <span className="text-destructive">*</span>
                             </Label>
                             <span className="text-[11px] text-muted-foreground">
-                                {reason.length}/1000
+                                {reason.length}/600
                             </span>
                         </div>
                         <Textarea
                             id="rejection_reason"
+                            maxLength={600}
                             value={reason}
                             onChange={(e) => {
-                                setReason(e.target.value);
+                                setReason(e.target.value.slice(0, 600));
                                 if (error) setError('');
                             }}
                             placeholder="Contoh: Dokumen scan SIUP/NIB buram dan nomor izin operasional telah kedaluwarsa."

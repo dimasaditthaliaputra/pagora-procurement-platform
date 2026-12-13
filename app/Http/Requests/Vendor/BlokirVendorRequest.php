@@ -28,7 +28,7 @@ class BlokirVendorRequest extends FormRequest
                 'required',
                 'string',
                 'min:5',
-                'max:1000',
+                'max:600',
             ],
         ];
     }
@@ -41,7 +41,7 @@ class BlokirVendorRequest extends FormRequest
         return [
             'block_reason.required' => 'Alasan pemblokiran wajib diisi.',
             'block_reason.min' => 'Alasan pemblokiran minimal 5 karakter.',
-            'block_reason.max' => 'Alasan pemblokiran maksimal 1000 karakter.',
+            'block_reason.max' => 'Alasan pemblokiran maksimal 600 karakter.',
         ];
     }
 }

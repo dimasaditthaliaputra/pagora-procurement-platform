@@ -26,7 +26,7 @@ class VerifikasiDokumenRequest extends FormRequest
                 'required_if:aksi,reject',
                 'nullable',
                 'string',
-                'max:1000',
+                'max:600',
             ],
         ];
     }
@@ -42,7 +42,7 @@ class VerifikasiDokumenRequest extends FormRequest
             'aksi.required' => 'Aksi verifikasi wajib dipilih.',
             'aksi.in' => 'Aksi verifikasi tidak valid.',
             'rejection_reason.required_if' => 'Alasan penolakan wajib diisi.',
-            'rejection_reason.max' => 'Alasan penolakan maksimal 1000 karakter.',
+            'rejection_reason.max' => 'Alasan penolakan maksimal 600 karakter.',
         ];
     }
 }

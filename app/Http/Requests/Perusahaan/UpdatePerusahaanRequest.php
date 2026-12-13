@@ -123,7 +123,7 @@ class UpdatePerusahaanRequest extends FormRequest
         $rules = [
             'company_name' => ['required', 'string', 'min:3', 'max:200'],
             'phone' => ['required', 'string', 'max:20', new PhoneNumber],
-            'address' => ['required', 'string', 'min:5', 'max:1000'],
+            'address' => ['required', 'string', 'min:5', 'max:600'],
             'city' => ['required', 'string', 'min:2', 'max:100'],
             'province' => ['required', 'string', Rule::in(LocationHelper::OFFICIAL_PROVINCES)],
             'postal_code' => ['required', 'digits:5'],
@@ -164,7 +164,7 @@ class UpdatePerusahaanRequest extends FormRequest
             'address.required' => 'Alamat jalan perusahaan wajib diisi.',
             'address.string' => 'Alamat jalan perusahaan harus berupa teks.',
             'address.min' => 'Alamat jalan perusahaan minimal 5 karakter.',
-            'address.max' => 'Alamat jalan perusahaan tidak boleh lebih dari 1000 karakter.',
+            'address.max' => 'Alamat jalan perusahaan tidak boleh lebih dari 600 karakter.',
             'city.required' => 'Kota atau kabupaten wajib diisi.',
             'city.string' => 'Kota atau kabupaten harus berupa teks.',
             'city.min' => 'Kota atau kabupaten minimal 2 karakter.',

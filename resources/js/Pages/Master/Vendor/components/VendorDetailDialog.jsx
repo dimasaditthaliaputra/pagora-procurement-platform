@@ -166,8 +166,8 @@ export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = fal
             notify.validationFailed();
             return;
         }
-        if (trimmed.length > 1000) {
-            setRejectionError('Alasan penolakan maksimal 1000 karakter.');
+        if (trimmed.length > 600) {
+            setRejectionError('Alasan penolakan maksimal 600 karakter.');
             notify.validationFailed();
             return;
         }
@@ -427,10 +427,10 @@ export function VendorDetailDialog({ vendor, open, onOpenChange, canManage = fal
                                 <Textarea
                                     id="partnership_rejection_reason"
                                     rows={3}
-                                    maxLength={1000}
+                                    maxLength={600}
                                     value={rejectionReason}
                                     onChange={(e) => {
-                                        setRejectionReason(e.target.value.slice(0, 1000));
+                                        setRejectionReason(e.target.value.slice(0, 600));
                                         if (rejectionError) setRejectionError('');
                                     }}
                                     disabled={submitting}

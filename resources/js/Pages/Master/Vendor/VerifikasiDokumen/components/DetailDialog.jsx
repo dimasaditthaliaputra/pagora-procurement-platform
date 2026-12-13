@@ -366,9 +366,10 @@ export function DetailDialog({
                             <Textarea
                                 id="rejection_reason"
                                 rows={3}
+                                maxLength={600}
                                 value={rejectionReason}
                                 onChange={(e) => {
-                                    setRejectionReason(e.target.value);
+                                    setRejectionReason(e.target.value.slice(0, 600));
                                     if (reasonError) setReasonError('');
                                 }}
                                 placeholder="Contoh: Nomor NPWP tidak terbaca jelas atau file NIB yang diunggah sudah kedaluwarsa..."

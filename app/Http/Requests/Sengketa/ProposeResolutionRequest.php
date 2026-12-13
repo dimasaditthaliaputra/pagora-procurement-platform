@@ -33,7 +33,7 @@ class ProposeResolutionRequest extends FormRequest
 
         return [
             'resolution_type' => ['bail', 'required', Rule::in(DisputeResolutionType::values())],
-            'resolution_notes' => ['required', 'string', 'min:5', 'max:2000'],
+            'resolution_notes' => ['required', 'string', 'min:5', 'max:600'],
             'document_date' => [
                 'nullable',
                 'date',
@@ -58,7 +58,7 @@ class ProposeResolutionRequest extends FormRequest
             'resolution_type.in' => 'Jenis penyelesaian tidak valid.',
             'resolution_notes.required' => 'Alasan atau catatan penyelesaian wajib diisi.',
             'resolution_notes.min' => 'Alasan penyelesaian minimal 5 karakter.',
-            'resolution_notes.max' => 'Alasan penyelesaian maksimal 2000 karakter.',
+            'resolution_notes.max' => 'Alasan penyelesaian maksimal 600 karakter.',
             'document_date.date' => 'Tanggal dokumen tidak valid.',
             'document_date.before_or_equal' => 'Tanggal dokumen tidak boleh melewati hari ini.',
             'document_date.after_or_equal' => 'Tanggal retur minimal hari ini atau setelahnya.',

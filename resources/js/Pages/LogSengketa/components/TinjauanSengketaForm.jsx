@@ -112,6 +112,7 @@ export function TinjauanSengketaForm({ disputeUuid, poNumber, status, mode = 're
                             <Textarea
                                 id="review_message"
                                 rows={4}
+                                maxLength={600}
                                 placeholder={
                                     isVendor
                                         ? 'Contoh: Kerusakan terjadi saat bongkar muat, kami bersedia mengganti 4 karung beras...'
@@ -120,7 +121,7 @@ export function TinjauanSengketaForm({ disputeUuid, poNumber, status, mode = 're
                                 value={data.message}
                                 disabled={processing}
                                 onChange={(e) => {
-                                    setData('message', e.target.value);
+                                    setData('message', e.target.value.slice(0, 600));
                                     clearErrors('message');
                                 }}
                                 aria-invalid={Boolean(errors.message)}

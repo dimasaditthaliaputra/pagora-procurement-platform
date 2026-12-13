@@ -378,17 +378,17 @@ export function KomoditasForm({
                                         Spesifikasi &amp; Syarat Mutu QC
                                     </Label>
                                     <span className="text-[11px] tabular-nums text-muted-foreground">
-                                        {data.specification.length}/2000
+                                        {data.specification.length}/600
                                     </span>
                                 </div>
                                 <Textarea
                                     id="specification"
                                     rows={2}
-                                    maxLength={2000}
+                                    maxLength={600}
                                     placeholder="Contoh: Kadar air maksimal 14%, butir patah maksimal 5%, bebas bau apek dan kutu."
                                     value={data.specification}
                                     onChange={(e) => {
-                                        setData('specification', e.target.value);
+                                        setData('specification', e.target.value.slice(0, 600));
                                         if (errors.specification) clearErrors('specification');
                                     }}
                                     aria-invalid={Boolean(errors.specification)}

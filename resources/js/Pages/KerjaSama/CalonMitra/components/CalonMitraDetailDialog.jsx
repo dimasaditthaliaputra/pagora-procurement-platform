@@ -134,8 +134,8 @@ export function CalonMitraDetailDialog({ buyer, open, onOpenChange }) {
             notify.validationFailed();
             return;
         }
-        if (trimmed.length > 1000) {
-            setRejectionError('Alasan penolakan maksimal 1000 karakter.');
+        if (trimmed.length > 600) {
+            setRejectionError('Alasan penolakan maksimal 600 karakter.');
             notify.validationFailed();
             return;
         }
@@ -355,10 +355,10 @@ export function CalonMitraDetailDialog({ buyer, open, onOpenChange }) {
                                 <Textarea
                                     id="invitation_rejection_reason"
                                     rows={3}
-                                    maxLength={1000}
+                                    maxLength={600}
                                     value={rejectionReason}
                                     onChange={(e) => {
-                                        setRejectionReason(e.target.value.slice(0, 1000));
+                                        setRejectionReason(e.target.value.slice(0, 600));
                                         if (rejectionError) setRejectionError('');
                                     }}
                                     disabled={submitting}

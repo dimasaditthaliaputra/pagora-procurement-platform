@@ -142,8 +142,8 @@ export default function Show({ invitation }) {
                             <textarea
                                 id="rejection_reason"
                                 value={rejectionReason}
-                                onChange={(event) => setRejectionReason(event.target.value)}
-                                maxLength={1000}
+                                onChange={(event) => setRejectionReason(event.target.value.slice(0, 600))}
+                                maxLength={600}
                                 required
                                 rows={4}
                                 placeholder="Tuliskan alasan penolakan..."

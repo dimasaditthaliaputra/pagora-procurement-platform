@@ -102,9 +102,10 @@ export function BlokirDialog({ vendor, open, onOpenChange, actionUrl }) {
                         </Label>
                         <Textarea
                             id="block_reason"
+                            maxLength={600}
                             value={alasan}
                             onChange={(e) => {
-                                setAlasan(e.target.value);
+                                setAlasan(e.target.value.slice(0, 600));
                                 if (error) setError('');
                             }}
                             placeholder="Tuliskan alasan pemblokiran secara spesifik (contoh: Wanprestasi pengerjaan PO-xxx atau pelanggaran regulasi)..."

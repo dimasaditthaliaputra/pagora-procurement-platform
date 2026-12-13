@@ -24,7 +24,7 @@ class StoreBuktiKerusakanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'message' => ['required', 'string', 'min:5', 'max:1000'],
+            'message' => ['required', 'string', 'min:5', 'max:600'],
             'photos' => ['nullable', 'array', 'max:5'],
             'photos.*' => [
                 'file',
@@ -54,7 +54,7 @@ class StoreBuktiKerusakanRequest extends FormRequest
         return [
             'message.required' => 'Catatan rincian tambahan kerusakan barang wajib diisi.',
             'message.min' => 'Catatan tambahan kerusakan minimal 5 karakter.',
-            'message.max' => 'Catatan tambahan kerusakan maksimal 1.000 karakter.',
+            'message.max' => 'Catatan tambahan kerusakan maksimal 600 karakter.',
             'photos.array' => 'Format lampiran foto bukti tambahan tidak valid.',
             'photos.max' => 'Maksimal 5 foto bukti tambahan per pengiriman laporan.',
             'photos.*.file' => 'Lampiran harus berupa berkas gambar yang valid.',

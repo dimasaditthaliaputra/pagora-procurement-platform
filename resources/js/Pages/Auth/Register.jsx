@@ -1421,9 +1421,10 @@ export default function Register({ google_user = null, status = null, acceptance
                                             id="alamat"
                                             name="alamat"
                                             rows={2}
+                                            maxLength={600}
                                             value={data.alamat}
                                             onChange={(e) => {
-                                                setData('alamat', e.target.value.slice(0, 1000));
+                                                setData('alamat', e.target.value.slice(0, 600));
                                                 if (errors.alamat) clearErrors('alamat');
                                             }}
                                             placeholder="Contoh: Jl. Industri Raya No. 45, Cikarang Barat"

@@ -166,16 +166,8 @@ export function PegawaiDetailModal({
                     </div>
                 </div>
 
-                <DialogFooter className="mx-0 mb-0 px-6 py-4 border-t bg-muted/20 flex flex-row items-center justify-between gap-2.5">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => onOpenChange(false)}
-                        className="h-9 cursor-pointer"
-                    >
-                        Tutup
-                    </Button>
-                    {canEdit && (
+                {canEdit && (
+                    <DialogFooter className="mx-0 mb-0 px-6 py-4 border-t bg-muted/20 flex flex-row items-center justify-end gap-2.5">
                         <Button
                             type="button"
                             onClick={() => {
@@ -187,8 +179,8 @@ export function PegawaiDetailModal({
                             <Edit className="size-4" />
                             Ubah Akun
                         </Button>
-                    )}
-                </DialogFooter>
+                    </DialogFooter>
+                )}
             </DialogContent>
         </Dialog>
     );

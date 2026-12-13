@@ -109,12 +109,12 @@ export default function PurchaseOrderShow({ purchase_order }) {
 
     const breadcrumbs = [
         { label: 'Purchase Order', href: '/purchase-order' },
-        { label: po.nomor_po, href: '#' },
+        { label: po.nomor_po ?? 'Detail PO', href: '#' },
     ];
 
     return (
         <DashboardLayout breadcrumbs={breadcrumbs}>
-            <Head title={`${po.nomor_po} - PAGORA`} />
+            <Head title={`${po.nomor_po ?? 'Detail PO'} - PAGORA`} />
 
             <div className="flex flex-col gap-4 w-full">
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -245,7 +245,7 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {po.items.map((item) => (
+                                    {(po.items ?? []).map((item) => (
                                         <TableRow key={item.uuid}>
                                             <TableCell className="pl-5 font-medium">{item.nama_komoditas}</TableCell>
                                             <TableCell className="text-right tabular-nums">

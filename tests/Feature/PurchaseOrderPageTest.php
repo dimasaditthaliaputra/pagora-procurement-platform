@@ -967,4 +967,74 @@ class PurchaseOrderPageTest extends TestCase
                 ->where('can.filter_tenant', false)
             );
     }
+
+    public function test_draft_and_ajukan_po_redirect_to_complete_show_page_without_pagu_reference(): void
+    {
+        $draftResponse = $this->actingAs($this->purchasingUser)->post('/purchase-order', [
+            'vendor_uuid' => $this->vendor->uuid,
+            'tanggal_po' => now()->toDateString(),
+            'catatan' => 'PO draf tanpa prediksi harga pagu',
+            'ajukan' => false,
+            'items' => [
+                [
+                    'komoditas_uuid' => $this->commodityBeras->uuid,
+                    'jumlah_pesanan' => 50,
+                    'harga_satuan_po' => 14000,
+                ],
+            ],
+        ]);
+
+        $draftPo = PurchaseOrder::where('perusahaan_buyer_id', $this->tenantA->id)->latest('id')->first();
+        $this->assertNotNull($draftPo);
+        $draftResponse->assertRedirect("/purchase-order/{$draftPo->uuid}");
+
+        $this->actingAs($this->purchasingUser)
+            ->get("/purchase-order/{$draftPo->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('PurchaseOrder/Show')
+                ->where('purchase_order.data.uuid', $draftPo->uuid)
+                ->where('purchase_order.data.nomor_po', $draftPo->nomor_po)
+                ->where('purchase_order.data.status', StatusPurchaseOrder::Draft->value)
+                ->where('purchase_order.data.vendor.uuid', $this->vendor->uuid)
+                ->where('purchase_order.data.items.0.harga_pagu', null)
+                ->where('purchase_order.data.shipments', [])
+            );
+
+        $submitResponse = $this->actingAs($this->purchasingUser)->post('/purchase-order', [
+            'vendor_uuid' => $this->vendor->uuid,
+            'tanggal_po' => now()->toDateString(),
+            'catatan' => 'PO ajukan tanpa prediksi harga pagu',
+            'ajukan' => true,
+            'items' => [
+                [
+                    'komoditas_uuid' => $this->commodityBeras->uuid,
+                    'jumlah_pesanan' => 75,
+                    'harga_satuan_po' => 15000,
+                ],
+            ],
+        ]);
+
+        $submittedPo = PurchaseOrder::where('perusahaan_buyer_id', $this->tenantA->id)->latest('id')->first();
+        $this->assertNotNull($submittedPo);
+        $this->assertSame(StatusPurchaseOrder::Negosiasi, $submittedPo->status);
+        $submitResponse->assertRedirect("/purchase-order/{$submittedPo->uuid}");
+
+        $this->actingAs($this->purchasingUser)
+            ->get("/purchase-order/{$submittedPo->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('PurchaseOrder/Show')
+                ->where('purchase_order.data.uuid', $submittedPo->uuid)
+                ->where('purchase_order.data.nomor_po', $submittedPo->nomor_po)
+                ->where('purchase_order.data.status', StatusPurchaseOrder::Negosiasi->value)
+                ->where('purchase_order.data.items.0.harga_pagu', null)
+                ->where('purchase_order.data.shipments', [])
+            );
+
+        $this->actingAs($this->purchasingUser)
+            ->get("/purchase-order/{$submittedPo->uuid}/download")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
 }

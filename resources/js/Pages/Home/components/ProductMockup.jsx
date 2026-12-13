@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { Camera, Check, CircleCheck, FileText, Truck, X } from 'lucide-react';
+import { Camera, Check, CircleCheck, FileText, Lock, Truck, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -94,26 +94,26 @@ function PriceMockup() {
 
 function NegotiationMockup() {
     return (
-        <MockupFrame title="Negosiasi PO" badge={<StatusPill tone="caution">Negosiasi</StatusPill>}>
-            <div className="flex flex-col gap-2 text-[12px]">
-                <div className="max-w-[80%] self-start rounded-small rounded-bl-[4px] bg-brand-offwhite px-3 py-2">
-                    Gula Pasir 2 ton, kami tawarkan Rp17.400/kg.
+        <MockupFrame title="Smart Negotiation Chat" badge={<StatusPill tone="caution">Negosiasi</StatusPill>}>
+            <div className="flex flex-col gap-1.5 text-[11px]">
+                <div className="max-w-[85%] self-start rounded-small rounded-bl-[4px] bg-brand-offwhite px-2.5 py-1.5">
+                    <p className="text-[10px] tracking-wide text-warm-60 uppercase">Tawaran Vendor · Gula Pasir</p>
+                    <p className="font-medium tabular-nums">Rp17.400/kg</p>
                 </div>
-                <div className="max-w-[80%] self-end rounded-small rounded-br-[4px] bg-brand-offblack px-3 py-2 text-white">
-                    Bisa di Rp16.900/kg untuk pengiriman minggu ini?
-                </div>
-                <div className="max-w-[80%] self-start rounded-small rounded-bl-[4px] bg-brand-offwhite px-3 py-2">
-                    Sepakat di Rp17.000/kg.
+                <div className="max-w-[85%] self-end rounded-small rounded-br-[4px] bg-brand-offblack px-2.5 py-1.5 text-white">
+                    <p className="text-[10px] tracking-wide text-white/70 uppercase">Ajuan Pembeli · Gula Pasir</p>
+                    <p className="font-medium tabular-nums">Rp17.000/kg</p>
+                    <p className="text-[10px] text-brand-lime">1,2% di bawah Harga Pagu</p>
                 </div>
             </div>
-            <div className="mt-auto flex flex-col gap-2 border-t border-warm-80 pt-3 text-[12px]">
+            <div className="mt-auto flex flex-col gap-1.5 border-t border-warm-80 pt-2.5 text-[11px]">
                 {[
-                    ['Gula Pasir', 'Disepakati', 'positive'],
-                    ['Minyak Goreng', 'Ditawar Ulang', 'caution'],
-                    ['Bawang Merah', 'Dikeluarkan', 'neutral'],
-                ].map(([item, status, tone]) => (
-                    <div key={item} className="flex items-center justify-between">
-                        <span>{item}</span>
+                    ['Gula Pasir', 'Disepakati', 'positive', false],
+                    ['Minyak Goreng', 'Ditawar Ulang', 'caution', false],
+                    ['Bawang Merah', 'Dikeluarkan', 'negative', true],
+                ].map(([item, status, tone, isRemoved]) => (
+                    <div key={item} className="flex items-center justify-between gap-2">
+                        <span className={cn(isRemoved && 'text-warm-60 line-through')}>{item}</span>
                         <StatusPill tone={tone}>{status}</StatusPill>
                     </div>
                 ))}
@@ -124,39 +124,45 @@ function NegotiationMockup() {
 
 function ShippingMockup() {
     const steps = [
-        ['Disepakati', true],
-        ['Dalam Pengiriman', true],
-        ['Diterima Lengkap', false],
+        ['PO Disepakati', 'done'],
+        ['Dalam Pengiriman', 'active'],
+        ['Tiba di Gudang Tujuan', 'pending'],
     ];
 
     return (
-        <MockupFrame title="Form pengiriman" badge={<StatusPill tone="lime">Dalam Pengiriman</StatusPill>}>
-            <div className="flex items-center gap-3 rounded-xsmall bg-brand-offwhite p-3">
-                <span className="grid size-9 place-items-center rounded-full bg-brand-offblack text-brand-lime">
-                    <Truck className="size-4" />
-                </span>
-                <div className="text-[12px]">
-                    <p className="font-medium">B 9124 KXT · Truk engkel</p>
-                    <p className="text-warm-60">Perkiraan tiba: Kamis, 14.00</p>
+        <MockupFrame title="Pengiriman Logistik" badge={<StatusPill tone="lime">Dalam Pengiriman</StatusPill>}>
+            <div className="flex items-center justify-between gap-3 rounded-xsmall bg-brand-offwhite p-3">
+                <div className="flex items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-offblack text-brand-lime">
+                        <Truck className="size-4" />
+                    </span>
+                    <div className="text-[12px]">
+                        <p className="font-medium">B 9124 KXT · Jalur Darat</p>
+                        <p className="text-warm-60">Perkiraan tiba: 14 Nov 2026</p>
+                    </div>
                 </div>
             </div>
-            <ol className="flex flex-col gap-3 text-[12px]">
-                {steps.map(([label, done]) => (
+            <ol className="flex flex-col gap-2.5 text-[12px]">
+                {steps.map(([label, state]) => (
                     <li key={label} className="flex items-center gap-3">
                         <span
                             className={cn(
-                                'grid size-5 place-items-center rounded-full border',
-                                done ? 'border-brand-offblack bg-brand-offblack text-white' : 'border-warm-80',
+                                'grid size-5 shrink-0 place-items-center rounded-full border',
+                                state === 'done' && 'border-brand-offblack bg-brand-offblack text-white',
+                                state === 'active' && 'border-brand-offblack bg-brand-lime text-brand-offblack',
+                                state === 'pending' && 'border-warm-80',
                             )}
                         >
-                            {done && <Check className="size-3" />}
+                            {state === 'done' && <Check className="size-3" />}
+                            {state === 'active' && <span className="size-1.5 rounded-full bg-brand-offblack" />}
                         </span>
-                        <span className={cn(!done && 'text-warm-60')}>{label}</span>
+                        <span className={cn(state === 'active' && 'font-medium', state === 'pending' && 'text-warm-60')}>{label}</span>
                     </li>
                 ))}
             </ol>
-            <p className="mt-auto rounded-xsmall border border-warm-80 px-3 py-2 text-[11px] text-warm-60">
-                Kuantitas terkunci sejak barang dikirim.
+            <p className="mt-auto flex items-center gap-2 rounded-xsmall border border-warm-80 px-3 py-2 text-[11px] text-warm-60">
+                <Lock className="size-3.5 shrink-0 text-warm-50" />
+                <span>Harga &amp; kuantitas PO terkunci permanen untuk acuan QC.</span>
             </p>
         </MockupFrame>
     );
@@ -164,31 +170,35 @@ function ShippingMockup() {
 
 function InspectionMockup() {
     return (
-        <MockupFrame title="Inspeksi QC · per item" badge={<StatusPill tone="negative">Diterima Sebagian</StatusPill>}>
+        <MockupFrame title="Inspeksi QC Gudang" badge={<StatusPill tone="negative">Terdapat Penolakan</StatusPill>}>
+            <div className="flex items-center justify-between rounded-xsmall bg-brand-offwhite px-3 py-1.5 text-[11px]">
+                <span className="text-warm-60">Nomor plat dicocokkan</span>
+                <span className="font-medium uppercase tabular-nums">B 9124 KXT</span>
+            </div>
             {[
-                ['Beras', '500 kg', true],
-                ['Telur Ayam', '120 kg', true],
-                ['Cabai Merah', '80 kg', false],
-            ].map(([item, quantity, accepted]) => (
-                <div key={item} className="flex items-center justify-between gap-3 rounded-xsmall border border-warm-80 px-3 py-2 text-[12px]">
-                    <div>
-                        <p className="font-medium">{item}</p>
-                        <p className="text-warm-60">{quantity}</p>
+                ['Beras', '500 / 500 kg', true],
+                ['Telur Ayam', '120 / 120 kg', true],
+                ['Cabai Merah', '0 / 80 kg · Mutu Ditolak', false],
+            ].map(([item, detail, accepted]) => (
+                <div key={item} className="flex items-center justify-between gap-3 rounded-xsmall border border-warm-80 px-3 py-1.5 text-[12px]">
+                    <div className="min-w-0">
+                        <p className="leading-tight font-medium">{item}</p>
+                        <p className="truncate text-[11px] text-warm-60 tabular-nums">{detail}</p>
                     </div>
                     {accepted ? (
-                        <span className="flex items-center gap-1 text-positive">
-                            <CircleCheck className="size-4" /> Diterima
+                        <span className="flex shrink-0 items-center gap-1 text-positive">
+                            <CircleCheck className="size-4" /> Disetujui
                         </span>
                     ) : (
-                        <span className="flex items-center gap-1 text-negative">
+                        <span className="flex shrink-0 items-center gap-1 text-negative">
                             <X className="size-4" /> Ditolak
                         </span>
                     )}
                 </div>
             ))}
-            <div className="mt-auto flex items-center gap-2 rounded-xsmall bg-negative-soft px-3 py-2 text-[11px] text-negative">
+            <div className="mt-auto flex items-center gap-2 rounded-xsmall bg-negative-soft px-3 py-1.5 text-[11px] text-negative">
                 <Camera className="size-4 shrink-0" />
-                Foto bukti tersimpan, sengketa item dibuka otomatis.
+                <span>Foto bukti tersimpan, Log Sengketa dibuka otomatis.</span>
             </div>
         </MockupFrame>
     );
@@ -196,28 +206,31 @@ function InspectionMockup() {
 
 function MatchingMockup() {
     const documents = [
-        ['Purchase Order', 'Rp42.500.000'],
-        ['Penerimaan Gudang', 'Rp42.500.000'],
-        ['Invoice', 'Rp42.500.000'],
+        ['1. Purchase Order', '1.000 kg · Harga sepakat', 'Rp42.500.000'],
+        ['2. QC Gudang', '1.000 kg diterima', 'Rp42.500.000'],
+        ['3. Tagihan Pemasok', '1.000 kg ditagih', 'Rp42.500.000'],
     ];
 
     return (
-        <MockupFrame title="Verifikasi tagihan" badge={<StatusPill tone="positive">Siap Dibayar</StatusPill>}>
-            {documents.map(([label, amount]) => (
-                <div key={label} className="flex items-center justify-between gap-3 rounded-xsmall bg-brand-offwhite px-3 py-2 text-[12px]">
-                    <span className="flex items-center gap-2">
-                        <FileText className="size-4 text-warm-60" />
-                        {label}
+        <MockupFrame title="Verifikasi Tagihan" badge={<StatusPill tone="positive">Sesuai</StatusPill>}>
+            {documents.map(([label, detail, amount]) => (
+                <div key={label} className="flex items-center justify-between gap-3 rounded-xsmall bg-brand-offwhite px-3 py-1.5 text-[12px]">
+                    <span className="flex min-w-0 items-center gap-2">
+                        <FileText className="size-4 shrink-0 text-warm-60" />
+                        <span className="min-w-0">
+                            <span className="block truncate leading-tight font-medium">{label}</span>
+                            <span className="block truncate text-[11px] text-warm-60 tabular-nums">{detail}</span>
+                        </span>
                     </span>
-                    <span className="flex items-center gap-2 font-medium">
-                        {amount}
+                    <span className="flex shrink-0 items-center gap-2 font-medium tabular-nums">
+                        <span>{amount}</span>
                         <Check className="size-4 text-positive" />
                     </span>
                 </div>
             ))}
-            <div className="mt-auto flex items-center justify-between rounded-xsmall bg-brand-offblack px-3 py-2.5 text-[12px] text-white">
-                <span>3 dari 3 dokumen cocok</span>
-                <span className="rounded-full bg-brand-lime px-2.5 py-1 text-[11px] font-medium text-brand-offblack">Bayar</span>
+            <div className="mt-auto flex items-center justify-between gap-2 rounded-xsmall bg-brand-offblack px-3 py-2 text-[12px] text-white">
+                <span>3 dokumen cocok · Siap Dibayar</span>
+                <span className="shrink-0 rounded-full bg-brand-lime px-2.5 py-1 text-[11px] font-medium text-brand-offblack">Bayar via Midtrans</span>
             </div>
         </MockupFrame>
     );

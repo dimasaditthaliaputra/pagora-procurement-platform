@@ -11,6 +11,7 @@ use App\Http\Resources\InvoiceResource;
 use App\Models\User;
 use App\Services\InvoiceService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -208,7 +209,7 @@ class InvoiceController extends Controller
     }
 
     /**
-     * Download the authenticated vendor's invoice as PDF.
+     * Download the invoice as PDF for authorized Vendor or Buyer (Owner / Purchasing) users.
      */
     public function downloadPdf(Request $request, string $uuid): HttpResponse
     {
@@ -219,11 +220,12 @@ class InvoiceController extends Controller
         }
 
         try {
-            $invoice = $this->service->findInvoiceForVendor($user, $uuid);
+            $invoice = $this->service->findInvoiceForUser($user, $uuid);
 
             $invoice->loadMissing([
                 'vendor',
-                'purchaseOrder',
+                'purchaseOrder.tenant',
+                'purchaseOrder.vendor',
                 'items.purchaseOrderItem.komoditas',
             ]);
 
@@ -231,9 +233,11 @@ class InvoiceController extends Controller
                 'invoice' => $invoice,
             ])->setPaper('a4', 'portrait');
 
-            return $pdf->download(
-                'invoice-'.$invoice->nomor_invoice_vendor.'.pdf'
-            );
+            $safeNumber = (string) preg_replace('/[^A-Za-z0-9._-]/', '-', (string) $invoice->nomor_invoice_vendor);
+
+            return $pdf->download('invoice-'.$safeNumber.'.pdf');
+        } catch (AuthorizationException $e) {
+            abort(403, $e->getMessage());
         } catch (ModelNotFoundException) {
             abort(404, 'Invoice tidak ditemukan.');
         }

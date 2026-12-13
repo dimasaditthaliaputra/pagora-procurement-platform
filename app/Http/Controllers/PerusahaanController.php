@@ -67,7 +67,12 @@ class PerusahaanController extends Controller
         }
 
         try {
-            $updated = $this->service->updateForUser($user, $request->validated());
+            $updated = $this->service->updateForUser(
+                $user,
+                $request->safe()->except(['logo', 'hapus_logo']),
+                $request->file('logo'),
+                $request->boolean('hapus_logo')
+            );
 
             return ResponseHelper::success(
                 'Data profil perusahaan berhasil diperbarui.',

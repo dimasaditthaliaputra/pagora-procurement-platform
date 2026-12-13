@@ -12,14 +12,19 @@ use App\Repositories\Contracts\PerusahaanBuyerRepositoryInterface;
 use App\Repositories\Contracts\VendorRepositoryInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PerusahaanService
 {
+    private const LOGO_DISK = 'public';
+
     public function __construct(
         protected readonly PerusahaanBuyerRepositoryInterface $perusahaanBuyerRepository,
-        protected readonly VendorRepositoryInterface $vendorRepository
+        protected readonly VendorRepositoryInterface $vendorRepository,
+        protected readonly FileStorageService $fileStorage
     ) {}
 
     /**
@@ -68,6 +73,7 @@ class PerusahaanService
                 'province' => $tenant->province ?: LocationHelper::extractProvince($tenant->address),
                 'postal_code' => $tenant->postal_code ?: LocationHelper::extractPostalCode($tenant->address),
                 'full_address' => $tenant->fullAddress(),
+                'logo_url' => $this->logoUrl($tenant->logo_path),
                 'verification_status' => $tenant->verification_status?->value ?? (string) $tenant->verification_status,
                 'verification_note' => $tenant->verification_note,
                 'has_legal_document' => filled($tenant->legal_document_path) || ($tenant->relationLoaded('legalDocuments') && $tenant->legalDocuments->isNotEmpty()),
@@ -124,6 +130,7 @@ class PerusahaanService
                 'province' => $vendor->province ?: LocationHelper::extractProvince($vendor->address),
                 'postal_code' => $vendor->postal_code ?: LocationHelper::extractPostalCode($vendor->address),
                 'full_address' => $vendor->fullAddress(),
+                'logo_url' => $this->logoUrl($vendor->logo_path),
                 'commodity_categories' => $categoryNames,
                 'kategori_komoditas' => $categoryNames !== []
                     ? implode(', ', $categoryNames)
@@ -155,7 +162,7 @@ class PerusahaanService
      *
      * @throws AuthorizationException
      */
-    public function updateForUser(User $user, array $data): array
+    public function updateForUser(User $user, array $data, ?UploadedFile $logo = null, bool $hapusLogo = false): array
     {
         if ($user->isOwner() && $user->tenant_id !== null) {
             /** @var PerusahaanBuyer|null $tenant */
@@ -167,6 +174,11 @@ class PerusahaanService
 
             Gate::forUser($user)->authorize('update', $tenant);
 
+            $oldLogoPath = $tenant->logo_path;
+            $newLogoPath = $logo !== null
+                ? $this->fileStorage->store($logo, 'company-logos/tenants', self::LOGO_DISK, uuidName: true)
+                : null;
+
             $tenantPayload = [
                 'company_name' => trim((string) $data['company_name']),
                 'phone' => trim((string) $data['phone']),
@@ -176,7 +188,21 @@ class PerusahaanService
                 'postal_code' => trim((string) $data['postal_code']),
             ];
 
-            $this->perusahaanBuyerRepository->update($tenant, $tenantPayload);
+            if ($newLogoPath !== null) {
+                $tenantPayload['logo_path'] = $newLogoPath;
+            } elseif ($hapusLogo) {
+                $tenantPayload['logo_path'] = null;
+            }
+
+            $this->fileStorage->rollbackOnFailure(
+                self::LOGO_DISK,
+                $newLogoPath,
+                fn () => $this->perusahaanBuyerRepository->update($tenant, $tenantPayload)
+            );
+
+            if (array_key_exists('logo_path', $tenantPayload) && $oldLogoPath !== $tenantPayload['logo_path']) {
+                $this->fileStorage->delete(self::LOGO_DISK, $oldLogoPath);
+            }
 
             return $this->getPerusahaanForUser($user->fresh()) ?? [];
         }
@@ -191,6 +217,11 @@ class PerusahaanService
 
             Gate::forUser($user)->authorize('update', $vendor);
 
+            $oldLogoPath = $vendor->logo_path;
+            $newLogoPath = $logo !== null
+                ? $this->fileStorage->store($logo, 'company-logos/vendors', self::LOGO_DISK, uuidName: true)
+                : null;
+
             $newCompanyName = trim((string) $data['company_name']);
 
             $updatePayload = [
@@ -203,17 +234,36 @@ class PerusahaanService
                 'postal_code' => trim((string) $data['postal_code']),
             ];
 
+            if ($newLogoPath !== null) {
+                $updatePayload['logo_path'] = $newLogoPath;
+            } elseif ($hapusLogo) {
+                $updatePayload['logo_path'] = null;
+            }
+
             if ($vendor->company_name !== $newCompanyName) {
                 $baseSlug = Str::slug($newCompanyName);
                 $updatePayload['slug'] = $baseSlug.'-'.Str::lower(Str::random(6));
             }
 
-            $this->vendorRepository->update($vendor, $updatePayload);
+            $this->fileStorage->rollbackOnFailure(
+                self::LOGO_DISK,
+                $newLogoPath,
+                fn () => $this->vendorRepository->update($vendor, $updatePayload)
+            );
+
+            if (array_key_exists('logo_path', $updatePayload) && $oldLogoPath !== $updatePayload['logo_path']) {
+                $this->fileStorage->delete(self::LOGO_DISK, $oldLogoPath);
+            }
 
             return $this->getPerusahaanForUser($user->fresh()) ?? [];
         }
 
         throw new AuthorizationException('Akun Anda tidak memiliki izin untuk memperbarui data perusahaan.');
+    }
+
+    private function logoUrl(?string $path): ?string
+    {
+        return filled($path) ? Storage::disk(self::LOGO_DISK)->url($path) : null;
     }
 
     /**

@@ -299,6 +299,7 @@ class StoreVendorRegistrationRequest extends FormRequest
             'city' => ['required', 'string', 'min:2', 'max:100'],
             'province' => ['required', 'string', Rule::in(LocationHelper::OFFICIAL_PROVINCES)],
             'postal_code' => ['required', 'digits:5'],
+            'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'otp' => $isGoogleRegistration ? ['nullable', 'string'] : ['required', 'digits:6'],
             'commodity_category_uuids' => ['required', 'array', 'min:1'],
             'commodity_category_uuids.*' => [
@@ -587,6 +588,9 @@ class StoreVendorRegistrationRequest extends FormRequest
 
             'postal_code.required' => 'Kode pos wajib diisi.',
             'postal_code.digits' => 'Kode pos harus terdiri dari 5 digit angka.',
+            'logo.file' => 'Berkas logo perusahaan harus berupa file yang valid.',
+            'logo.mimes' => 'Format logo perusahaan harus berupa PNG, JPG, JPEG, atau WEBP.',
+            'logo.max' => 'Ukuran logo perusahaan maksimal 2 MB.',
 
             'otp.required' => 'Kode OTP verifikasi email bisnis wajib diisi.',
             'otp.digits' => 'Kode OTP harus terdiri dari 6 digit angka.',
@@ -693,6 +697,7 @@ class StoreVendorRegistrationRequest extends FormRequest
             'city' => 'kota atau kabupaten',
             'province' => 'provinsi',
             'postal_code' => 'kode pos',
+            'logo' => 'logo perusahaan',
             'commodity_category_uuids' => 'kategori komoditas',
             'dokumen_npwp' => 'dokumen NPWP perusahaan',
             'dokumen_nib' => 'dokumen NIB perusahaan',

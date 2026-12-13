@@ -123,34 +123,76 @@
 </head>
 <body>
 
+    @php
+        $vendor = $invoice->vendor ?? $invoice->purchaseOrder?->vendor;
+        $tenant = $invoice->purchaseOrder?->tenant;
+        $vendorAddress = $vendor && method_exists($vendor, 'fullAddress')
+            ? ($vendor->fullAddress() ?: $vendor->address)
+            : ($vendor?->address ?? null);
+        $tenantAddress = $tenant && method_exists($tenant, 'fullAddress')
+            ? ($tenant->fullAddress() ?: $tenant->address)
+            : ($tenant?->address ?? null);
+        $matchingLabel = $invoice->statusMatchingEnum()?->label() ?? ucfirst((string) ($invoice->status_matching ?? 'pending'));
+    @endphp
+
     @include('pdf._header', [
         'docTitle' => 'INVOICE',
         'docNumber' => $invoice->nomor_invoice_vendor,
         'docDate' => $invoice->tanggal_invoice?->format('d/m/Y') ?? '-',
+        'issuerName' => $vendor?->company_name ?? '-',
+        'issuerAddress' => $vendorAddress ?? '-',
+        'issuerNpwp' => $vendor?->tax_number ?? '-',
+        'issuerLogoPath' => $vendor?->logo_path ?? null,
     ])
 
-    <div class="section-title">INFORMASI VENDOR</div>
-
-    <table class="info-table">
+    <table style="width: 100%; border-collapse: collapse;">
         <tr>
-            <td class="label">Nama Perusahaan</td>
-            <td>: {{ $invoice->vendor->company_name ?? '-' }}</td>
-        </tr>
-        <tr>
-            <td class="label">NPWP</td>
-            <td>: {{ $invoice->vendor->tax_number ?? '-' }}</td>
-        </tr>
-        <tr>
-            <td class="label">Email</td>
-            <td>: {{ $invoice->vendor->contact_email ?? '-' }}</td>
-        </tr>
-        <tr>
-            <td class="label">Telepon</td>
-            <td>: {{ $invoice->vendor->phone ?? '-' }}</td>
-        </tr>
-        <tr>
-            <td class="label">Alamat</td>
-            <td>: {{ $invoice->vendor?->fullAddress() ?? '-' }}</td>
+            <td style="width: 50%; vertical-align: top; padding-right: 10px;">
+                <div class="section-title">INFORMASI PENERBIT (VENDOR)</div>
+                <table class="info-table">
+                    <tr>
+                        <td class="label">Nama Perusahaan</td>
+                        <td>: {{ $vendor?->company_name ?? '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">NPWP</td>
+                        <td>: {{ $vendor?->tax_number ?? '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Email</td>
+                        <td>: {{ $vendor?->contact_email ?? '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Telepon</td>
+                        <td>: {{ $vendor?->phone ?? '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Alamat</td>
+                        <td>: {{ $vendorAddress ?? '-' }}</td>
+                    </tr>
+                </table>
+            </td>
+            <td style="width: 50%; vertical-align: top; padding-left: 10px;">
+                <div class="section-title">KEPADA (PEMBELI / TENANT)</div>
+                <table class="info-table">
+                    <tr>
+                        <td class="label">Nama Perusahaan</td>
+                        <td>: {{ $tenant?->company_name ?? '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">NPWP</td>
+                        <td>: {{ $tenant?->tax_number ?? '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Telepon</td>
+                        <td>: {{ $tenant?->phone ?? '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Alamat</td>
+                        <td>: {{ $tenantAddress ?? '-' }}</td>
+                    </tr>
+                </table>
+            </td>
         </tr>
     </table>
 
@@ -171,7 +213,7 @@
         </tr>
         <tr>
             <td class="label">Status Matching</td>
-            <td>: {{ ucfirst($invoice->status_matching ?? 'pending') }}</td>
+            <td>: {{ $matchingLabel }}</td>
         </tr>
     </table>
 

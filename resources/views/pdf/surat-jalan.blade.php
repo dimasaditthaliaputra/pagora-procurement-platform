@@ -25,12 +25,25 @@
     @php
         $po = $shipment->purchaseOrder;
         $nomorSj = 'SJ-'.($po->nomor_po ?? strtoupper(substr($shipment->uuid, 0, 8)));
+        $vendorAddress = $po?->vendor && method_exists($po->vendor, 'fullAddress')
+            ? ($po->vendor->fullAddress() ?: $po->vendor->address)
+            : ($po?->vendor?->address ?? null);
+        $tenantAddress = $po?->tenant && method_exists($po->tenant, 'fullAddress')
+            ? ($po->tenant->fullAddress() ?: $po->tenant->address)
+            : ($po?->tenant?->address ?? null);
+        $activeItems = ($po?->poItems ?? collect())
+            ->filter(fn ($item): bool => $item->status_item !== \App\Enums\NegotiationStatus::Removed)
+            ->values();
     @endphp
 
     @include('pdf._header', [
         'docTitle' => 'SURAT JALAN PENGIRIMAN',
         'docNumber' => $nomorSj,
         'docDate' => $shipment->created_at?->format('d/m/Y') ?? '-',
+        'issuerName' => $po?->vendor?->company_name ?? '-',
+        'issuerAddress' => $vendorAddress ?? '-',
+        'issuerNpwp' => $po?->vendor?->tax_number ?? '-',
+        'issuerLogoPath' => $po?->vendor?->logo_path ?? null,
     ])
 
     <table class="grid-table">
@@ -39,16 +52,18 @@
                 <div class="section-title">PENGIRIM (VENDOR)</div>
                 <table class="info-table">
                     <tr><td class="label">Nama Vendor</td><td>: {{ $po?->vendor?->company_name ?? '-' }}</td></tr>
+                    <tr><td class="label">NPWP</td><td>: {{ $po?->vendor?->tax_number ?? '-' }}</td></tr>
                     <tr><td class="label">Telepon</td><td>: {{ $po?->vendor?->phone ?? '-' }}</td></tr>
-                    <tr><td class="label">Alamat Asal</td><td>: {{ $po?->vendor && method_exists($po->vendor, 'fullAddress') ? $po->vendor->fullAddress() : ($po?->vendor?->address ?? '-') }}</td></tr>
+                    <tr><td class="label">Alamat Asal</td><td>: {{ $vendorAddress ?? '-' }}</td></tr>
                 </table>
             </td>
             <td class="col" style="padding-right: 0; padding-left: 10px;">
                 <div class="section-title">PENERIMA (TENANT)</div>
                 <table class="info-table">
                     <tr><td class="label">Nama Tenant</td><td>: {{ $po?->tenant?->company_name ?? '-' }}</td></tr>
+                    <tr><td class="label">NPWP</td><td>: {{ $po?->tenant?->tax_number ?? '-' }}</td></tr>
                     <tr><td class="label">Telepon</td><td>: {{ $po?->tenant?->phone ?? '-' }}</td></tr>
-                    <tr><td class="label">Alamat Tujuan</td><td>: {{ $po?->tenant && method_exists($po->tenant, 'fullAddress') ? $po->tenant->fullAddress() : ($po?->tenant?->address ?? '-') }}</td></tr>
+                    <tr><td class="label">Alamat Tujuan</td><td>: {{ $tenantAddress ?? '-' }}</td></tr>
                 </table>
             </td>
         </tr>
@@ -75,7 +90,7 @@
             </tr>
         </thead>
         <tbody>
-            @forelse ($po?->poItems ?? [] as $index => $item)
+            @forelse ($activeItems as $index => $item)
                 <tr>
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $item->komoditas->name ?? '-' }}</td>

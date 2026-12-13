@@ -127,6 +127,8 @@ class UpdatePerusahaanRequest extends FormRequest
             'city' => ['required', 'string', 'min:2', 'max:100'],
             'province' => ['required', 'string', Rule::in(LocationHelper::OFFICIAL_PROVINCES)],
             'postal_code' => ['required', 'digits:5'],
+            'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'hapus_logo' => ['nullable', 'boolean'],
         ];
 
         if ($user->isVendor() && $user->vendor_id !== null) {
@@ -172,6 +174,10 @@ class UpdatePerusahaanRequest extends FormRequest
             'province.in' => 'Provinsi harus dipilih dari 38 provinsi resmi di Indonesia.',
             'postal_code.required' => 'Kode pos wajib diisi.',
             'postal_code.digits' => 'Kode pos harus terdiri dari 5 digit angka.',
+            'logo.file' => 'Berkas logo perusahaan harus berupa file yang valid.',
+            'logo.mimes' => 'Format logo perusahaan harus berupa PNG, JPG, JPEG, atau WEBP.',
+            'logo.max' => 'Ukuran logo perusahaan maksimal 2 MB.',
+            'hapus_logo.boolean' => 'Pilihan penghapusan logo tidak valid.',
             'contact_email.required' => 'Email bisnis perusahaan wajib diisi.',
             'contact_email.email' => 'Format email bisnis perusahaan tidak valid.',
             'contact_email.max' => 'Email bisnis maksimal 150 karakter.',
@@ -193,6 +199,7 @@ class UpdatePerusahaanRequest extends FormRequest
             'city' => 'kota atau kabupaten',
             'province' => 'provinsi',
             'postal_code' => 'kode pos',
+            'logo' => 'logo perusahaan',
             'contact_email' => 'email bisnis perusahaan',
         ];
     }

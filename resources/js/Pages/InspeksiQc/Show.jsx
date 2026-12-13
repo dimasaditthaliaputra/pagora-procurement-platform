@@ -8,6 +8,7 @@ import {
     Camera,
     CheckCircle2,
     ClipboardCheck,
+    Download,
     FileText,
     MapPin,
     Scale,
@@ -87,7 +88,10 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                         <Button variant="outline" size="sm" asChild className="h-8">
                             <Link href="/inspeksi-qc">
                                 <ArrowLeft className="mr-1.5 size-3.5" />
-                                Kembali {receipt?.uuid && (
+                                Kembali
+                            </Link>
+                        </Button>
+                        {receipt?.uuid && (
                             <Button variant="outline" size="sm" asChild className="h-8">
                                 <a href={`/inspeksi-qc/${receipt.uuid}/download`} download>
                                     <Download className="mr-1.5 size-3.5" />
@@ -95,8 +99,6 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                                 </a>
                             </Button>
                         )}
-                            </Link>
-                        </Button>
                         {receipt?.can?.view_shipment && shipment?.uuid && (
                             <Button variant="outline" size="sm" asChild className="h-8">
                                 <Link href={`/pengiriman/${shipment.uuid}`}>

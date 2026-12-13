@@ -6,6 +6,7 @@ import {
     Calendar,
     Check,
     ClipboardCheck,
+    Download,
     FileText,
     Lock,
     MapPin,
@@ -135,7 +136,10 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                         <Button variant="outline" size="sm" asChild className="h-8">
                             <Link href="/pengiriman">
                                 <ArrowLeft className="mr-1.5 size-3.5" />
-                                Kembali {shipment?.uuid && (
+                                Kembali
+                            </Link>
+                        </Button>
+                        {shipment?.uuid && (
                             <Button variant="outline" size="sm" asChild className="h-8">
                                 <a href={`/pengiriman/${shipment.uuid}/download`} download>
                                     <Download className="mr-1.5 size-3.5" />
@@ -143,8 +147,6 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                                 </a>
                             </Button>
                         )}
-                            </Link>
-                        </Button>
                         {shipment?.can?.mark_arrived && (
                             <Button
                                 size="sm"

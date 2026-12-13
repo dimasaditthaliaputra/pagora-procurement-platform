@@ -21,6 +21,7 @@ use App\Models\Sengketa;
 use App\Models\User;
 use App\Repositories\Contracts\InvoiceRepositoryInterface;
 use App\Repositories\Contracts\SengketaRepositoryInterface;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -86,7 +87,7 @@ class InvoiceService
     }
 
     /**
-     * Find an invoice belonging to the authenticated vendor.
+     * Find an invoice scoped to the authenticated vendor.
      */
     public function findInvoiceForVendor(
         User $actor,
@@ -100,6 +101,28 @@ class InvoiceService
         if ($invoice === null) {
             throw (new ModelNotFoundException)->setModel(Invoice::class);
         }
+
+        return $invoice;
+    }
+
+    /**
+     * Find an invoice scoped to the authenticated user (Vendor or Buyer Tenant) and authorize view.
+     *
+     * @throws AuthorizationException|ModelNotFoundException
+     */
+    public function findInvoiceForUser(
+        User $actor,
+        string $invoiceUuid
+    ): Invoice {
+        if ($actor->isVendor() && $actor->vendor_id !== null) {
+            $invoice = $this->findInvoiceForVendor($actor, $invoiceUuid);
+        } elseif ($actor->tenant_id !== null) {
+            $invoice = $this->findInvoiceForTenant($actor, $invoiceUuid);
+        } else {
+            throw new AuthorizationException('Anda tidak memiliki akses ke dokumen invoice ini.');
+        }
+
+        Gate::forUser($actor)->authorize('view', $invoice);
 
         return $invoice;
     }

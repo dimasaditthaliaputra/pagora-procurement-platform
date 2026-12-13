@@ -515,6 +515,16 @@ class AuthService
         }
 
         $storedPaths = array_column($storedDocuments, 'file_path');
+        $logoPath = null;
+        if ($request->hasFile('logo') && $request->file('logo') instanceof UploadedFile) {
+            $logoPath = $this->fileStorage->store(
+                $request->file('logo'),
+                'company-logos/tenants',
+                'public',
+                uuidName: true
+            );
+        }
+
         $primaryDocumentPath = null;
         foreach ($storedDocuments as $sDoc) {
             if ($sDoc['document_type'] === 'npwp') {
@@ -526,106 +536,115 @@ class AuthService
             $primaryDocumentPath = $storedDocuments[0]['file_path'];
         }
 
-        $user = $this->fileStorage->rollbackOnFailure('local', $storedPaths, function () use (
-            $name,
-            $email,
-            $password,
-            $googleId,
-            $avatar,
-            $namaPerusahaan,
-            $nomorNpwp,
-            $telepon,
-            $alamat,
-            $kota,
-            $provinsi,
-            $kodePos,
-            $primaryDocumentPath,
-            $storedDocuments
-        ): User {
-            try {
-                return DB::transaction(function () use (
-                    $name,
-                    $email,
-                    $password,
-                    $googleId,
-                    $avatar,
-                    $namaPerusahaan,
-                    $nomorNpwp,
-                    $telepon,
-                    $alamat,
-                    $kota,
-                    $provinsi,
-                    $kodePos,
-                    $primaryDocumentPath,
-                    $storedDocuments
-                ): User {
-                    $perusahaan = $this->perusahaanBuyerRepository->create([
-                        'company_name' => $namaPerusahaan,
-                        'tax_number' => $nomorNpwp,
-                        'phone' => $telepon,
-                        'legal_document_path' => $primaryDocumentPath,
-                        'address' => $alamat,
-                        'city' => $kota,
-                        'province' => $provinsi,
-                        'postal_code' => $kodePos,
-                        'verification_status' => VerificationStatus::Pending,
-                        'is_active' => true,
-                    ]);
-
-                    foreach ($storedDocuments as $sDoc) {
-                        $this->dokumenTenantRepository->create([
-                            'tenant_id' => (int) $perusahaan->getKey(),
-                            'document_type' => $sDoc['document_type'],
-                            'document_number' => $sDoc['document_number'],
-                            'file_path' => $sDoc['file_path'],
+        try {
+            $user = $this->fileStorage->rollbackOnFailure('local', $storedPaths, function () use (
+                $name,
+                $email,
+                $password,
+                $googleId,
+                $avatar,
+                $namaPerusahaan,
+                $nomorNpwp,
+                $telepon,
+                $alamat,
+                $kota,
+                $provinsi,
+                $kodePos,
+                $logoPath,
+                $primaryDocumentPath,
+                $storedDocuments
+            ): User {
+                try {
+                    return DB::transaction(function () use (
+                        $name,
+                        $email,
+                        $password,
+                        $googleId,
+                        $avatar,
+                        $namaPerusahaan,
+                        $nomorNpwp,
+                        $telepon,
+                        $alamat,
+                        $kota,
+                        $provinsi,
+                        $kodePos,
+                        $logoPath,
+                        $primaryDocumentPath,
+                        $storedDocuments
+                    ): User {
+                        $perusahaan = $this->perusahaanBuyerRepository->create([
+                            'company_name' => $namaPerusahaan,
+                            'tax_number' => $nomorNpwp,
+                            'phone' => $telepon,
+                            'legal_document_path' => $primaryDocumentPath,
+                            'logo_path' => $logoPath,
+                            'address' => $alamat,
+                            'city' => $kota,
+                            'province' => $provinsi,
+                            'postal_code' => $kodePos,
                             'verification_status' => VerificationStatus::Pending,
-                            'verified_by' => null,
-                            'verified_at' => null,
-                            'rejection_reason' => null,
+                            'is_active' => true,
+                        ]);
+
+                        foreach ($storedDocuments as $sDoc) {
+                            $this->dokumenTenantRepository->create([
+                                'tenant_id' => (int) $perusahaan->getKey(),
+                                'document_type' => $sDoc['document_type'],
+                                'document_number' => $sDoc['document_number'],
+                                'file_path' => $sDoc['file_path'],
+                                'verification_status' => VerificationStatus::Pending,
+                                'verified_by' => null,
+                                'verified_at' => null,
+                                'rejection_reason' => null,
+                            ]);
+                        }
+
+                        $ownerRole = Role::where('name', RoleName::Owner->value)->first()
+                            ?? Role::where('name', 'owner')->first()
+                            ?? Role::where('name', 'purchasing')->first();
+                        $roleId = $ownerRole ? (int) $ownerRole->getKey() : 6;
+
+                        return $this->userRepository->create([
+                            'name' => $name,
+                            'email' => $email,
+                            'password' => Hash::make($password),
+                            'google_id' => $googleId ?: null,
+                            'avatar' => $avatar ?: null,
+                            'role_id' => $roleId,
+                            'tenant_id' => (int) $perusahaan->getKey(),
+                            'is_active' => false,
+                            'email_verified_at' => now(),
+                        ]);
+                    });
+                } catch (QueryException $e) {
+                    $message = $e->getMessage();
+
+                    if (
+                        str_contains($message, 'ux_tenants_tax_number')
+                        || (str_contains($message, 'tax_number') && (str_contains($message, 'UNIQUE') || str_contains($message, 'duplicate') || str_contains($message, 'Integrity constraint violation')))
+                    ) {
+                        throw ValidationException::withMessages([
+                            'nomor_npwp' => 'Nomor NPWP ini sudah terdaftar dalam sistem.',
                         ]);
                     }
 
-                    $ownerRole = Role::where('name', RoleName::Owner->value)->first()
-                        ?? Role::where('name', 'owner')->first()
-                        ?? Role::where('name', 'purchasing')->first();
-                    $roleId = $ownerRole ? (int) $ownerRole->getKey() : 6;
+                    if (
+                        str_contains($message, 'ux_users_email')
+                        || (str_contains($message, 'email') && (str_contains($message, 'UNIQUE') || str_contains($message, 'duplicate') || str_contains($message, 'Integrity constraint violation')))
+                    ) {
+                        throw ValidationException::withMessages([
+                            'email' => 'Alamat email ini sudah terdaftar dalam sistem.',
+                        ]);
+                    }
 
-                    return $this->userRepository->create([
-                        'name' => $name,
-                        'email' => $email,
-                        'password' => Hash::make($password),
-                        'google_id' => $googleId ?: null,
-                        'avatar' => $avatar ?: null,
-                        'role_id' => $roleId,
-                        'tenant_id' => (int) $perusahaan->getKey(),
-                        'is_active' => false,
-                        'email_verified_at' => now(),
-                    ]);
-                });
-            } catch (QueryException $e) {
-                $message = $e->getMessage();
-
-                if (
-                    str_contains($message, 'ux_tenants_tax_number')
-                    || (str_contains($message, 'tax_number') && (str_contains($message, 'UNIQUE') || str_contains($message, 'duplicate') || str_contains($message, 'Integrity constraint violation')))
-                ) {
-                    throw ValidationException::withMessages([
-                        'nomor_npwp' => 'Nomor NPWP ini sudah terdaftar dalam sistem.',
-                    ]);
+                    throw $e;
                 }
+            });
+        } catch (Throwable $e) {
+            $this->fileStorage->delete('public', $logoPath);
 
-                if (
-                    str_contains($message, 'ux_users_email')
-                    || (str_contains($message, 'email') && (str_contains($message, 'UNIQUE') || str_contains($message, 'duplicate') || str_contains($message, 'Integrity constraint violation')))
-                ) {
-                    throw ValidationException::withMessages([
-                        'email' => 'Alamat email ini sudah terdaftar dalam sistem.',
-                    ]);
-                }
-
-                throw $e;
-            }
-        });
+            throw $e;
+        }
 
         if ($isGoogleRegistration && $defaultPassword !== null) {
             try {

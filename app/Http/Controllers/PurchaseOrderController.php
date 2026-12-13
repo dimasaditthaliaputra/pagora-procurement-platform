@@ -13,17 +13,17 @@ use App\Http\Resources\PurchaseOrderResource;
 use App\Models\PurchaseOrder;
 use App\Models\User;
 use App\Services\PurchaseOrderService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
-use Barryvdh\DomPDF\Facade\Pdf;
 
 class PurchaseOrderController extends Controller
 {
@@ -394,26 +394,26 @@ class PurchaseOrderController extends Controller
     public function downloadPdf(Request $request, string $uuid): HttpResponse
     {
         $user = $request->user();
-        if (! $user instanceof \App\Models\User) {
+        if (! $user instanceof User) {
             abort(401, 'Sesi tidak valid.');
         }
 
-        $query = \App\Models\PurchaseOrder::query()
-            ->with(['tenant', 'vendor', 'poItems.komoditas'])
-            ->where('uuid', $uuid);
+        try {
+            $po = $this->service->findByUuidForUser($user, $uuid);
+            $po->loadMissing(['tenant', 'vendor', 'poItems.komoditas']);
 
-        if ($user->vendor_id !== null) {
-            $query->where('vendor_id', $user->vendor_id);
-        } elseif (! $user->isSuperadmin() && $user->tenant_id !== null) {
-            $query->where('perusahaan_buyer_id', $user->tenant_id);
+            $pdf = Pdf::loadView('pdf.purchase-order', [
+                'po' => $po,
+                'isVendorView' => $user->isVendor(),
+            ])->setPaper('a4', 'portrait');
+
+            $safeNumber = (string) preg_replace('/[^A-Za-z0-9._-]/', '-', (string) $po->nomor_po);
+
+            return $pdf->download('purchase-order-'.$safeNumber.'.pdf');
+        } catch (AuthorizationException $e) {
+            abort(403, $e->getMessage());
+        } catch (ModelNotFoundException) {
+            abort(404, 'Purchase Order tidak ditemukan.');
         }
-
-        $po = $query->firstOrFail();
-
-        $pdf = Pdf::loadView('pdf.purchase-order', [
-            'po' => $po,
-        ])->setPaper('a4', 'portrait');
-
-        return $pdf->download('purchase-order-'.$po->nomor_po.'.pdf');
     }
 }

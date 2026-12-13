@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $tax_number
  * @property string|null $phone
  * @property string|null $legal_document_path
+ * @property string|null $logo_path
  * @property string|null $address
  * @property string|null $city
  * @property string|null $province
@@ -45,6 +46,7 @@ use Illuminate\Support\Carbon;
     'tax_number',
     'phone',
     'legal_document_path',
+    'logo_path',
     'address',
     'city',
     'province',

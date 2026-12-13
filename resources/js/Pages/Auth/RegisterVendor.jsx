@@ -74,8 +74,14 @@ const DOCUMENT_TYPES = [
 ];
 
 const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024;
+const MAX_LOGO_SIZE = 2 * 1024 * 1024;
 const MAX_LEGAL_DOCUMENTS = 10;
 const PDF_ACCEPT = { 'application/pdf': ['.pdf'] };
+const LOGO_ACCEPT = {
+    'image/png': ['.png'],
+    'image/jpeg': ['.jpg', '.jpeg'],
+    'image/webp': ['.webp'],
+};
 
 export default function RegisterVendor({
     commodity_categories = [],
@@ -142,6 +148,7 @@ export default function RegisterVendor({
         city: '',
         province: '',
         postal_code: '',
+        logo: null,
         otp: isGoogle ? '000000' : '',
         commodity_category_uuids: initialCategoryUuids,
         dokumen_npwp: null,
@@ -166,6 +173,7 @@ export default function RegisterVendor({
     });
 
     const { data, setData, post, processing, errors, setError, clearErrors, reset } = form;
+    const logoFeedback = useUploadFeedback(form, 'logo');
     const npwpFeedback = useUploadFeedback(form, 'dokumen_npwp');
     const nibFeedback = useUploadFeedback(form, 'dokumen_nib');
     const ktpFeedback = useUploadFeedback(form, 'dokumen_ktp');
@@ -547,6 +555,7 @@ export default function RegisterVendor({
             'city',
             'province',
             'postal_code',
+            'logo',
             'commodity_category_uuids',
             'pkp_status',
             'is_pkp'
@@ -614,6 +623,18 @@ export default function RegisterVendor({
         } else if (!isPostalCode(postalTrimmed)) {
             setError('postal_code', 'Kode pos harus terdiri dari 5 digit angka.');
             hasError = true;
+        }
+
+        if (data.logo instanceof File) {
+            const validExt = /\.(png|jpe?g|webp)$/i.test(data.logo.name);
+            const validMime = ['image/png', 'image/jpeg', 'image/webp'].includes(data.logo.type);
+            if (!validExt && !validMime) {
+                setError('logo', 'Format logo perusahaan harus berupa PNG, JPG, JPEG, atau WEBP.');
+                hasError = true;
+            } else if (data.logo.size > MAX_LOGO_SIZE) {
+                setError('logo', 'Ukuran logo perusahaan maksimal 2 MB.');
+                hasError = true;
+            }
         }
 
         if (!Array.isArray(data.commodity_category_uuids) || data.commodity_category_uuids.length === 0) {
@@ -945,6 +966,7 @@ export default function RegisterVendor({
                     errs.city ||
                     errs.province ||
                     errs.postal_code ||
+                    errs.logo ||
                     errs.commodity_category_uuids ||
                     errs.pkp_status ||
                     errs.is_pkp
@@ -1003,6 +1025,7 @@ export default function RegisterVendor({
             errors.city ||
             errors.province ||
             errors.postal_code ||
+            errors.logo ||
             errors.commodity_category_uuids ||
             errors.pkp_status ||
             errors.is_pkp
@@ -1661,6 +1684,31 @@ export default function RegisterVendor({
                                                 </p>
                                             )}
                                         </div>
+                                    </div>
+
+                                    {/* Logo Perusahaan (Opsional) */}
+                                    <div className="space-y-1.5">
+                                        <Label className={cn('text-sm font-medium', errors.logo && 'text-destructive')}>
+                                            Logo Perusahaan <span className="text-muted-foreground font-normal">(Opsional)</span>
+                                        </Label>
+                                        <FileDropzone
+                                            value={data.logo}
+                                            onChange={(file) => {
+                                                setData('logo', file);
+                                                clearErrors('logo');
+                                            }}
+                                            onError={(message) => {
+                                                setError('logo', message);
+                                                notify.validationFailed();
+                                            }}
+                                            error={errors.logo}
+                                            accept={LOGO_ACCEPT}
+                                            maxSize={MAX_LOGO_SIZE}
+                                            disabled={processing}
+                                            label="Unggah Logo Perusahaan (Opsional)"
+                                            description="Format PNG, JPG, atau WEBP (Maksimal 2 MB). Ditampilkan pada kop surat Surat Jalan dan Invoice."
+                                            {...logoFeedback}
+                                        />
                                     </div>
 
                                     {/* Pilihan Bentuk Badan Usaha (Tepat di atas Kategori Komoditas) */}

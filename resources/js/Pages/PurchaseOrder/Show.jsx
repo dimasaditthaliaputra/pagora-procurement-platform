@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Check, ChevronRight, Edit, FileText, Lock, MessagesSquare, Send, Trash2, Truck, XCircle } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Download, Edit, FileText, Lock, MessagesSquare, Send, Trash2, Truck, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
 import DashboardLayout from '@/Layouts/DashboardLayout';
@@ -133,7 +133,10 @@ export default function PurchaseOrderShow({ purchase_order }) {
                         <Button variant="outline" size="sm" asChild className="h-8">
                             <Link href="/purchase-order">
                                 <ArrowLeft className="mr-1.5 size-3.5" />
-                                Kembali {po?.uuid && (
+                                Kembali
+                            </Link>
+                        </Button>
+                        {po?.uuid && (
                             <Button variant="outline" size="sm" asChild className="h-8">
                                 <a href={`/purchase-order/${po.uuid}/download`} download>
                                     <Download className="mr-1.5 size-3.5" />
@@ -141,8 +144,6 @@ export default function PurchaseOrderShow({ purchase_order }) {
                                 </a>
                             </Button>
                         )}
-                            </Link>
-                        </Button>
                         {draft && (
                             <>
                                 <Button variant="outline" size="sm" onClick={() => setHapusOpen(true)} className="h-8 text-destructive hover:text-destructive cursor-pointer">

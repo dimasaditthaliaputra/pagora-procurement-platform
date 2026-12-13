@@ -18,7 +18,7 @@ class PublicFileController extends Controller
      *
      * @var list<string>
      */
-    private const SERVABLE_DIRECTORIES = ['avatar', 'pengaturan'];
+    private const SERVABLE_DIRECTORIES = ['avatar', 'pengaturan', 'company-logos'];
 
     public function __invoke(string $path): StreamedResponse
     {

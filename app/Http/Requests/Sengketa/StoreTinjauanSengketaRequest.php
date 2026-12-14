@@ -30,7 +30,7 @@ class StoreTinjauanSengketaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'message' => ['required', 'string', 'min:5', 'max:2000'],
+            'message' => ['required', 'string', 'min:5', 'max:600'],
             'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'request_vendor_response' => ['nullable', 'boolean'],
         ];
@@ -46,7 +46,7 @@ class StoreTinjauanSengketaRequest extends FormRequest
         return [
             'message.required' => 'Catatan tinjauan atau mediasi sengketa wajib diisi.',
             'message.min' => 'Catatan tinjauan minimal 5 karakter.',
-            'message.max' => 'Catatan tinjauan maksimal 2000 karakter.',
+            'message.max' => 'Catatan tinjauan maksimal 600 karakter.',
             'attachment.file' => 'Lampiran pendukung harus berupa berkas yang valid.',
             'attachment.mimes' => 'Lampiran bukti harus berformat JPG, JPEG, PNG, WEBP, atau PDF.',
             'attachment.max' => 'Ukuran lampiran bukti maksimal 5 MB.',

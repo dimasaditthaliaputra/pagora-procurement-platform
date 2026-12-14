@@ -125,11 +125,12 @@ export function TambahBuktiKerusakanForm({ itemUuid, commodityName, poNumber }) 
                             <Textarea
                                 id="additional_damage_message"
                                 rows={3}
+                                maxLength={600}
                                 placeholder="Contoh: Hasil penimbangan ulang di gudang menunjukkan 4 karung bagian bawah juga mengalami kebocoran dan kontaminasi air..."
                                 value={data.message}
                                 disabled={processing}
                                 onChange={(e) => {
-                                    setData('message', e.target.value);
+                                    setData('message', e.target.value.slice(0, 600));
                                     clearErrors('message');
                                 }}
                                 aria-invalid={Boolean(errors.message)}

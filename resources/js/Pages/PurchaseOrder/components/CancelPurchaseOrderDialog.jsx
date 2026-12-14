@@ -55,10 +55,11 @@ export function CancelPurchaseOrderDialog({ purchaseOrder, open, onOpenChange, o
                     <Textarea
                         id="alasan_pembatalan"
                         rows={3}
+                        maxLength={600}
                         placeholder="Contoh: Penyesuaian anggaran atau perubahan kebutuhan produksi"
                         value={data.alasan}
                         onChange={(e) => {
-                            setData('alasan', e.target.value);
+                            setData('alasan', e.target.value.slice(0, 600));
                             clearErrors('alasan');
                         }}
                         disabled={processing}

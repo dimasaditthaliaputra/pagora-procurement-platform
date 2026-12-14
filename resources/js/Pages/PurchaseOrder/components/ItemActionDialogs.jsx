@@ -236,6 +236,7 @@ export function OfferItemDialog({ purchaseOrderUuid, item, isTenant, onClose }) 
                         <Textarea
                             id="offer_message"
                             rows={2}
+                            maxLength={600}
                             placeholder={
                                 isTenant
                                     ? 'Contoh: Menyesuaikan harga acuan pasar bulan ini (opsional)'
@@ -243,7 +244,7 @@ export function OfferItemDialog({ purchaseOrderUuid, item, isTenant, onClose }) 
                             }
                             value={data.message}
                             onChange={(e) => {
-                                setData('message', e.target.value);
+                                setData('message', e.target.value.slice(0, 600));
                                 clearErrors('message');
                             }}
                             disabled={processing}
@@ -347,10 +348,11 @@ export function RemoveItemDialog({ purchaseOrderUuid, item, onClose }) {
                     <Textarea
                         id="remove_reason"
                         rows={2}
+                        maxLength={600}
                         placeholder="Contoh: Harga vendor di atas anggaran (opsional)"
                         value={data.reason}
                         onChange={(e) => {
-                            setData('reason', e.target.value);
+                            setData('reason', e.target.value.slice(0, 600));
                             clearErrors('reason');
                         }}
                         disabled={processing}

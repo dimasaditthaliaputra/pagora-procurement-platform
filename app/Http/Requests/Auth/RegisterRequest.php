@@ -258,7 +258,7 @@ class RegisterRequest extends FormRequest
                 new Npwp,
             ],
             'telepon' => ['required', 'string', 'max:20', new PhoneNumber],
-            'alamat' => ['required', 'string', 'min:5', 'max:1000'],
+            'alamat' => ['required', 'string', 'min:5', 'max:600'],
             'kota' => ['required', 'string', 'min:2', 'max:100'],
             'provinsi' => ['required', 'string', Rule::in(LocationHelper::OFFICIAL_PROVINCES)],
             'kode_pos' => ['required', 'digits:5'],

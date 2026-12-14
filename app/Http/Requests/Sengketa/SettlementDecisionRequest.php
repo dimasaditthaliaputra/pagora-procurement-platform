@@ -25,7 +25,7 @@ class SettlementDecisionRequest extends FormRequest
     {
         return [
             'decision' => ['required', 'in:accept,reject'],
-            'reason' => ['required_if:decision,reject', 'nullable', 'string', 'min:5', 'max:1000'],
+            'reason' => ['required_if:decision,reject', 'nullable', 'string', 'min:5', 'max:600'],
         ];
     }
 
@@ -39,7 +39,7 @@ class SettlementDecisionRequest extends FormRequest
             'decision.in' => 'Keputusan tidak valid.',
             'reason.required_if' => 'Alasan penolakan wajib diisi.',
             'reason.min' => 'Alasan penolakan minimal 5 karakter.',
-            'reason.max' => 'Alasan penolakan maksimal 1000 karakter.',
+            'reason.max' => 'Alasan penolakan maksimal 600 karakter.',
         ];
     }
 

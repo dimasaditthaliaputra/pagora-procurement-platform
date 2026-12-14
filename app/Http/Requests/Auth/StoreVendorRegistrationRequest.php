@@ -295,7 +295,7 @@ class StoreVendorRegistrationRequest extends FormRequest
                 Rule::unique('users', 'email')->whereNull('deleted_at'),
             ],
             'phone' => ['required', 'string', 'max:20', new PhoneNumber],
-            'address' => ['required', 'string', 'min:5', 'max:1000'],
+            'address' => ['required', 'string', 'min:5', 'max:600'],
             'city' => ['required', 'string', 'min:2', 'max:100'],
             'province' => ['required', 'string', Rule::in(LocationHelper::OFFICIAL_PROVINCES)],
             'postal_code' => ['required', 'digits:5'],
@@ -575,7 +575,7 @@ class StoreVendorRegistrationRequest extends FormRequest
             'address.required' => 'Alamat jalan perusahaan wajib diisi.',
             'address.string' => 'Alamat jalan harus berupa teks.',
             'address.min' => 'Alamat jalan minimal :min karakter.',
-            'address.max' => 'Alamat jalan tidak boleh lebih dari 1000 karakter.',
+            'address.max' => 'Alamat jalan tidak boleh lebih dari 600 karakter.',
 
             'city.required' => 'Kota atau kabupaten wajib diisi.',
             'city.string' => 'Kota atau kabupaten harus berupa teks.',

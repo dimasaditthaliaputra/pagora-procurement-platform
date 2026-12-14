@@ -34,7 +34,7 @@ class VerifikasiTenantRequest extends FormRequest
                 'required_if:aksi,reject',
                 'nullable',
                 'string',
-                'max:1000',
+                'max:600',
             ],
         ];
     }

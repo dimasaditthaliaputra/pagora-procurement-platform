@@ -356,11 +356,11 @@ class PurchaseOrderController extends Controller
 
         try {
             $validated = $request->validate([
-                'alasan' => ['required', 'string', 'min:5', 'max:500'],
+                'alasan' => ['required', 'string', 'min:5', 'max:600'],
             ], [
                 'alasan.required' => 'Alasan pembatalan Purchase Order wajib diisi.',
                 'alasan.min' => 'Alasan pembatalan minimal 5 karakter.',
-                'alasan.max' => 'Alasan pembatalan maksimal 500 karakter.',
+                'alasan.max' => 'Alasan pembatalan maksimal 600 karakter.',
             ]);
 
             $po = $this->service->batalkanPo($user, $uuid, $validated['alasan']);

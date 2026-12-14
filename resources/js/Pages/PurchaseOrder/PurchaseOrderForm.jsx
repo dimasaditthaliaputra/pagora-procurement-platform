@@ -330,13 +330,19 @@ export function PurchaseOrderForm({ initialData = null, vendorOptions = [], komo
                             <FieldError message={errors.tanggal_po} />
                         </div>
                         <div className="md:col-span-3 grid gap-1.5">
-                            <Label htmlFor="catatan" className="text-sm">Catatan</Label>
+                            <div className="flex items-center justify-between gap-2">
+                                <Label htmlFor="catatan" className="text-sm">Catatan</Label>
+                                <span className="text-[11px] tabular-nums text-muted-foreground">
+                                    {(data.catatan ?? '').length}/600
+                                </span>
+                            </div>
                             <Textarea
                                 id="catatan"
                                 rows={2}
+                                maxLength={600}
                                 placeholder="Catatan untuk vendor (opsional)"
                                 value={data.catatan}
-                                onChange={(e) => setData('catatan', e.target.value)}
+                                onChange={(e) => setData('catatan', e.target.value.slice(0, 600))}
                                 disabled={processing}
                             />
                         </div>

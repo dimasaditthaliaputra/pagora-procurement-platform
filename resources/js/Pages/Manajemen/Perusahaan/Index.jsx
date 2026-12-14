@@ -430,9 +430,10 @@ export default function PerusahaanIndex({ perusahaan, province_options = [] }) {
                                             <Textarea
                                                 id="address"
                                                 rows={2}
+                                                maxLength={600}
                                                 value={data.address}
                                                 onChange={(e) => {
-                                                    setData('address', e.target.value.slice(0, 1000));
+                                                    setData('address', e.target.value.slice(0, 600));
                                                     if (errors.address) clearErrors('address');
                                                 }}
                                                 aria-invalid={!!errors.address}

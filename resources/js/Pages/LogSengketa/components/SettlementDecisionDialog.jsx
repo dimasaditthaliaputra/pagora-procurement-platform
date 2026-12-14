@@ -78,11 +78,12 @@ export function SettlementDecisionDialog({ open, onOpenChange, url, decision, ti
                         <Textarea
                             id="settlement_reject_reason"
                             rows={3}
+                            maxLength={600}
                             value={reason}
                             disabled={processing}
                             placeholder="Jelaskan alasan Anda menolak penyelesaian ini..."
                             onChange={(e) => {
-                                setReason(e.target.value);
+                                setReason(e.target.value.slice(0, 600));
                                 setError(null);
                             }}
                             aria-invalid={Boolean(error)}

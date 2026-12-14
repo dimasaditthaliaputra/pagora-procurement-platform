@@ -258,12 +258,12 @@ class VendorController extends Controller
 
         $validated = $request->validate([
             'action' => ['required', 'in:accept,reject'],
-            'rejection_reason' => ['nullable', 'string', 'max:1000', 'required_if:action,reject'],
+            'rejection_reason' => ['nullable', 'string', 'max:600', 'required_if:action,reject'],
         ], [
             'action.required' => 'Keputusan kemitraan wajib dipilih.',
             'action.in' => 'Keputusan kemitraan tidak valid.',
             'rejection_reason.required_if' => 'Alasan penolakan kemitraan wajib diisi.',
-            'rejection_reason.max' => 'Alasan penolakan maksimal 1000 karakter.',
+            'rejection_reason.max' => 'Alasan penolakan maksimal 600 karakter.',
         ]);
 
         try {

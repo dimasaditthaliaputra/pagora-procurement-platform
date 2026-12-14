@@ -190,9 +190,10 @@ export function PenyelesaianPanel({ dispute, resolveBlocker }) {
                         <Textarea
                             id="resolve_note"
                             rows={3}
+                            maxLength={600}
                             value={resolveNote}
                             disabled={resolving}
-                            onChange={(e) => setResolveNote(e.target.value)}
+                            onChange={(e) => setResolveNote(e.target.value.slice(0, 600))}
                             placeholder={
                                 resolution.type === 'reshipment'
                                     ? 'Contoh: Barang pengiriman ulang telah diterima dan lulus pemeriksaan QC.'

@@ -920,13 +920,14 @@ export function InspeksiQcForm({
                                                             <Textarea
                                                                 id={`item_notes_${poItem.uuid}`}
                                                                 rows={3}
+                                                                maxLength={600}
                                                                 placeholder="Jelaskan rincian kerusakan fisik atau ketidaksesuaian mutu (misal: 12 karung robek terkena air hujan, barang membusuk, bobot susut melebihi batas)..."
                                                                 value={row.notes}
                                                                 disabled={processing}
                                                                 onChange={(e) =>
                                                                     handleItemNotesChange(
                                                                         index,
-                                                                        e.target.value
+                                                                        e.target.value.slice(0, 600)
                                                                     )
                                                                 }
                                                                 aria-invalid={Boolean(notesError)}

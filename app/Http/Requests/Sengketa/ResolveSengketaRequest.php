@@ -24,7 +24,7 @@ class ResolveSengketaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'note' => ['nullable', 'string', 'max:1000'],
+            'note' => ['nullable', 'string', 'max:600'],
         ];
     }
 
@@ -34,7 +34,7 @@ class ResolveSengketaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'note.max' => 'Catatan verifikasi maksimal 1000 karakter.',
+            'note.max' => 'Catatan verifikasi maksimal 600 karakter.',
         ];
     }
 }

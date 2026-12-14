@@ -23,7 +23,7 @@ class KeluarkanItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reason' => ['nullable', 'string', 'max:500'],
+            'reason' => ['nullable', 'string', 'max:600'],
         ];
     }
 
@@ -33,7 +33,7 @@ class KeluarkanItemRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reason.max' => 'Alasan maksimal 500 karakter.',
+            'reason.max' => 'Alasan maksimal 600 karakter.',
         ];
     }
 }

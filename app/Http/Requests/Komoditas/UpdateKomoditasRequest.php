@@ -65,7 +65,7 @@ class UpdateKomoditasRequest extends FormRequest
                 'uuid',
                 Rule::exists('commodity_categories', 'uuid')->where('is_active', true)->whereNull('deleted_at'),
             ],
-            'specification' => ['nullable', 'string', 'max:2000'],
+            'specification' => ['nullable', 'string', 'max:600'],
             'is_active' => ['nullable', 'boolean'],
         ];
     }
@@ -91,7 +91,7 @@ class UpdateKomoditasRequest extends FormRequest
             'commodity_category_uuid.required' => 'Kategori bahan wajib dipilih.',
             'commodity_category_uuid.exists' => 'Kategori yang dipilih tidak valid.',
             'commodity_category_uuid.uuid' => 'Kategori yang dipilih tidak valid.',
-            'specification.max' => 'Spesifikasi tidak boleh lebih dari 2000 karakter.',
+            'specification.max' => 'Spesifikasi tidak boleh lebih dari 600 karakter.',
             'is_active.boolean' => 'Format status aktif tidak valid.',
         ];
     }

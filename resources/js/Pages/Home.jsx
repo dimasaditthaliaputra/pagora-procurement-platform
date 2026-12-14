@@ -51,7 +51,7 @@ export default function Home() {
                                     before={'Harga, negosiasi, logistik, QC, tagihan.\n'}
                                     value={{ from: 1, to: 5 }}
                                     after=" pekerjaan, satu portal."
-                                    description="Pekerjaan yang dulu tersebar di chat, telepon, dan kertas kini terhubung dalam satu alur, dari riset harga sampai tagihan diverifikasi."
+                                    description="Pekerjaan yang dulu tersebar di pesan, telepon, dan kertas kini terhubung dalam satu alur, dari riset harga sampai tagihan lunas."
                                     action={
                                         <LandingButton href="#alur" variant="tertiary">
                                             Lihat alur kerja
@@ -65,7 +65,7 @@ export default function Home() {
                                 <AnimatedValueHeading
                                     value={{ from: 0, to: 3 }}
                                     after={' dokumen dicocokkan\nsebelum satu rupiah dibayar.'}
-                                    description="PO, penerimaan gudang, dan invoice harus cocok sebelum pembayaran dibuka. Begitulah PAGORA menutup celah yang biasa membuat anggaran bocor."
+                                    description="PO, penerimaan gudang, dan tagihan pemasok harus cocok sebelum pembayaran dibuka. Begitulah PAGORA menutup celah kebocoran anggaran."
                                 />
                                 <ProblemAccordion />
                             </section>
@@ -74,7 +74,7 @@ export default function Home() {
                                 <AnimatedValueHeading
                                     value={{ from: 1, to: 8 }}
                                     after={' tahap pengadaan.\nTidak ada yang tercecer.'}
-                                    description="Dari kemitraan sampai pelunasan, setiap tahap punya pemilik yang jelas dan status yang bisa dilacak semua pihak."
+                                    description="Dari kemitraan sampai pelunasan, setiap tahap punya penanggung jawab yang jelas dan status yang bisa dilacak semua pihak."
                                 />
                                 <WorkflowCarousel />
                             </section>
@@ -106,7 +106,7 @@ export default function Home() {
                             </section>
 
                             <section data-snap aria-label="Status Purchase Order" className="mt-20 py-20 desk:mt-32 desk:py-28">
-                                <SectionHeading eyebrow="Status yang dilacak" title="Setiap PO, sampai selesai." className="mb-10 desk:mb-14" />
+                                <SectionHeading eyebrow="Status yang dilacak" title="Setiap PO, terkendali sampai lunas." className="mb-10 desk:mb-14" />
                                 <StatusTicker />
                                 <div className="landing-container mt-10 flex flex-col justify-center gap-3 tab:flex-row desk:mt-14">
                                     <LandingButton href={isAuthenticated ? '/dashboard' : '/register'} size="responsive">

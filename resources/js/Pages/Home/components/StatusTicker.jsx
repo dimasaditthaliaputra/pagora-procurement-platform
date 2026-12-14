@@ -28,7 +28,7 @@ function TickerRow({ rowRef, statuses, onItemEnter, onItemLeave, hasCustomCursor
     );
 
     return (
-        <div className="overflow-hidden">
+        <div className="overflow-hidden py-2 desk:py-3">
             <div ref={rowRef} className="flex w-max will-change-transform">
                 {renderList(false)}
                 {renderList(true)}

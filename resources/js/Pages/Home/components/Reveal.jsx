@@ -1,7 +1,8 @@
+import { useRef } from 'react';
 import { motion } from 'framer-motion';
+import { useInView } from '@/hooks/use-in-view';
 
 const EASE_OUT_QUICK = [0.22, 1, 0.36, 1];
-const VIEWPORT = { once: true, amount: 0.25 };
 
 /**
  * Scroll reveal: fades and lifts its content once it enters the viewport.
@@ -9,12 +10,14 @@ const VIEWPORT = { once: true, amount: 0.25 };
  */
 export function Reveal({ as = 'div', delay = 0, y = 28, className, children, ...props }) {
     const Component = motion[as];
+    const ref = useRef(null);
+    const isInView = useInView(ref, { once: true, threshold: 0.05 });
 
     return (
         <Component
+            ref={ref}
             initial={{ opacity: 0, y }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={VIEWPORT}
+            animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y }}
             transition={{ duration: 0.7, ease: EASE_OUT_QUICK, delay }}
             className={className}
             {...props}
@@ -37,9 +40,18 @@ const staggerItem = {
 /** Stagger animation: children rendered with `StaggerItem` appear one after another. */
 export function Stagger({ as = 'ul', className, children, ...props }) {
     const Component = motion[as];
+    const ref = useRef(null);
+    const isInView = useInView(ref, { once: true, threshold: 0.05 });
 
     return (
-        <Component initial="hidden" whileInView="visible" viewport={VIEWPORT} variants={staggerContainer} className={className} {...props}>
+        <Component
+            ref={ref}
+            initial="hidden"
+            animate={isInView ? 'visible' : 'hidden'}
+            variants={staggerContainer}
+            className={className}
+            {...props}
+        >
             {children}
         </Component>
     );

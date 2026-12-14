@@ -7,7 +7,7 @@ import { Stagger, StaggerItem } from './Reveal';
 const GUEST_CARDS = [
     {
         title: 'Untuk perusahaan pembeli',
-        description: 'Daftarkan perusahaan, undang tim internal, dan mulai mengelola pengadaan bahan baku.',
+        description: 'Daftarkan perusahaan dan legalitas, kelola tim internal serta mitra vendor, lalu jalankan pengadaan bahan baku.',
         action: { label: 'Daftar perusahaan', href: '/register' },
         icon: Building2,
         image: 'mulai-perusahaan',
@@ -15,7 +15,7 @@ const GUEST_CARDS = [
     },
     {
         title: 'Untuk vendor',
-        description: 'Daftar mandiri atau lewat undangan perusahaan, lalu tanggapi PO langsung dari portal.',
+        description: 'Daftar mandiri atau lewat undangan perusahaan, lengkapi legalitas usaha, lalu tanggapi PO dan laporkan pengiriman di portal.',
         action: { label: 'Daftar sebagai vendor', href: '/register/vendor' },
         icon: Store,
         image: 'mulai-vendor',
@@ -23,7 +23,7 @@ const GUEST_CARDS = [
     },
     {
         title: 'Sudah punya akun?',
-        description: 'Masuk dengan email atau akun Google untuk melanjutkan pekerjaan Anda.',
+        description: 'Masuk dengan email dan kode OTP atau akun Google Anda untuk melanjutkan aktivitas pengadaan.',
         action: { label: 'Masuk', href: '/login' },
         icon: LayoutDashboard,
         image: 'mulai-akun',
@@ -34,7 +34,7 @@ const GUEST_CARDS = [
 const DASHBOARD_CARD = {
     ...GUEST_CARDS[2],
     title: 'Lanjutkan pekerjaan Anda',
-    description: 'Anda sudah masuk. Buka dasbor untuk melihat PO, pengiriman, dan tagihan terbaru.',
+    description: 'Anda sudah masuk. Buka dasbor untuk memantau tren harga, PO, pengiriman, dan verifikasi tagihan.',
     action: { label: 'Buka dasbor', href: '/dashboard' },
 };
 
@@ -45,7 +45,7 @@ export default function GetStartedCards({ isAuthenticated }) {
         <Stagger className="landing-container mt-10 grid gap-4 desk:mt-14 desk:grid-cols-3 desk:gap-5">
             {cards.map((card) => (
                 <StaggerItem
-                    key={card.title}
+                    key={card.image}
                     whileHover={{ y: -6 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 24 }}
                     className="group/card flex flex-col overflow-hidden rounded-small bg-white shadow-soft-sm transition-shadow duration-500 hover:shadow-soft-md desk:rounded-medium"

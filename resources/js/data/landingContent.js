@@ -34,22 +34,30 @@ export const features = [
         id: 'harga-pagu',
         tab: 'Harga Pagu',
         icon: TrendingUp,
-        role: 'Purchasing',
+        role: 'Purchasing & Owner',
         title: 'Tahu batas harga wajar sebelum menawar',
         description:
-            'Data harga pangan Bank Indonesia diolah dengan regresi linier menjadi rekomendasi Harga Pagu, batas harga wajar tertinggi per komoditas.',
-        points: ['Tren harga per komoditas', 'Rekomendasi Harga Pagu otomatis', 'Acuan selama negosiasi berlangsung'],
+            'Data harga pangan Bank Indonesia diolah dengan regresi linier menjadi rekomendasi Harga Pagu, lengkap dengan indikator selisih kewajaran harga saat menyusun Purchase Order.',
+        points: [
+            'Tren harga pangan Bank Indonesia',
+            'Rekomendasi Harga Pagu otomatis',
+            'Indikator warna kewajaran harga saat buat PO',
+        ],
         mockup: 'price',
     },
     {
         id: 'negosiasi',
         tab: 'Negosiasi',
         icon: MessagesSquare,
-        role: 'Purchasing & Vendor',
-        title: 'Tawar per item, lalu kunci kesepakatan',
+        role: 'Pembeli & Vendor',
+        title: 'Tawar harga per item, lalu kunci kesepakatan',
         description:
-            'Setiap item PO dinegosiasikan di ruang chat tertutup. Begitu semua item disepakati, harga dan dokumen terkunci dan chat menjadi hanya-baca.',
-        points: ['Negosiasi per item', 'Vendor tidak melihat Harga Pagu', 'PO terkunci setelah sepakat'],
+            'Penawaran harga diajukan dan ditanggapi langsung per item secara terstruktur. Saat seluruh item aktif disepakati, harga dikunci dan negosiasi selesai.',
+        points: [
+            'Penawaran harga terstruktur per item',
+            'Vendor tidak melihat Harga Pagu',
+            'Harga dan dokumen PO dikunci saat sepakat',
+        ],
         mockup: 'negotiation',
     },
     {
@@ -57,10 +65,14 @@ export const features = [
         tab: 'Pengiriman',
         icon: Truck,
         role: 'Vendor',
-        title: 'Vendor melaporkan pengirimannya sendiri',
+        title: 'Vendor laporkan armada & pantau tiba',
         description:
-            'Vendor mengisi form pengiriman langsung di portal. Status PO berubah menjadi Dalam Pengiriman dan kuantitas barang terkunci.',
-        points: ['Form pengiriman mandiri', 'Kuantitas terkunci saat dikirim', 'Gudang tahu barang akan datang'],
+            'Vendor mengisi data armada, jalur pengiriman, dan perkiraan tiba di portal. Kuantitas PO terkunci permanen hingga armada dikonfirmasi tiba di tujuan.',
+        points: [
+            'Pelaporan armada, plat nomor, & jalur pengiriman',
+            'Kuantitas PO terkunci saat dikirim',
+            'Konfirmasi tiba di tujuan sebelum inspeksi QC',
+        ],
         mockup: 'shipping',
     },
     {
@@ -68,21 +80,29 @@ export const features = [
         tab: 'Inspeksi QC',
         icon: ClipboardCheck,
         role: 'QC Gudang',
-        title: 'Periksa per item, simpan buktinya',
+        title: 'Periksa barang tiba, simpan bukti foto',
         description:
-            'QC Gudang menerima atau menolak setiap item dengan foto bukti. Item yang ditolak otomatis membuka sengketa untuk item tersebut.',
-        points: ['Inspeksi per item', 'Foto bukti tersimpan', 'Sengketa terbuka otomatis'],
+            'Pesanan yang telah tiba di tujuan masuk antrean pemeriksaan. QC Gudang mencocokkan plat armada lalu mencatat jumlah diterima atau ditolak beserta foto bukti.',
+        points: [
+            'Antrean khusus pesanan tiba di tujuan',
+            'Pencocokan plat nomor armada di gudang',
+            'Penolakan item otomatis membuka Log Sengketa',
+        ],
         mockup: 'inspection',
     },
     {
         id: 'matching',
-        tab: '3-Way Matching',
+        tab: 'Verifikasi Tagihan',
         icon: FileCheck,
-        role: 'Purchasing / Finance',
-        title: 'Bayar hanya yang benar-benar diterima',
+        role: 'Purchasing & Owner',
+        title: 'Cocokkan tiga dokumen sebelum bayar',
         description:
-            'PO, penerimaan gudang, dan invoice dicocokkan otomatis. Pembayaran baru dibuka bila ketiganya cocok, dan dibekukan bila ada selisih.',
-        points: ['PO ↔ Penerimaan ↔ Invoice', 'Pembayaran lewat payment gateway', 'Selisih langsung jadi sengketa'],
+            'Purchase Order, penerimaan gudang, dan tagihan pemasok dicocokkan otomatis tanpa toleransi selisih sebelum pembayaran dibuka via Midtrans.',
+        points: [
+            'Pencocokan PO, QC Gudang, dan Tagihan Pemasok',
+            'Tautan langsung ke dokumen PO dan hasil inspeksi',
+            'Selisih otomatis membuka Log Sengketa',
+        ],
         mockup: 'matching',
     },
 ];
@@ -95,7 +115,7 @@ export const problems = [
         color: 'bg-brand-orange',
         problem: 'Harga tidak transparan',
         detail: 'Negosiasi berjalan tanpa data pembanding, sehingga harga rawan di-mark-up.',
-        solution: 'Harga Pagu dari data Bank Indonesia menjadi acuan sebelum dan selama negosiasi.',
+        solution: 'Harga Pagu dari data Bank Indonesia menjadi acuan sebelum dan selama negosiasi harga.',
     },
     {
         id: 'dokumen',
@@ -103,8 +123,8 @@ export const problems = [
         label: 'Dokumen',
         color: 'bg-brand-cyan',
         problem: 'Dokumen tercecer',
-        detail: 'PO, surat jalan, dan tagihan tersebar di chat dan kertas, sehingga mudah salah catat.',
-        solution: 'PO, chat, pengiriman, penerimaan, invoice, dan pembayaran tersimpan di satu portal.',
+        detail: 'PO, surat jalan, dan tagihan tersebar di pesan dan kertas, sehingga mudah salah catat.',
+        solution: 'PO, riwayat penawaran, pengiriman, inspeksi QC, tagihan, dan pembayaran tersimpan di satu portal.',
     },
     {
         id: 'pembayaran',
@@ -113,7 +133,7 @@ export const problems = [
         color: 'bg-brand-pink',
         problem: 'Bayar tanpa validasi',
         detail: 'Tagihan dibayar sebelum dicocokkan dengan barang yang benar-benar diterima gudang.',
-        solution: '3-Way Matching mencocokkan PO, penerimaan, dan invoice sebelum pelunasan.',
+        solution: 'Verifikasi Tagihan mencocokkan PO, penerimaan gudang, dan tagihan pemasok sebelum pelunasan.',
     },
     {
         id: 'sengketa',
@@ -121,8 +141,8 @@ export const problems = [
         label: 'Sengketa',
         color: 'bg-brand-purple',
         problem: 'Sengketa tanpa bukti',
-        detail: 'Barang ditolak, tetapi bukti dan riwayat percakapannya tidak tercatat di satu tempat.',
-        solution: 'Log Sengketa permanen berisi riwayat chat dan foto bukti inspeksi QC.',
+        detail: 'Barang ditolak, tetapi bukti dan riwayat penyelesaiannya tidak tercatat di satu tempat.',
+        solution: 'Log Sengketa permanen menyimpan riwayat penawaran, mediasi, credit note, retur, dan foto bukti QC.',
     },
 ];
 
@@ -130,42 +150,42 @@ export const workflowSteps = [
     {
         title: 'Kemitraan',
         image: 'kemitraan',
-        role: 'Manajemen & Vendor',
+        role: 'Owner, Manajemen & Vendor',
         icon: Handshake,
         color: 'bg-brand-cyan',
-        description: 'Perusahaan dan vendor menjalin kerja sama sampai disepakati. Ini syarat sebelum PO dibuat.',
+        description: 'Perusahaan dan vendor menjalin kerja sama sampai disepakati. Menjadi syarat wajib sebelum PO dibuat.',
     },
     {
         title: 'Riset harga',
         image: 'riset-harga',
-        role: 'Purchasing',
+        role: 'Purchasing & Owner',
         icon: Search,
         color: 'bg-brand-lime',
-        description: 'Purchasing membuka dasbor analitik dan melihat tren harga serta rekomendasi Harga Pagu.',
+        description: 'Purchasing dan Owner memantau tren harga pangan Bank Indonesia serta rekomendasi Harga Pagu di dasbor.',
     },
     {
         title: 'Draf PO',
         image: 'draf-po',
-        role: 'Purchasing',
+        role: 'Purchasing & Owner',
         icon: Receipt,
         color: 'bg-brand-yellow',
-        description: 'PO multi-item disusun lengkap dengan estimasi harga. Draf masih bisa diubah atau dihapus.',
+        description: 'PO multi-item disusun dengan indikator selisih Harga Pagu. Draf masih bisa diubah atau dihapus sebelum dikirim.',
     },
     {
         title: 'Negosiasi',
         image: 'negosiasi',
-        role: 'Purchasing & Vendor',
+        role: 'Pembeli & Vendor',
         icon: MessagesSquare,
         color: 'bg-brand-pink',
-        description: 'Setiap item ditawar sampai disepakati atau dikeluarkan. Setelah sepakat, PO terkunci.',
+        description: 'Setiap item ditawar terstruktur hingga disepakati atau dikeluarkan. Saat sepakat, harga PO dikunci.',
     },
     {
         title: 'Pengiriman',
         image: 'pengiriman',
-        role: 'Vendor',
+        role: 'Vendor & Gudang',
         icon: Truck,
         color: 'bg-brand-orange',
-        description: 'Vendor mengisi form pengiriman. Status menjadi Dalam Pengiriman dan kuantitas terkunci.',
+        description: 'Vendor melaporkan armada dan perkiraan tiba. Setelah barang datang, status dikonfirmasi Tiba di Tujuan.',
     },
     {
         title: 'Inspeksi QC',
@@ -173,59 +193,59 @@ export const workflowSteps = [
         role: 'QC Gudang',
         icon: Camera,
         color: 'bg-brand-purple',
-        description: 'Setiap item diperiksa. Item yang ditolak disertai foto bukti dan membuka sengketa.',
+        description: 'QC Gudang mencocokkan plat armada dan memeriksa tiap item. Penolakan barang disertai foto bukti dan buka sengketa.',
     },
     {
-        title: 'Invoice & matching',
+        title: 'Tagihan & verifikasi',
         image: 'invoice',
         role: 'Vendor & Purchasing',
         icon: FileCheck,
         color: 'bg-brand-cyan',
-        description: 'Vendor menagih item yang lolos QC, lalu sistem mencocokkan PO, penerimaan, dan invoice.',
+        description: 'Vendor menerbitkan tagihan untuk barang lolos QC, lalu sistem mencocokkan PO, penerimaan, dan tagihan pemasok.',
     },
     {
         title: 'Pelunasan',
         image: 'pelunasan',
-        role: 'Purchasing / Finance',
+        role: 'Purchasing & Owner',
         icon: Wallet,
         color: 'bg-brand-lime',
-        description: 'Tagihan yang cocok dibayar lewat payment gateway. PO selesai saat semua item beres.',
+        description: 'Tagihan yang sesuai dibayar aman via payment gateway Midtrans hingga status PO tercatat Lunas.',
     },
 ];
 
 export const roleCards = [
     {
         eyebrow: 'Owner & Manajemen',
-        title: 'Kendali penuh tanpa repot',
+        title: 'Kendali penuh perusahaan dan mitra',
         description:
-            'Kelola perusahaan, anggota tim, komoditas aktif, dan kerja sama vendor. Tinjau sengketa dan tetapkan penyelesaiannya.',
-        link: { label: 'Daftarkan perusahaan', href: '/register' },
+            'Kelola profil perusahaan, akun tim internal, komoditas aktif, dan kerja sama vendor. Tinjau sengketa dan tetapkan penyelesaiannya.',
+        link: { label: 'Daftar perusahaan', href: '/register' },
         color: 'bg-brand-purple',
         image: 'peran-owner',
     },
     {
-        eyebrow: 'Purchasing / Finance',
-        title: 'Belanja dengan acuan, bayar dengan bukti',
+        eyebrow: 'Purchasing',
+        title: 'Belanja terukur, bayar sesuai bukti',
         description:
-            'Pantau Harga Pagu, susun PO, negosiasikan per item, lalu verifikasi tagihan dengan 3-Way Matching sebelum membayar.',
+            'Pantau Harga Pagu, susun PO, lakukan penawaran harga per item, lalu verifikasi tiga dokumen sebelum pembayaran dilakukan.',
         link: { label: 'Lihat fitur Harga Pagu', href: '#fitur' },
         color: 'bg-brand-lime',
         image: 'peran-purchasing',
     },
     {
         eyebrow: 'QC Gudang',
-        title: 'Terima barang dengan catatan yang jelas',
+        title: 'Periksa barang tiba dengan bukti jelas',
         description:
-            'Periksa setiap item yang datang, terima atau tolak dengan foto bukti. Tidak ada lagi catatan penerimaan yang hilang.',
+            'Cocokkan plat armada yang tiba di tujuan, lalu catat kuantitas diterima atau ditolak beserta foto bukti kerusakan.',
         link: { label: 'Lihat alur inspeksi', href: '#alur' },
         color: 'bg-brand-orange',
         image: 'peran-qc',
     },
     {
         eyebrow: 'Vendor',
-        title: 'Tawar, kirim, tagih. Selesai.',
+        title: 'Tawar, kirim, dan tagih di satu portal',
         description:
-            'Tanggapi PO, negosiasikan harga per item, laporkan pengiriman, dan terbitkan invoice untuk item yang lolos QC.',
+            'Tanggapi ajuan harga PO per item, laporkan armada pengiriman, konfirmasi penyelesaian sengketa, dan terbitkan tagihan item lolos QC.',
         link: { label: 'Daftar sebagai vendor', href: '/register/vendor' },
         color: 'bg-brand-cyan',
         image: 'peran-vendor',
@@ -252,20 +272,21 @@ export const safeguards = [
         image: 'aman-riwayat',
         color: 'bg-brand-cyan',
         title: 'Riwayat tidak bisa dihapus',
-        description: 'Data transaksi tidak dihapus permanen. Log Sengketa menyimpan chat dan foto bukti untuk audit.',
+        description: 'Data transaksi tidak dihapus permanen. Log Sengketa menyimpan riwayat penawaran, mediasi, dan foto bukti untuk audit.',
     },
     {
         icon: BadgeCheck,
         image: 'aman-verifikasi',
         color: 'bg-brand-orange',
-        title: 'Akun diverifikasi',
-        description: 'Perusahaan dan legalitas vendor diverifikasi Superadmin sebelum bisa bertransaksi.',
+        title: 'Akun & legalitas diverifikasi',
+        description: 'Perusahaan pembeli dan dokumen legalitas vendor diverifikasi Superadmin sebelum bisa bertransaksi.',
     },
 ];
 
-/** PO status labels, as defined in PRD §9.1. */
+/** PO status labels, as defined in App\Enums\StatusPurchaseOrder. */
 export const poStatuses = [
     'Draft',
+    'Menunggu Tanggapan',
     'Negosiasi',
     'Disepakati',
     'Dalam Pengiriman',
@@ -274,7 +295,6 @@ export const poStatuses = [
     'Ditagih',
     'Siap Dibayar',
     'Lunas',
-    'Selesai',
 ];
 
 export const navigation = [

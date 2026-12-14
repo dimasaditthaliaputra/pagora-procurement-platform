@@ -12,7 +12,7 @@ export default function SafeguardCards() {
         <Stagger className="landing-container mt-10 grid gap-4 tab:grid-cols-2 desk:mt-14 desk:grid-cols-4 desk:gap-5">
             {safeguards.map((item) => (
                 <StaggerItem
-                    key={item.title}
+                    key={item.image}
                     className="group/card flex flex-col overflow-hidden rounded-small bg-white shadow-soft-sm transition-shadow duration-500 hover:shadow-soft-md desk:min-h-[380px] desk:rounded-medium"
                 >
                     <div className={cn('relative grid h-[180px] place-items-center overflow-hidden', item.color)} aria-hidden="true">

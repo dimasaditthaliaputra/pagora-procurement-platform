@@ -450,7 +450,7 @@ export default function PenggunaIndex({
                 open={detailModalOpen}
                 onOpenChange={setDetailModalOpen}
                 pegawai={selectedPegawai}
-                canEdit={!is_superadmin && canEditPegawai(selectedPegawai)}
+                canEdit={false}
                 onEdit={handleOpenEdit}
             />
 

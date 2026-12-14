@@ -1,4 +1,4 @@
-import { MoreHorizontal, Eye, Edit, Trash2, UserCheck, UserX, Building2, Shield } from 'lucide-react';
+import { MoreHorizontal, Eye, Trash2, UserCheck, UserX, Building2, Shield } from 'lucide-react';
 import { DataTableColumnHeader } from '@/Components/data-table/data-table-column-header';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
@@ -204,9 +204,9 @@ export function getColumns({
             cell: ({ row }) => {
                 const pegawai = row.original;
                 const isSelf = Boolean(currentUserUuid && pegawai.uuid === currentUserUuid);
-                const allowEdit = !isSuperadmin && canEditPegawai(pegawai);
-                const allowDelete = !isSuperadmin && !isSelf && canDeletePegawai(pegawai);
-                const allowToggleStatus = canEditPegawai(pegawai) && !isSelf && Boolean(onToggleStatus);
+                const isOwnerRole = pegawai.role?.name === 'owner';
+                const allowDelete = !isSuperadmin && !isSelf && !pegawai.is_active && canDeletePegawai(pegawai);
+                const allowToggleStatus = canEditPegawai(pegawai) && !isSelf && !isOwnerRole && Boolean(onToggleStatus);
 
                 return (
                     <div
@@ -238,15 +238,6 @@ export function getColumns({
                                     <Eye className="mr-2 size-4 text-muted-foreground" />
                                     Lihat Detail
                                 </DropdownMenuItem>
-                                {allowEdit && (
-                                    <DropdownMenuItem
-                                        onClick={() => onEdit(pegawai)}
-                                        className="cursor-pointer whitespace-nowrap"
-                                    >
-                                        <Edit className="mr-2 size-4 text-muted-foreground" />
-                                        Ubah Pengguna
-                                    </DropdownMenuItem>
-                                )}
                                 {allowToggleStatus && (
                                     <DropdownMenuItem
                                         onClick={() => onToggleStatus(pegawai)}

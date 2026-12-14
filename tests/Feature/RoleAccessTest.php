@@ -106,6 +106,7 @@ class RoleAccessTest extends TestCase
                 'penerimaan_barang.view_any' => true,
                 'sengketa.view_any' => true,
                 'vendor.view_any' => true,
+                'pengguna.view_any' => true,
             ]],
             'purchasing' => [RoleName::Purchasing, [
                 ...$none,
@@ -163,7 +164,6 @@ class RoleAccessTest extends TestCase
     {
         return [
             'owner opens master komoditas' => [RoleName::Owner, '/master/komoditas'],
-            'manajemen opens pengguna' => [RoleName::Manajemen, '/manajemen/pengguna'],
             'purchasing opens vendor list' => [RoleName::Purchasing, '/master/vendor'],
             'qc opens purchase order' => [RoleName::QcGudang, '/purchase-order'],
             'vendor opens create purchase order' => [RoleName::Vendor, '/purchase-order/create'],

@@ -346,8 +346,9 @@ class PegawaiTest extends TestCase
         $ownerOptions = collect($service->getRoleOptionsForUser($owner))->pluck('value')->all();
         $this->assertEquals(['manajemen', 'purchasing', 'qc_gudang'], $ownerOptions);
 
-        // 3. Manajemen cannot manage accounts (UC-08 is Owner only)
-        $this->assertSame([], $service->getRoleOptionsForUser($manajemen));
+        // 3. Manajemen may assign Purchasing and QC Gudang only
+        $manajemenOptions = collect($service->getRoleOptionsForUser($manajemen))->pluck('value')->all();
+        $this->assertEquals(['purchasing', 'qc_gudang'], $manajemenOptions);
     }
 
     public function test_superadmin_can_only_create_superadmin_role(): void
@@ -433,9 +434,17 @@ class PegawaiTest extends TestCase
         }
     }
 
-    public function test_manajemen_cannot_access_or_create_accounts(): void
+    public function test_manajemen_has_default_access_limited_to_purchasing_and_qc_gudang_without_delete_or_self_toggle(): void
     {
+        Notification::fake();
+
         $perusahaan = PerusahaanBuyer::factory()->create();
+
+        $owner = User::factory()->create([
+            'role_id' => 6, // owner
+            'tenant_id' => $perusahaan->id,
+            'is_active' => true,
+        ]);
 
         $manajemen = User::factory()->create([
             'role_id' => 5, // manajemen
@@ -443,15 +452,96 @@ class PegawaiTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->actingAs($manajemen)->get('/manajemen/pengguna')->assertForbidden();
+        $fellowManajemen = User::factory()->create([
+            'role_id' => 5, // manajemen
+            'tenant_id' => $perusahaan->id,
+            'is_active' => true,
+        ]);
 
-        $this->actingAs($manajemen)->post('/manajemen/pengguna', [
-            'name' => 'Staff Purchasing',
-            'email' => 'manajemen.created@perusahaan.com',
-            'role' => 'purchasing',
-        ])->assertForbidden();
+        $purchasing = User::factory()->create([
+            'role_id' => 2, // purchasing
+            'tenant_id' => $perusahaan->id,
+            'is_active' => true,
+        ]);
 
-        $this->assertDatabaseMissing('users', ['email' => 'manajemen.created@perusahaan.com']);
+        $qc = User::factory()->create([
+            'role_id' => 3, // qc_gudang
+            'tenant_id' => $perusahaan->id,
+            'is_active' => true,
+        ]);
+
+        // 1. Manajemen can open index, sees role_options=[purchasing, qc_gudang], and row policy flags match rules
+        $this->actingAs($manajemen)
+            ->get('/manajemen/pengguna')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Manajemen/Pengguna/Index')
+                ->where('can.create', true)
+                ->where('role_options', [
+                    ['value' => 'purchasing', 'label' => 'Purchasing'],
+                    ['value' => 'qc_gudang', 'label' => 'QC Gudang'],
+                ])
+                ->where('pegawai.data', function ($rows) use ($owner, $manajemen, $fellowManajemen, $purchasing, $qc) {
+                    $byUuid = collect($rows)->keyBy('uuid');
+
+                    return $byUuid[$owner->uuid]['can'] === ['update' => false, 'delete' => false]
+                        && $byUuid[$manajemen->uuid]['can'] === ['update' => false, 'delete' => false]
+                        && $byUuid[$fellowManajemen->uuid]['can'] === ['update' => false, 'delete' => false]
+                        && $byUuid[$purchasing->uuid]['can'] === ['update' => true, 'delete' => false]
+                        && $byUuid[$qc->uuid]['can'] === ['update' => true, 'delete' => false];
+                })
+            );
+
+        // 2. Manajemen can invite Purchasing and QC Gudang, cannot invite Owner/Manajemen/Superadmin/Vendor
+        foreach (['purchasing', 'qc_gudang'] as $allowedRole) {
+            $this->actingAs($manajemen)->post('/manajemen/pengguna', [
+                'name' => "Baru {$allowedRole}",
+                'email' => "manajemen.created.{$allowedRole}@perusahaan.com",
+                'role' => $allowedRole,
+            ])->assertRedirect('/manajemen/pengguna')->assertSessionHasNoErrors();
+
+            $this->assertDatabaseHas('users', [
+                'email' => "manajemen.created.{$allowedRole}@perusahaan.com",
+                'tenant_id' => $perusahaan->id,
+            ]);
+        }
+
+        foreach (['owner', 'manajemen', 'superadmin', 'vendor'] as $disallowedRole) {
+            $this->actingAs($manajemen)->post('/manajemen/pengguna', [
+                'name' => "Tolak {$disallowedRole}",
+                'email' => "manajemen.disallowed.{$disallowedRole}@perusahaan.com",
+                'role' => $disallowedRole,
+            ])->assertSessionHasErrors('role');
+
+            $this->assertDatabaseMissing('users', [
+                'email' => "manajemen.disallowed.{$disallowedRole}@perusahaan.com",
+            ]);
+        }
+
+        // 3. Manajemen can deactivate & activate Purchasing and QC Gudang
+        $this->actingAs($manajemen)->patch("/manajemen/pengguna/{$purchasing->uuid}/toggle-status")->assertRedirect();
+        $this->assertFalse((bool) $purchasing->fresh()->is_active);
+        $this->actingAs($manajemen)->patch("/manajemen/pengguna/{$purchasing->uuid}/toggle-status")->assertRedirect();
+        $this->assertTrue((bool) $purchasing->fresh()->is_active);
+
+        $this->actingAs($manajemen)->patch("/manajemen/pengguna/{$qc->uuid}/toggle-status")->assertRedirect();
+        $this->assertFalse((bool) $qc->fresh()->is_active);
+
+        // 4. Manajemen cannot toggle Owner, fellow Manajemen, or themselves
+        foreach ([$owner, $fellowManajemen, $manajemen] as $protectedUser) {
+            $this->actingAs($manajemen)
+                ->patchJson("/manajemen/pengguna/{$protectedUser->uuid}/toggle-status")
+                ->assertForbidden();
+            $this->assertTrue((bool) $protectedUser->fresh()->is_active);
+        }
+
+        // 5. Manajemen cannot delete any user account regardless of role
+        foreach ([$purchasing, $qc, $owner, $fellowManajemen, $manajemen] as $targetUser) {
+            $this->actingAs($manajemen)
+                ->deleteJson("/manajemen/pengguna/{$targetUser->uuid}")
+                ->assertForbidden();
+            $this->assertNotSoftDeleted('users', ['uuid' => $targetUser->uuid]);
+        }
     }
 
     public function test_perusahaan_buyer_only_sees_and_manages_own_company_users(): void

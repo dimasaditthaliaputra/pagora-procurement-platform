@@ -9,7 +9,6 @@ import {
     CheckCircle2,
     Clock,
     FilterX,
-    MailPlus,
     Search,
     Store,
     XCircle,
@@ -31,7 +30,6 @@ import { Combobox } from '@/Components/combobox';
 import { cn, sortCategoriesWithLainnyaLast } from '@/lib/utils';
 import { getColumns } from './columns';
 import { VendorDetailDialog } from './components/VendorDetailDialog';
-import { UndangVendorDialog } from './components/UndangVendorDialog';
 
 function extractPaginationMeta(resource, rows) {
     if (resource?.meta) {
@@ -85,7 +83,6 @@ export default function VendorIndex({
 
     const [selectedVendor, setSelectedVendor] = useState(null);
     const [detailDialogOpen, setDetailDialogOpen] = useState(false);
-    const [undangDialogOpen, setUndangDialogOpen] = useState(false);
 
     const isFirstRender = useRef(true);
 
@@ -204,17 +201,6 @@ export default function VendorIndex({
                             Tinjau profil vendor aktif terverifikasi, dokumen legalitas, serta kelola status kemitraan pengadaan.
                         </p>
                     </div>
-                    {can_manage && (
-                        <div className="shrink-0">
-                            <Button
-                                onClick={() => setUndangDialogOpen(true)}
-                                className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-sm"
-                            >
-                                <MailPlus className="size-4" />
-                                Undang Vendor Baru
-                            </Button>
-                        </div>
-                    )}
                 </div>
 
                 {/* 4 Compact Clickable Stat Cards */}
@@ -466,12 +452,6 @@ export default function VendorIndex({
                 open={detailDialogOpen}
                 onOpenChange={setDetailDialogOpen}
                 canManage={can_manage}
-            />
-
-            <UndangVendorDialog
-                open={undangDialogOpen}
-                onOpenChange={setUndangDialogOpen}
-                kategoriOptions={sortedCategoryOptions}
             />
         </DashboardLayout>
     );

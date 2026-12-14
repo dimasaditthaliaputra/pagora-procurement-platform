@@ -427,4 +427,29 @@ class CalonMitraTest extends TestCase
             'status' => StatusKerjaSama::Cancelled->value,
         ]);
     }
+
+    public function test_vendor_partnership_message_is_limited_to_600_characters(): void
+    {
+        $tenant = $this->createTenantWithOwner();
+
+        $this->actingAs($this->vendorUser)
+            ->post(route('kerja-sama.calon-mitra.ajukan', $tenant->uuid), [
+                'message' => str_repeat('B', 601),
+            ])
+            ->assertSessionHasErrors('message');
+
+        $validMessage = str_repeat('B', 600);
+        $this->actingAs($this->vendorUser)
+            ->post(route('kerja-sama.calon-mitra.ajukan', $tenant->uuid), [
+                'message' => $validMessage,
+            ])
+            ->assertRedirect(route('kerja-sama.calon-mitra.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('partnerships', [
+            'tenant_id' => $tenant->id,
+            'vendor_id' => $this->vendor->id,
+            'message' => $validMessage,
+        ]);
+    }
 }

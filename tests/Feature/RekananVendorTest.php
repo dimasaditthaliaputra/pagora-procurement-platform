@@ -384,4 +384,65 @@ class RekananVendorTest extends TestCase
                 ->missing('vendors.data.'.$vendorBdg->uuid)
             );
     }
+
+    public function test_tenant_can_send_partnership_invitation_with_optional_message_up_to_600_chars(): void
+    {
+        $vendor = $this->createVendor(['company_name' => 'PT Vendor Undangan Kerja Sama']);
+        $vendorUser = User::factory()->create([
+            'role_id' => Role::where('name', RoleName::Vendor->value)->value('id'),
+            'vendor_id' => $vendor->id,
+            'is_active' => true,
+        ]);
+
+        // Message > 600 chars rejected
+        $this->actingAs($this->manajemen)
+            ->post(route('master.vendor.kemitraan.undang', $vendor->uuid), [
+                'message' => str_repeat('A', 601),
+            ])
+            ->assertSessionHasErrors('message');
+
+        // Purchasing cannot invite partnership
+        $this->actingAs($this->purchasing)
+            ->postJson(route('master.vendor.kemitraan.undang', $vendor->uuid), [
+                'message' => 'Tidak berhak.',
+            ])
+            ->assertForbidden();
+
+        // Manajemen invites with valid message <= 600 chars
+        $message = 'Kami mengundang perusahaan Anda untuk menjalin kerja sama pasok rutin bulanan.';
+        $this->actingAs($this->manajemen)
+            ->post(route('master.vendor.kemitraan.undang', $vendor->uuid), [
+                'message' => $message,
+            ])
+            ->assertRedirect(route('master.vendor.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('partnerships', [
+            'tenant_id' => $this->tenant->id,
+            'vendor_id' => $vendor->id,
+            'requested_by' => 'tenant',
+            'status' => StatusKerjaSama::Pending->value,
+            'message' => $message,
+        ]);
+
+        $this->actingAs($this->manajemen)
+            ->get(route('master.vendor.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('vendors.data.0.partnership.status', StatusKerjaSama::Pending->value)
+                ->where('vendors.data.0.partnership.requested_by', 'tenant')
+                ->where('vendors.data.0.partnership.message', $message)
+            );
+
+        // Vendor sees the incoming invitation on Calon Mitra and can accept it
+        $this->actingAs($vendorUser)
+            ->get(route('kerja-sama.calon-mitra.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenants.data.0.uuid', $this->tenant->uuid)
+                ->where('tenants.data.0.partnership.status', StatusKerjaSama::Pending->value)
+                ->where('tenants.data.0.partnership.requested_by', 'tenant')
+                ->where('tenants.data.0.partnership.message', $message)
+            );
+    }
 }

@@ -54,9 +54,9 @@ class PermissionSeeder extends Seeder
         'tenant.view_any' => ['Lihat data tenant & registrasi', self::PLATFORM, ['superadmin']],
         'tenant.verify' => ['Verifikasi akun & legalitas tenant', self::PLATFORM, ['superadmin']],
 
-        'pengguna.view_any' => ['Lihat akun pengguna', ['superadmin', 'owner'], ['superadmin', 'owner']],
-        'pengguna.create' => ['Tambah akun pengguna', ['superadmin', 'owner'], ['superadmin', 'owner']],
-        'pengguna.update' => ['Ubah akun pengguna', ['superadmin', 'owner'], ['superadmin', 'owner']],
+        'pengguna.view_any' => ['Lihat akun pengguna', ['superadmin', 'owner', 'manajemen'], ['superadmin', 'owner', 'manajemen']],
+        'pengguna.create' => ['Tambah akun pengguna', ['superadmin', 'owner', 'manajemen'], ['superadmin', 'owner', 'manajemen']],
+        'pengguna.update' => ['Ubah akun pengguna', ['superadmin', 'owner', 'manajemen'], ['superadmin', 'owner', 'manajemen']],
         'pengguna.delete' => ['Hapus akun pengguna', ['superadmin', 'owner'], ['superadmin', 'owner']],
 
         'pengaturan.view_any' => ['Lihat pengaturan aplikasi', self::PLATFORM, ['superadmin']],

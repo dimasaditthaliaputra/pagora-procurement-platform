@@ -48,6 +48,7 @@ enum RoleName: string
         return match ($this) {
             self::Superadmin => [self::Superadmin],
             self::Owner => [self::Manajemen, self::Purchasing, self::QcGudang],
+            self::Manajemen => [self::Purchasing, self::QcGudang],
             default => [],
         };
     }

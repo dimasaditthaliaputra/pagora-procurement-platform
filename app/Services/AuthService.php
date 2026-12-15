@@ -490,40 +490,39 @@ class AuthService
             }
         }
 
-        $storedDocuments = [];
-        try {
-            foreach ($documentsToStore as $docItem) {
-                $extension = strtolower($docItem['file']->guessExtension() ?: 'pdf');
-                $customFilename = sprintf('tenant_%d_%s.%s', $timestamp, $docItem['document_type'], $extension);
-                $storedDocuments[] = [
-                    'document_type' => $docItem['document_type'],
-                    'document_number' => $docItem['document_number'],
-                    'file_path' => $this->fileStorage->store(
-                        $docItem['file'],
-                        'perusahaan/legalitas',
-                        'local',
-                        customFilename: $customFilename
-                    ),
-                ];
-            }
-        } catch (Throwable $e) {
-            foreach ($storedDocuments as $stored) {
-                $this->fileStorage->delete('local', $stored['file_path']);
-            }
+        $uploadItems = [];
+        foreach ($documentsToStore as $idx => $docItem) {
+            $extension = strtolower($docItem['file']->guessExtension() ?: 'pdf');
+            $uploadItems["doc_{$idx}"] = [
+                'file' => $docItem['file'],
+                'directory' => 'perusahaan/legalitas',
+                'disk' => 'local',
+                'customFilename' => sprintf('tenant_%d_%s.%s', $timestamp, $docItem['document_type'], $extension),
+            ];
+        }
 
-            throw $e;
+        if ($request->hasFile('logo') && $request->file('logo') instanceof UploadedFile) {
+            $uploadItems['logo'] = [
+                'file' => $request->file('logo'),
+                'directory' => 'company-logos/tenants',
+                'disk' => 'public',
+                'uuidName' => true,
+            ];
+        }
+
+        $uploadedPaths = $this->fileStorage->storeMany($uploadItems);
+
+        $storedDocuments = [];
+        foreach ($documentsToStore as $idx => $docItem) {
+            $storedDocuments[] = [
+                'document_type' => $docItem['document_type'],
+                'document_number' => $docItem['document_number'],
+                'file_path' => $uploadedPaths["doc_{$idx}"],
+            ];
         }
 
         $storedPaths = array_column($storedDocuments, 'file_path');
-        $logoPath = null;
-        if ($request->hasFile('logo') && $request->file('logo') instanceof UploadedFile) {
-            $logoPath = $this->fileStorage->store(
-                $request->file('logo'),
-                'company-logos/tenants',
-                'public',
-                uuidName: true
-            );
-        }
+        $logoPath = $uploadedPaths['logo'] ?? null;
 
         $primaryDocumentPath = null;
         foreach ($storedDocuments as $sDoc) {

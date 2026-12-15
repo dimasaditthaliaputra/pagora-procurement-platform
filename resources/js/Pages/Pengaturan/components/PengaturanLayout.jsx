@@ -1,11 +1,10 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Settings, Building, PlugZap } from 'lucide-react';
+import { Settings, Building } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 
 const tabs = [
     { label: 'Profil Aplikasi', href: '/pengaturan/profil', icon: Building },
-    { label: 'Integrasi API', href: '/pengaturan/integrasi', icon: PlugZap },
 ];
 
 export function PengaturanLayout({ title, children }) {

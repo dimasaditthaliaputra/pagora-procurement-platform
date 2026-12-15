@@ -290,7 +290,7 @@ export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }
                                 onReject(tenant);
                             }}
                         >
-                            Tolak
+                            Tolak Legalitas
                         </Button>
                         <Button
                             size="sm"
@@ -300,7 +300,7 @@ export function DetailDialog({ tenant, open, onOpenChange, onApprove, onReject }
                                 onApprove(tenant);
                             }}
                         >
-                            Setujui
+                            Setujui Semua
                         </Button>
                     </DialogFooter>
                 )}

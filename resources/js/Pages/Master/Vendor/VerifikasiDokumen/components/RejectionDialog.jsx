@@ -16,7 +16,7 @@ import { ShieldAlert } from 'lucide-react';
 import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 
-export function RejectionDialog({ document, open, onOpenChange, actionUrl }) {
+export function RejectionDialog({ document, vendor, open, onOpenChange, actionUrl }) {
     const [reason, setReason] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -29,9 +29,11 @@ export function RejectionDialog({ document, open, onOpenChange, actionUrl }) {
         }
     }, [open]);
 
-    if (!document) return null;
+    const isBulkVendor = Boolean(vendor);
+    const target = vendor || document;
+    if (!target) return null;
 
-    const vendorName = document.vendor?.company_name ?? 'Vendor';
+    const vendorName = vendor?.company_name ?? document?.vendor?.company_name ?? 'Vendor';
 
     const handleReject = (e) => {
         e.preventDefault();
@@ -53,7 +55,10 @@ export function RejectionDialog({ document, open, onOpenChange, actionUrl }) {
         setLoading(true);
 
         router.post(
-            actionUrl || `/master/vendor/verifikasi-dokumen/${document.uuid}/verifikasi`,
+            actionUrl ||
+                (isBulkVendor
+                    ? `/manajemen/mitra-industri/vendor/${vendor.uuid}/verifikasi-semua`
+                    : `/master/vendor/verifikasi-dokumen/${document.uuid}/verifikasi`),
             {
                 aksi: 'reject',
                 rejection_reason: trimmed,
@@ -89,10 +94,12 @@ export function RejectionDialog({ document, open, onOpenChange, actionUrl }) {
                         <div className="flex size-10 items-center justify-center rounded-full bg-destructive/10">
                             <ShieldAlert className="size-5" />
                         </div>
-                        <DialogTitle>Tolak Dokumen Legalitas</DialogTitle>
+                        <DialogTitle>
+                            {isBulkVendor ? 'Tolak Vendor' : 'Tolak Dokumen Legalitas'}
+                        </DialogTitle>
                     </div>
                     <DialogDescription className="pt-2 text-sm text-muted-foreground leading-relaxed">
-                        Tolak pengajuan dokumen legalitas untuk{' '}
+                        {isBulkVendor ? 'Tolak pengajuan legalitas untuk ' : 'Tolak pengajuan dokumen legalitas untuk '}
                         <strong className="text-foreground">{vendorName}</strong>. Berikan
                         alasan yang jelas dan objektif.
                     </DialogDescription>

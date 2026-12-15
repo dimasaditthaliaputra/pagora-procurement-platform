@@ -69,7 +69,7 @@ export function VerificationStatusBadge({ status, isActive = true }) {
     }
 }
 
-export function getColumns({ onViewDetail, onBlock, onUnblock } = {}) {
+export function getColumns({ onViewDetail, onApprove, onReject, onBlock, onUnblock } = {}) {
     return [
         {
             accessorKey: 'company_name',
@@ -140,6 +140,12 @@ export function getColumns({ onViewDetail, onBlock, onUnblock } = {}) {
             header: () => <span className="sr-only">Aksi</span>,
             cell: ({ row }) => {
                 const vendor = row.original;
+                const pendingDocsCount = (vendor.documents ?? []).filter(
+                    (doc) => doc.verification_status === 'pending'
+                ).length;
+                const canVerify = Boolean(
+                    onApprove && onReject && pendingDocsCount > 0 && vendor.is_active !== false
+                );
                 const canBlock = Boolean(
                     onBlock && vendor.verification_status === 'approved' && vendor.is_active !== false
                 );
@@ -175,6 +181,25 @@ export function getColumns({ onViewDetail, onBlock, onUnblock } = {}) {
                                     <Eye className="mr-2 size-4 shrink-0" />
                                     Lihat Detail
                                 </DropdownMenuItem>
+                                {canVerify && (
+                                    <>
+                                        <DropdownMenuItem
+                                            onClick={() => onApprove(vendor)}
+                                            className="cursor-pointer whitespace-nowrap"
+                                        >
+                                            <CheckCircle2 className="mr-2 size-4 shrink-0 text-emerald-600" />
+                                            Setujui Vendor
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            onClick={() => onReject(vendor)}
+                                            className="text-destructive focus:text-destructive cursor-pointer whitespace-nowrap"
+                                        >
+                                            <XCircle className="mr-2 size-4 shrink-0" />
+                                            Tolak Vendor
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
                                 {canBlock && (
                                     <>
                                         <DropdownMenuSeparator />

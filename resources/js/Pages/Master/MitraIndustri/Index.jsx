@@ -216,6 +216,14 @@ export default function MitraIndustriIndex({
                     setSelectedVendorForDoc(vendor);
                     setVendorDocDetailOpen(true);
                 },
+                onApprove: (vendor) => {
+                    setSelectedVendorForDoc(vendor);
+                    setVendorDocApproveOpen(true);
+                },
+                onReject: (vendor) => {
+                    setSelectedVendorForDoc(vendor);
+                    setVendorDocRejectOpen(true);
+                },
                 onBlock: (vendor) => {
                     setSelectedVendorAction(vendor);
                     setVendorBlokirOpen(true);
@@ -747,16 +755,24 @@ export default function MitraIndustriIndex({
 
                         {/* Vendor Dialogs */}
                         <VendorDocApprovalDialog
-                            document={selectedVendorDoc}
+                            vendor={selectedVendorForDoc}
                             open={vendorDocApproveOpen}
                             onOpenChange={setVendorDocApproveOpen}
-                            actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorDoc?.uuid}/verifikasi`}
+                            actionUrl={
+                                selectedVendorForDoc?.uuid
+                                    ? `/manajemen/mitra-industri/vendor/${selectedVendorForDoc.uuid}/verifikasi-semua`
+                                    : undefined
+                            }
                         />
                         <VendorDocRejectionDialog
-                            document={selectedVendorDoc}
+                            vendor={selectedVendorForDoc}
                             open={vendorDocRejectOpen}
                             onOpenChange={setVendorDocRejectOpen}
-                            actionUrl={`/manajemen/mitra-industri/vendor/${selectedVendorDoc?.uuid}/verifikasi`}
+                            actionUrl={
+                                selectedVendorForDoc?.uuid
+                                    ? `/manajemen/mitra-industri/vendor/${selectedVendorForDoc.uuid}/verifikasi-semua`
+                                    : undefined
+                            }
                         />
                         <VendorDocDetailDialog
                             vendor={

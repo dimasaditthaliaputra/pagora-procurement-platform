@@ -421,7 +421,10 @@ class VendorRegistrationService
             }
 
             if (count($storedDocuments) === 0) {
-                foreach ($documents as $document) {
+                $uploadItems = [];
+                $pendingMeta = [];
+
+                foreach ($documents as $idx => $document) {
                     $file = $document['file'] ?? null;
                     if (! $file instanceof UploadedFile) {
                         continue;
@@ -430,17 +433,27 @@ class VendorRegistrationService
                     $documentType = (string) ($document['document_type'] ?? 'npwp');
                     $rawNumber = isset($document['document_number']) ? trim((string) $document['document_number']) : '';
                     $extension = strtolower($file->guessExtension() ?: 'pdf');
-                    $customFilename = sprintf('vendor_%d_%s.%s', $timestamp, $documentType, $extension);
+                    $key = "doc_{$idx}";
 
-                    $storedDocuments[] = [
+                    $uploadItems[$key] = [
+                        'file' => $file,
+                        'directory' => self::DOCUMENT_DIRECTORY,
+                        'disk' => self::DOCUMENT_DISK,
+                        'customFilename' => sprintf('vendor_%d_%s.%s', $timestamp, $documentType, $extension),
+                    ];
+                    $pendingMeta[$key] = [
                         'document_type' => $documentType,
                         'document_number' => $rawNumber !== '' ? $rawNumber : null,
-                        'file_path' => $this->fileStorage->store(
-                            $file,
-                            self::DOCUMENT_DIRECTORY,
-                            self::DOCUMENT_DISK,
-                            customFilename: $customFilename
-                        ),
+                    ];
+                }
+
+                $uploadedPaths = $this->fileStorage->storeMany($uploadItems);
+
+                foreach ($pendingMeta as $key => $meta) {
+                    $storedDocuments[] = [
+                        'document_type' => $meta['document_type'],
+                        'document_number' => $meta['document_number'],
+                        'file_path' => $uploadedPaths[$key],
                     ];
                 }
             }

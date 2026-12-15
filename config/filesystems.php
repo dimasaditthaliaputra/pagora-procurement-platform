@@ -15,6 +15,11 @@ $r2Disk = fn (?string $bucket, ?string $url = null): array => [
     'url' => $url,
     'endpoint' => env('R2_ENDPOINT'),
     'use_path_style_endpoint' => true,
+    'retries' => 1,
+    'http' => [
+        'connect_timeout' => 5,
+        'timeout' => 15,
+    ],
     'throw' => false,
     'report' => false,
 ];

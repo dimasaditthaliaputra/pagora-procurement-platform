@@ -137,7 +137,9 @@ class PengirimanService
         $shippablePos = $this->pengirimanRepository->getShippablePurchaseOrdersForVendor($vendorId);
 
         $poOptions = $shippablePos->map(function (PurchaseOrder $po): array {
-            $items = $po->poItems->map(fn ($item): array => [
+            $activeItems = $po->resolveActivePoItems();
+
+            $items = $activeItems->map(fn ($item): array => [
                 'uuid' => $item->uuid,
                 'commodity_name' => $item->komoditas?->name ?? 'Komoditas',
                 'unit' => $item->komoditas?->unit ?? 'kg',
@@ -155,7 +157,7 @@ class PengirimanService
                 'is_reshipment' => $po->status === StatusPurchaseOrder::PartiallyReceived || $po->pengiriman->isNotEmpty(),
                 'tenant_name' => $po->tenant?->company_name ?? 'Perusahaan Pembeli',
                 'destination_address' => $po->tenant?->address,
-                'total_amount' => (float) $po->poItems->sum('subtotal'),
+                'total_amount' => (float) $activeItems->sum('subtotal'),
                 'items_count' => count($items),
                 'items' => $items,
             ];

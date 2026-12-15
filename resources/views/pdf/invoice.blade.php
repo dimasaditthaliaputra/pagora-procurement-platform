@@ -16,7 +16,7 @@
         }
 
         .header {
-            border-bottom: 3px solid #2563eb;
+            border-bottom: 3px solid #1e3a5f;
             padding-bottom: 15px;
             margin-bottom: 25px;
         }
@@ -24,7 +24,7 @@
         .title {
             font-size: 25px;
             font-weight: bold;
-            color: #1e40af;
+            color: #1e3a5f;
             margin: 0;
         }
 
@@ -40,10 +40,19 @@
         }
 
         .section-title {
-            font-size: 12px;
+            font-size: 11px;
             font-weight: bold;
-            color: #1e40af;
+            color: #1e3a5f;
             margin: 18px 0 7px;
+            border-bottom: 1px solid #cbd5e1;
+            padding-bottom: 3px;
+        }
+
+        .info-card {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            padding: 8px 10px;
+            margin-top: 4px;
         }
 
         .info-table {
@@ -57,7 +66,7 @@
         }
 
         .label {
-            color: #64748b;
+            color: #475569;
             width: 125px;
         }
 
@@ -65,10 +74,11 @@
             width: 100%;
             border-collapse: collapse;
             margin-top: 10px;
+            border: 1px solid #cbd5e1;
         }
 
         .items-table th {
-            background: #1e40af;
+            background: #1e3a5f;
             color: white;
             padding: 9px 7px;
             text-align: left;
@@ -76,8 +86,12 @@
         }
 
         .items-table td {
-            border-bottom: 1px solid #e2e8f0;
+            border-bottom: 1px solid #cbd5e1;
             padding: 9px 7px;
+        }
+
+        .items-table tr.alt td {
+            background: #f8fafc;
         }
 
         .text-right {
@@ -87,17 +101,23 @@
         .total-section {
             margin-top: 18px;
             text-align: right;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            padding: 10px 14px;
         }
 
         .total-label {
-            color: #64748b;
-            font-size: 11px;
+            color: #475569;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 0.3px;
         }
 
         .total-value {
-            font-size: 19px;
+            font-size: 18px;
             font-weight: bold;
-            color: #1e40af;
+            color: #1e3a5f;
+            margin-top: 2px;
         }
 
         .footer {
@@ -133,6 +153,12 @@
             ? ($tenant->fullAddress() ?: $tenant->address)
             : ($tenant?->address ?? null);
         $matchingLabel = $invoice->statusMatchingEnum()?->label() ?? ucfirst((string) ($invoice->status_matching ?? 'pending'));
+        $activeInvoiceItems = ($invoice->items ?? collect())
+            ->filter(fn ($item): bool => ! (
+                $item->purchaseOrderItem?->isRemoved()
+                && (float) $item->subtotal === 0.0
+            ))
+            ->values();
     @endphp
 
     @include('pdf._header', [
@@ -198,24 +224,26 @@
 
     <div class="section-title">INFORMASI TAGIHAN</div>
 
-    <table class="info-table">
-        <tr>
-            <td class="label">Nomor Invoice</td>
-            <td>: {{ $invoice->nomor_invoice_vendor }}</td>
-        </tr>
-        <tr>
-            <td class="label">Tanggal Invoice</td>
-            <td>: {{ $invoice->tanggal_invoice?->format('d/m/Y') ?? '-' }}</td>
-        </tr>
-        <tr>
-            <td class="label">Nomor Purchase Order</td>
-            <td>: {{ $invoice->purchaseOrder->nomor_po ?? '-' }}</td>
-        </tr>
-        <tr>
-            <td class="label">Status Matching</td>
-            <td>: {{ $matchingLabel }}</td>
-        </tr>
-    </table>
+    <div class="info-card">
+        <table class="info-table">
+            <tr>
+                <td class="label">Nomor Invoice</td>
+                <td>: {{ $invoice->nomor_invoice_vendor }}</td>
+            </tr>
+            <tr>
+                <td class="label">Tanggal Invoice</td>
+                <td>: {{ $invoice->tanggal_invoice?->format('d/m/Y') ?? '-' }}</td>
+            </tr>
+            <tr>
+                <td class="label">Nomor Purchase Order</td>
+                <td>: {{ $invoice->purchaseOrder->nomor_po ?? '-' }}</td>
+            </tr>
+            <tr>
+                <td class="label">Status Matching</td>
+                <td>: {{ $matchingLabel }}</td>
+            </tr>
+        </table>
+    </div>
 
     <div class="section-title">RINCIAN BARANG</div>
 
@@ -230,8 +258,8 @@
             </tr>
         </thead>
         <tbody>
-            @forelse ($invoice->items as $index => $item)
-                <tr>
+            @forelse ($activeInvoiceItems as $index => $item)
+                <tr class="{{ $index % 2 === 1 ? 'alt' : '' }}">
                     <td>{{ $index + 1 }}</td>
                     <td>
                         {{ $item->purchaseOrderItem->komoditas->name ?? '-' }}

@@ -111,7 +111,7 @@ class SengketaResource extends JsonResource
             $tenantId = $po !== null ? (int) $po->perusahaan_buyer_id : null;
 
             $poItemsPayload = ($po !== null && $po->relationLoaded('poItems'))
-                ? $po->poItems->map(static function ($item): array {
+                ? $po->resolveActivePoItems()->map(static function ($item): array {
                     $com = $item->relationLoaded('komoditas') ? $item->komoditas : null;
 
                     return [
@@ -142,7 +142,7 @@ class SengketaResource extends JsonResource
                 'vendor_name' => $vendor?->company_name ?? '-',
                 'vendor_email' => $vendor?->contact_email,
                 'vendor_phone' => $vendor?->phone,
-                'total_amount' => (float) ($po->relationLoaded('poItems') ? $po->poItems->sum('subtotal') : 0),
+                'total_amount' => (float) ($po->relationLoaded('poItems') ? $po->resolveActivePoItems()->sum('subtotal') : 0),
                 'items' => $poItemsPayload,
                 'latest_shipment' => $latestShipment !== null ? [
                     'uuid' => $latestShipment->uuid,

@@ -124,7 +124,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                             <Button asChild className="h-9 gap-1.5">
                                 <a href={dispute.export_url}>
                                     <Download className="size-4" />
-                                    Unduh Sengketa PDF
+                                    Unduh Log Sengketa
                                 </a>
                             </Button>
                         )}

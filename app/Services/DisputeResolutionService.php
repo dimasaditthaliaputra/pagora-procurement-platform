@@ -510,6 +510,7 @@ class DisputeResolutionService
         return $purchaseOrder->penerimaanBarang
             ->flatMap(fn ($receipt) => $receipt->items)
             ->filter(fn (PenerimaanBarangItem $line): bool => $line->status === StatusItemPenerimaan::Rejected
+                && ! ($line->poItem?->isRemoved() ?? false)
                 && ($sengketa->purchase_order_item_id === null || (int) $line->purchase_order_item_id === (int) $sengketa->purchase_order_item_id))
             ->values();
     }

@@ -376,7 +376,8 @@ export function InspeksiQcForm({
                             <CardContent className="space-y-5">
                                 <div className="space-y-2">
                                     <Label htmlFor="purchase_order_uuid">
-                                        Pesanan Tiba di Tujuan *
+                                        Pesanan Tiba di Tujuan{' '}
+                                        <span className="text-destructive">*</span>
                                     </Label>
                                     <Combobox
                                         options={comboboxOptions}
@@ -649,7 +650,8 @@ export function InspeksiQcForm({
                                                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start pt-1">
                                                     <div className="md:col-span-6 space-y-2">
                                                         <Label>
-                                                            Status Pemeriksaan Barang *
+                                                            Status Pemeriksaan Barang{' '}
+                                                            <span className="text-destructive">*</span>
                                                         </Label>
                                                         <div
                                                             role="group"
@@ -729,8 +731,8 @@ export function InspeksiQcForm({
                                                         <Label
                                                             htmlFor={`received_qty_${poItem.uuid}`}
                                                         >
-                                                            Kuantitas Fisik Diterima ({poItem.unit})
-                                                            *
+                                                            Kuantitas Fisik Diterima ({poItem.unit}){' '}
+                                                            <span className="text-destructive">*</span>
                                                         </Label>
                                                         <Input
                                                             id={`received_qty_${poItem.uuid}`}
@@ -838,8 +840,8 @@ export function InspeksiQcForm({
                                                         {/* Pilihan Kategori Kerusakan / Kendala Barang (PRD §9.3) */}
                                                         <div className="space-y-2">
                                                             <Label>
-                                                                Kategori Kerusakan / Kendala Barang
-                                                                *
+                                                                Kategori Kerusakan / Kendala Barang{' '}
+                                                                <span className="text-destructive">*</span>
                                                             </Label>
                                                             <div
                                                                 role="radiogroup"
@@ -915,7 +917,8 @@ export function InspeksiQcForm({
                                                                 htmlFor={`item_notes_${poItem.uuid}`}
                                                             >
                                                                 Catatan Kerusakan / Ketidaksesuaian
-                                                                Inspeksi *
+                                                                Inspeksi{' '}
+                                                                <span className="text-destructive">*</span>
                                                             </Label>
                                                             <Textarea
                                                                 id={`item_notes_${poItem.uuid}`}
@@ -948,8 +951,10 @@ export function InspeksiQcForm({
                                                             <div className="flex items-center justify-between gap-2">
                                                                 <Label className="flex items-center gap-1.5">
                                                                     <Camera className="size-4 text-muted-foreground" />
-                                                                    Foto Bukti Kerusakan /
-                                                                    Ketidaksesuaian *
+                                                                    <span>
+                                                                        Foto Bukti Kerusakan / Ketidaksesuaian{' '}
+                                                                        <span className="text-destructive">*</span>
+                                                                    </span>
                                                                 </Label>
                                                                 <span className="text-xs text-muted-foreground">
                                                                     {row.photos.length}/

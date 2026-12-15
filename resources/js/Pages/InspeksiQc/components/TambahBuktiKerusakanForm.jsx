@@ -120,7 +120,8 @@ export function TambahBuktiKerusakanForm({ itemUuid, commodityName, poNumber }) 
                     <form onSubmit={handleOpenConfirm} noValidate className="space-y-4">
                         <div className="space-y-2">
                             <Label htmlFor="additional_damage_message">
-                                Rincian Temuan / Catatan Tambahan Kerusakan *
+                                Rincian Temuan / Catatan Tambahan Kerusakan{' '}
+                                <span className="text-destructive">*</span>
                             </Label>
                             <Textarea
                                 id="additional_damage_message"

@@ -8,12 +8,17 @@ use App\Enums\NegotiationStatus;
 use Database\Factories\PoItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
+/**
+ * @method static Builder<static> active()
+ */
 #[Fillable([
     'uuid',
     'purchase_order_id',
@@ -92,5 +97,52 @@ class PoItem extends Model
     public function invoiceItems(): HasMany
     {
         return $this->hasMany(InvoiceItem::class, 'purchase_order_item_id');
+    }
+
+    /**
+     * Restrict an Eloquent query or relation to active PO items (excluding removed items).
+     */
+    public static function filterActive(Builder|Relation $query): void
+    {
+        $builder = $query instanceof Relation ? $query->getQuery() : $query;
+        $column = $builder->qualifyColumn('status_item');
+
+        $builder->where(static function (Builder $q) use ($column): void {
+            $q->whereNull($column)
+                ->orWhere($column, '!=', NegotiationStatus::Removed->value);
+        });
+    }
+
+    /**
+     * Scope query to active PO items that were not removed during negotiation.
+     *
+     * @param  Builder<PoItem>  $query
+     * @return Builder<PoItem>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        self::filterActive($query);
+
+        return $query;
+    }
+
+    /**
+     * Determine whether this PO item was removed or dropped from the order.
+     */
+    public function isRemoved(): bool
+    {
+        if ($this->status_item instanceof NegotiationStatus) {
+            return $this->status_item === NegotiationStatus::Removed;
+        }
+
+        return (string) $this->status_item === NegotiationStatus::Removed->value;
+    }
+
+    /**
+     * Determine whether this PO item remains active in the order.
+     */
+    public function isActive(): bool
+    {
+        return ! $this->isRemoved();
     }
 }

@@ -12,6 +12,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Vendor;
 use App\Repositories\Contracts\PurchaseOrderRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -339,7 +340,8 @@ class PurchaseOrderRepository implements PurchaseOrderRepositoryInterface
             $q->where(function ($sub): void {
                 $sub->whereIn('status', ['negosiasi', 'negotiation'])
                     ->where(function ($offerQ): void {
-                        $offerQ->whereHas('poItems', function ($itemQ): void {
+                        $offerQ->whereHas('poItems', function (Builder $itemQ): void {
+                            PoItem::filterActive($itemQ);
                             $itemQ->whereNotNull('harga_tawar_vendor')
                                 ->where('harga_tawar_vendor', '>', 0);
                         })->orWhereHas('chatNegosiasi', function ($chatQ): void {
@@ -403,10 +405,13 @@ class PurchaseOrderRepository implements PurchaseOrderRepositoryInterface
             ->tap(fn ($q) => $this->applyActionNeededScope($q))
             ->count();
 
-        $runningTotalAmount = (float) PoItem::whereHas('purchaseOrder', function ($q) use ($tenantId): void {
-            $q->where('perusahaan_buyer_id', $tenantId)
-                ->whereIn('status', self::RUNNING_COMMITTED_STATUSES);
-        })->sum('subtotal');
+        $runningQuery = PoItem::query();
+        PoItem::filterActive($runningQuery);
+        $runningTotalAmount = (float) $runningQuery
+            ->whereHas('purchaseOrder', function ($q) use ($tenantId): void {
+                $q->where('perusahaan_buyer_id', $tenantId)
+                    ->whereIn('status', self::RUNNING_COMMITTED_STATUSES);
+            })->sum('subtotal');
 
         $perluPerhatianCount = $this->model->newQuery()
             ->where('perusahaan_buyer_id', $tenantId)
@@ -448,10 +453,13 @@ class PurchaseOrderRepository implements PurchaseOrderRepositoryInterface
             ->tap(fn ($q) => $this->applyActionNeededScope($q))
             ->count();
 
-        $runningTotalAmount = (float) PoItem::whereHas('purchaseOrder', function ($q) use ($vendorId): void {
-            $q->where('vendor_id', $vendorId)
-                ->whereIn('status', self::RUNNING_COMMITTED_STATUSES);
-        })->sum('subtotal');
+        $runningQuery = PoItem::query();
+        PoItem::filterActive($runningQuery);
+        $runningTotalAmount = (float) $runningQuery
+            ->whereHas('purchaseOrder', function ($q) use ($vendorId): void {
+                $q->where('vendor_id', $vendorId)
+                    ->whereIn('status', self::RUNNING_COMMITTED_STATUSES);
+            })->sum('subtotal');
 
         $perluPerhatianCount = $this->model->newQuery()
             ->where('vendor_id', $vendorId)

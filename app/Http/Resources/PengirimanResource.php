@@ -37,7 +37,7 @@ class PengirimanResource extends JsonResource
         $dispute = $this->relationLoaded('dispute') ? $this->dispute : null;
 
         $poItems = ($po !== null && $po->relationLoaded('poItems'))
-            ? $po->poItems->map(fn ($item): array => [
+            ? $po->resolveActivePoItems()->map(fn ($item): array => [
                 'uuid' => $item->uuid,
                 'commodity_uuid' => $item->relationLoaded('komoditas') ? $item->komoditas?->uuid : null,
                 'commodity_name' => ($item->relationLoaded('komoditas') ? $item->komoditas?->name : null) ?? 'Komoditas',

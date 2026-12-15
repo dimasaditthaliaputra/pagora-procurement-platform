@@ -9,6 +9,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\StatusPurchaseOrder;
 use App\Models\CreditNote;
 use App\Models\Invoice;
+use App\Models\InvoiceItem;
 use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -56,7 +57,7 @@ class InvoiceResource extends JsonResource
                     if ($po !== null && $po->relationLoaded('penerimaanBarang')) {
                         $latestReceipt = $po->penerimaanBarang->first();
                     } elseif ($po !== null && $po->relationLoaded('poItems')) {
-                        $latestReceipt = $po->poItems
+                        $latestReceipt = $po->resolveActivePoItems()
                             ->flatMap(fn ($item) => $item->relationLoaded('penerimaanBarangItems') ? $item->penerimaanBarangItems : collect())
                             ->map(fn ($pbi) => $pbi->relationLoaded('goodsReceipt') ? $pbi->goodsReceipt : null)
                             ->filter()
@@ -85,7 +86,13 @@ class InvoiceResource extends JsonResource
             ),
 
             'items' => InvoiceItemResource::collection(
-                $this->whenLoaded('items')
+                $this->whenLoaded('items', fn () => $this->items->filter(
+                    static fn (InvoiceItem $item): bool => ! (
+                        $item->relationLoaded('purchaseOrderItem')
+                        && $item->purchaseOrderItem?->isRemoved()
+                        && (float) $item->subtotal === 0.0
+                    )
+                )->values())
             ),
 
             'sengketa' => $this->whenLoaded(

@@ -197,8 +197,9 @@ class SengketaPdfExporter
             ];
             $this->drawKeyValueRows($invoiceRows);
         } else {
-            $poTotal = (float) ($po?->poItems?->sum('subtotal') ?? 0);
-            $itemCount = $po?->poItems?->count() ?? 0;
+            $activePoItems = $po !== null ? $po->resolveActivePoItems() : collect();
+            $poTotal = (float) $activePoItems->sum('subtotal');
+            $itemCount = $activePoItems->count();
             $this->drawKeyValueRows([
                 ['Cakupan Sengketa', 'Seluruh Dokumen Purchase Order ('.$itemCount.' item komoditas)'],
                 ['Total Nilai Kesepakatan PO', $this->formatRupiah($poTotal)],

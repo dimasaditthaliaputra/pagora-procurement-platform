@@ -223,7 +223,7 @@ class PurchaseOrderService
             return [];
         }
 
-        $commodityIds = $po->poItems
+        $commodityIds = $po->resolveActivePoItems()
             ->pluck('komoditas_id')
             ->filter()
             ->map(fn ($id): int => (int) $id)
@@ -575,7 +575,7 @@ class PurchaseOrderService
      */
     private function formatItemsSummary(PurchaseOrder $po): string
     {
-        $names = $po->poItems
+        $names = $po->resolveActivePoItems()
             ->map(fn ($item): ?string => $item->komoditas?->name)
             ->filter(fn (?string $name): bool => is_string($name) && trim($name) !== '')
             ->unique()

@@ -23,7 +23,17 @@ import {
     DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/Components/ui/avatar';
+import {
+    AlertDialog,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
 import { Button } from '@/Components/ui/button';
+import { LoadingButton } from '@/Components/loading-button';
 import { Input } from '@/Components/ui/input';
 import { ThemeToggle } from '@/Components/ThemeToggle';
 import { NotificationBell } from '@/Components/NotificationBell';
@@ -63,9 +73,14 @@ export function AppSidebar({ className, ...props }) {
     const companyName = auth?.company?.name ?? null;
     const permissions = auth?.can ?? {};
     const [searchQuery, setSearchQuery] = useState('');
+    const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
 
     const handleLogout = () => {
-        router.post('/logout');
+        router.post('/logout', {}, {
+            onStart: () => setLoggingOut(true),
+            onFinish: () => setLoggingOut(false),
+        });
     };
 
     // Navigasi dinamis berdasarkan role, abilities (Policy), dan pencarian
@@ -354,7 +369,7 @@ export function AppSidebar({ className, ...props }) {
 
                                 <DropdownMenuItem
                                     variant="destructive"
-                                    onClick={handleLogout}
+                                    onClick={() => setLogoutDialogOpen(true)}
                                     className="rounded-lg cursor-pointer text-xs py-2 gap-2 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:text-rose-300"
                                 >
                                     <LogOut className="size-4 shrink-0 text-rose-400 group-hover/dropdown-menu-item:text-rose-300 group-focus/dropdown-menu-item:text-rose-300 transition-colors" />
@@ -365,6 +380,29 @@ export function AppSidebar({ className, ...props }) {
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarFooter>
+
+            <AlertDialog open={logoutDialogOpen} onOpenChange={(value) => !loggingOut && setLogoutDialogOpen(value)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Konfirmasi Keluar</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Apakah Anda yakin ingin keluar dari akun ini? Anda perlu masuk kembali untuk mengakses aplikasi.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={loggingOut}>Batal</AlertDialogCancel>
+                        <LoadingButton
+                            type="button"
+                            variant="destructive"
+                            loading={loggingOut}
+                            loadingText="Keluar..."
+                            onClick={handleLogout}
+                        >
+                            Ya, Keluar
+                        </LoadingButton>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             <SidebarRail />
         </Sidebar>

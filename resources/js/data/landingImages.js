@@ -64,9 +64,9 @@ export const landingImages = {
         source: 'https://stocksnap.io/photo/cardboard-box-USP4WCYPBW',
     },
     'mulai-perusahaan': {
-        src: '/images/landing/mulai-perusahaan.webp',
-        alt: 'Lini produksi di pabrik',
-        source: 'https://stocksnap.io/photo/cardoors-manufacturing-640DB4FF16',
+        src: '/images/landing/mulai-perusahaan-gudang.webp',
+        alt: 'Manajer pengadaan memeriksa stok bahan pangan di gudang dengan tablet',
+        source: 'local-generated-asset',
     },
     'mulai-vendor': {
         src: '/images/landing/mulai-vendor.webp',

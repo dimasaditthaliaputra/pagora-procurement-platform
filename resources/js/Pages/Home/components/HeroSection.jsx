@@ -68,7 +68,7 @@ export default function HeroSection({ isAuthenticated, appName, logoUrl }) {
                     {'Pengadaan bahan baku,\nterkendali sampai lunas'}
                 </h1>
                 <p className="mt-4 max-w-[600px] animate-fade-in-up type-body-m text-warm-60 [animation-delay:80ms]">
-                    Harga Pagu dari data Bank Indonesia, negosiasi per item, hingga 3-Way Matching sebelum pembayaran, dalam satu portal.
+                    Harga Pagu dari data Bank Indonesia, penawaran harga per item, hingga verifikasi tiga dokumen sebelum pembayaran, dalam satu portal.
                 </p>
                 {isAuthenticated && (
                     <div className="mt-6 flex w-full animate-fade-in-up flex-col items-center justify-center gap-3 [animation-delay:160ms] tab:w-auto tab:flex-row">
@@ -104,7 +104,7 @@ export default function HeroSection({ isAuthenticated, appName, logoUrl }) {
                         className="absolute top-[14%] left-[-40%] z-20 hidden w-[clamp(240px,38%,290px)] will-change-transform wide:block"
                     >
                         <div className="h-[290px] animate-float [--float-duration:7s] [--float-y:-12px]">
-                            <ProductMockup type="negotiation" />
+                            <ProductMockup type="negotiation" variant="card" />
                         </div>
                     </motion.div>
 

@@ -215,11 +215,11 @@ export default function FeatureTabsShowcase() {
                     </div>
                     <div
                         className={cn(
-                            'flex items-center justify-center p-6 transition-colors duration-500 ease-standard tab:p-10',
+                            'flex items-center justify-center p-6 transition-colors duration-500 ease-standard tab:p-8',
                             PANEL_COLORS[activeFeature.id],
                         )}
                     >
-                        <div key={`mockup-${activeFeature.id}`} className="h-[340px] w-full max-w-[420px] animate-fade-in-up [animation-delay:60ms]">
+                        <div key={`mockup-${activeFeature.id}`} className="h-[370px] w-full max-w-[500px] animate-fade-in-up [animation-delay:60ms]">
                             <ProductMockup type={activeFeature.mockup} />
                         </div>
                     </div>

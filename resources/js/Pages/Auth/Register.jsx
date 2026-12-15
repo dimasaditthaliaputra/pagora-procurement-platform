@@ -1558,7 +1558,7 @@ export default function Register({ google_user = null, status = null, acceptance
                                             accept={LOGO_ACCEPT}
                                             maxSize={MAX_LOGO_SIZE}
                                             disabled={processing}
-                                            label="Unggah Logo Perusahaan (Opsional)"
+                                            label="Unggah Logo Perusahaan"
                                             description="Format PNG, JPG, atau WEBP (Maksimal 2 MB). Digunakan untuk kop surat dokumen resmi."
                                             {...logoFeedback}
                                         />

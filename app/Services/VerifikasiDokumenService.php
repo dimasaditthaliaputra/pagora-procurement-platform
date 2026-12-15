@@ -232,7 +232,7 @@ class VerifikasiDokumenService
 
             $allApproved = $this->syncVendorStatus($vendor);
 
-            return [$vendor->fresh(['documents']), $allApproved];
+            return [$vendor->fresh(['legalDocuments']), $allApproved];
         });
 
         if ($allApproved && filled($updatedVendor->contact_email)) {

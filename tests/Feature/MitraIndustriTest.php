@@ -286,4 +286,63 @@ class MitraIndustriTest extends TestCase
         $vendor->refresh();
         $this->assertTrue($vendor->is_active);
     }
+
+    public function test_superadmin_can_bulk_approve_and_reject_vendor_docs_via_mitra_industri(): void
+    {
+        $vendor = $this->createVendor(['verification_status' => VerificationStatus::Pending]);
+        $vendorUser = User::factory()->create([
+            'role_id' => 4,
+            'vendor_id' => $vendor->id,
+            'is_active' => false,
+        ]);
+
+        $doc1 = DokumenLegalitasVendor::create([
+            'vendor_id' => $vendor->id,
+            'document_type' => 'npwp',
+            'document_number' => '01.234.567.8-901.000',
+            'file_path' => 'legalitas/npwp.pdf',
+            'verification_status' => VerificationStatus::Pending,
+        ]);
+        $doc2 = DokumenLegalitasVendor::create([
+            'vendor_id' => $vendor->id,
+            'document_type' => 'nib',
+            'document_number' => '912030088766',
+            'file_path' => 'legalitas/nib.pdf',
+            'verification_status' => VerificationStatus::Pending,
+        ]);
+
+        $this->actingAs($this->superadmin)
+            ->post("/manajemen/mitra-industri/vendor/{$vendor->uuid}/verifikasi-semua", [
+                'aksi' => 'approve',
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame(VerificationStatus::Approved, $vendor->fresh()->verification_status);
+        $this->assertSame(VerificationStatus::Approved, $doc1->fresh()->verification_status);
+        $this->assertSame(VerificationStatus::Approved, $doc2->fresh()->verification_status);
+        $this->assertTrue($vendorUser->fresh()->is_active);
+
+        $rejectedVendor = $this->createVendor([
+            'verification_status' => VerificationStatus::Pending,
+            'contact_email' => 'vendor-rejected@rekanan.test',
+        ]);
+        $rejectedDoc = DokumenLegalitasVendor::create([
+            'vendor_id' => $rejectedVendor->id,
+            'document_type' => 'npwp',
+            'document_number' => '02.234.567.8-901.000',
+            'file_path' => 'legalitas/npwp-2.pdf',
+            'verification_status' => VerificationStatus::Pending,
+        ]);
+
+        $this->actingAs($this->superadmin)
+            ->post("/manajemen/mitra-industri/vendor/{$rejectedVendor->uuid}/verifikasi-semua", [
+                'aksi' => 'reject',
+                'rejection_reason' => 'Dokumen tidak lengkap.',
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame(VerificationStatus::Rejected, $rejectedVendor->fresh()->verification_status);
+        $this->assertSame(VerificationStatus::Rejected, $rejectedDoc->fresh()->verification_status);
+        $this->assertSame('Dokumen tidak lengkap.', $rejectedDoc->fresh()->rejection_reason);
+    }
 }

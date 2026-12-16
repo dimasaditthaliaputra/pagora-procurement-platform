@@ -108,6 +108,12 @@ class PaymentService
             ? $paymentMethod
             : null;
 
+        // Sync an existing pending payment before any method switch can overwrite its `gateway_order_id`.
+        $existingPending = $this->paymentRepository->findPendingForInvoice((int) $invoice->id);
+        if ($existingPending !== null && $existingPending->payment_method !== $normalizedMethod) {
+            $this->syncPending($actor, $invoiceUuid);
+        }
+
         return DB::transaction(function () use ($actor, $invoice, $normalizedMethod): Payment {
             $locked = $this->invoiceRepository->lockForPurchaseOrder((int) $invoice->purchase_order_id, $invoice->uuid) ?? $invoice;
 
@@ -259,7 +265,14 @@ class PaymentService
         $status = $this->mapStatus($data);
 
         if ($status === PaymentStatus::Pending) {
-            return $this->paymentRepository->update($payment, ['payment_method' => $data['payment_type'] ?? $payment->payment_method]);
+            $incomingMethod = $data['payment_type'] ?? null;
+            $keepSpecificVa = is_string($payment->payment_method)
+                && str_ends_with($payment->payment_method, '_va')
+                && $incomingMethod === 'bank_transfer';
+
+            return $this->paymentRepository->update($payment, [
+                'payment_method' => $keepSpecificVa ? $payment->payment_method : ($incomingMethod ?? $payment->payment_method),
+            ]);
         }
 
         if ($status === PaymentStatus::Failed) {

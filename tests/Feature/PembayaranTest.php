@@ -337,6 +337,58 @@ class PembayaranTest extends TestCase
             ->assertJsonPath('data.payment_status', 'pending');
     }
 
+    public function test_switching_payment_method_syncs_settled_pending_payment_instead_of_overwriting_it(): void
+    {
+        $invoice = $this->matchedInvoice('680500');
+        $this->actingAs($this->purchasingA)->postJson("/pembayaran/{$invoice->uuid}", [
+            'payment_method' => 'bca_va',
+        ])->assertOk();
+
+        $payment = Payment::query()->firstOrFail();
+        $this->assertSame('bca_va', $payment->payment_method);
+
+        Http::fake([
+            "api.sandbox.midtrans.com/v2/{$payment->gateway_order_id}/status" => Http::response([
+                'transaction_status' => 'settlement',
+                'payment_type' => 'bank_transfer',
+                'transaction_id' => 'trx-va-settled',
+                'settlement_time' => '2026-12-16 13:10:00',
+            ]),
+        ]);
+
+        // Clicking "Bayar Sekarang" with default "all" must sync first and recognize the bill is already paid.
+        $this->actingAs($this->purchasingA)->postJson("/pembayaran/{$invoice->uuid}", [
+            'payment_method' => 'all',
+        ])->assertStatus(422);
+
+        $payment->refresh();
+        $this->assertSame(PaymentStatus::Paid, $payment->payment_status);
+        $this->assertSame('trx-va-settled', $payment->reference_number);
+        $this->assertSame(StatusPurchaseOrder::Lunas, $invoice->purchaseOrder()->first()->status);
+    }
+
+    public function test_pending_sync_preserves_specific_virtual_account_method(): void
+    {
+        $invoice = $this->matchedInvoice('680500');
+        $this->actingAs($this->purchasingA)->postJson("/pembayaran/{$invoice->uuid}", [
+            'payment_method' => 'bca_va',
+        ])->assertOk();
+
+        $payment = Payment::query()->firstOrFail();
+        Http::fake([
+            "api.sandbox.midtrans.com/v2/{$payment->gateway_order_id}/status" => Http::response([
+                'transaction_status' => 'pending',
+                'payment_type' => 'bank_transfer',
+            ]),
+        ]);
+
+        $this->actingAs($this->purchasingA)->postJson("/pembayaran/{$invoice->uuid}/sinkron")
+            ->assertOk()
+            ->assertJsonPath('data.payment_status', 'pending');
+
+        $this->assertSame('bca_va', $payment->refresh()->payment_method);
+    }
+
     public function test_detail_page_exposes_the_payment_state(): void
     {
         $invoice = $this->matchedInvoice('21000000');

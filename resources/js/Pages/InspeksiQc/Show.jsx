@@ -15,7 +15,7 @@ import {
     ShieldAlert,
     Truck,
 } from 'lucide-react';
-import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
+import { formatCompactQuantity, formatDate, formatNumber, formatRupiah } from '@/lib/format';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
@@ -290,7 +290,7 @@ export default function InspeksiQcShow({ receipt: rawReceipt }) {
                                                         Kuantitas Ditolak &amp; Selisih
                                                     </span>
                                                     <span className="font-bold text-sm text-destructive tabular-nums">
-                                                        {formatNumber(shortageQty)} {item.unit} ({formatNumber(shrinkagePercent)}%)
+                                                        {formatCompactQuantity(shortageQty)} {item.unit} ({formatNumber(shrinkagePercent, 1)}%)
                                                     </span>
                                                 </div>
                                             )}

@@ -7,6 +7,7 @@ namespace App\Http\Resources;
 use App\Enums\DisputeResolutionType;
 use App\Enums\StatusItemPenerimaan;
 use App\Models\CreditNote;
+use App\Models\LogSengketa;
 use App\Models\PenerimaanBarangItem;
 use App\Models\PurchaseReturn;
 use App\Models\Sengketa;
@@ -281,40 +282,13 @@ class SengketaResource extends JsonResource
 
             // Immutable Log Sengketa timeline
             $disputeUuid = $this->uuid;
-            $logsPayload = $this->logs->map(static function ($log) use ($disputeUuid): array {
-                $author = $log->relationLoaded('penulis') ? $log->penulis : null;
-                $hasAttachment = is_string($log->attachment_path) && $log->attachment_path !== '';
-                $ext = $hasAttachment ? strtolower(pathinfo((string) $log->attachment_path, PATHINFO_EXTENSION)) : '';
-                $isImage = in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
-                $type = (string) ($log->type ?? 'note');
-
-                $typeLabel = match ($type) {
-                    'status_change' => 'Perubahan Status',
-                    'evidence' => 'Bukti Tambahan',
-                    'chat_snapshot' => 'Snapshot Negosiasi',
-                    'resolution' => 'Penyelesaian',
-                    default => 'Catatan Tinjauan atau Mediasi',
-                };
-
-                return [
-                    'uuid' => $log->uuid,
-                    'type' => $type,
-                    'type_label' => $typeLabel,
-                    'message' => $log->message,
-                    'author_name' => $author?->name ?? 'Sistem Otomatis',
-                    'author_role_label' => $author?->roleName()?->label() ?? 'Sistem',
-                    'has_attachment' => $hasAttachment,
-                    'attachment_name' => $hasAttachment ? basename((string) $log->attachment_path) : null,
-                    'attachment_is_image' => $isImage,
-                    'attachment_url' => $hasAttachment
-                        ? route('log-sengketa.attachment', [
-                            'uuid' => $disputeUuid,
-                            'logUuid' => $log->uuid,
-                        ], false)
-                        : null,
-                    'created_at' => $log->created_at?->toISOString(),
-                ];
-            })->values()->all();
+            $logsPayload = LogSengketa::consolidateTimeline(
+                $this->logs,
+                static fn (LogSengketa $log): string => route('log-sengketa.attachment', [
+                    'uuid' => $disputeUuid,
+                    'logUuid' => $log->uuid,
+                ], false)
+            );
 
             // Settlement (UC-18 step 4–7) and its documents (FR-41, FR-42)
             $payload['resolution'] = [

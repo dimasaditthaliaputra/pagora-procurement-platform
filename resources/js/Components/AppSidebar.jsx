@@ -111,7 +111,7 @@ export function AppSidebar({ className, ...props }) {
                     { title: 'Pengiriman', icon: Truck, href: '/pengiriman', routeName: 'pengiriman', ability: 'pengiriman.view_any' },
                     { title: 'Inspeksi QC', icon: ClipboardCheck, href: '/inspeksi-qc', routeName: 'inspeksi-qc', ability: 'penerimaan_barang.view_any' },
                     { title: 'Verifikasi Tagihan', icon: Receipt, href: '/verifikasi-tagihan', routeName: 'verifikasi-tagihan', ability: 'invoice.verify_any' },
-                    { title: 'Invoice', icon: Receipt, href: '/invoice', routeName: 'invoice', vendorOnly: true },
+                    { title: 'Tagihan', icon: Receipt, href: '/invoice', routeName: 'invoice', vendorOnly: true },
                     { title: 'Log Sengketa', icon: Scale, href: '/log-sengketa', routeName: 'log-sengketa', ability: 'sengketa.view_any' },
                 ],
             },

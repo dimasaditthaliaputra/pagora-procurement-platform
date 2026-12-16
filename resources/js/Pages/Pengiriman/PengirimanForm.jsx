@@ -13,14 +13,13 @@ import { notify } from '@/lib/notify';
 import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/Components/ui/alert-dialog';
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/Components/ui/dialog';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import {
@@ -451,17 +450,17 @@ export function PengirimanForm({
                 </Card>
             </form>
 
-            <AlertDialog
+            <Dialog
                 open={confirmOpen}
                 onOpenChange={(openState) => !processing && setConfirmOpen(openState)}
             >
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-start gap-2.5 leading-snug">
+                <DialogContent showCloseButton={false} className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-start gap-2.5 leading-snug">
                             <Truck className="size-5 shrink-0 mt-0.5 text-primary" />
                             <span>Konfirmasi Laporan Pengiriman Fisik?</span>
-                        </AlertDialogTitle>
-                        <AlertDialogDescription asChild>
+                        </DialogTitle>
+                        <DialogDescription asChild>
                             <div className="space-y-3 text-sm">
                                 <p>
                                     Anda akan melaporkan pengiriman untuk{' '}
@@ -493,21 +492,29 @@ export function PengirimanForm({
                                     <strong className="text-foreground">Dalam Pengiriman</strong> dan mengunci detail dokumen serta kuantitas Purchase Order secara permanen.
                                 </p>
                             </div>
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel disabled={processing}>Periksa Kembali</AlertDialogCancel>
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={processing}
+                            onClick={() => setConfirmOpen(false)}
+                            className="cursor-pointer"
+                        >
+                            Batal
+                        </Button>
                         <LoadingButton
                             loading={processing}
                             loadingText="Melaporkan..."
                             onClick={handleConfirmSave}
                             className="cursor-pointer"
                         >
-                            Ya, Konfirmasi &amp; Simpan
+                            Simpan
                         </LoadingButton>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }

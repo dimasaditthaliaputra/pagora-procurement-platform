@@ -6,6 +6,7 @@ import {
     Download,
     ExternalLink,
     ImageOff,
+    Paperclip,
     ZoomIn,
     ZoomOut,
 } from 'lucide-react';
@@ -349,6 +350,93 @@ export function BuktiFotoGallery({ photos = [], commodityName = '', poNumber = '
                 </>
             ) : (
                 <p className="text-xs text-muted-foreground">Tidak ada foto bukti.</p>
+            )}
+        </div>
+    );
+}
+
+export function DisputeLogAttachments({
+    log,
+    titlePrefix = 'Lampiran Foto Bukti Log Sengketa',
+    subtitle = '',
+}) {
+    const [activeIndex, setActiveIndex] = useState(null);
+
+    const rawAttachments =
+        Array.isArray(log?.attachments) && log.attachments.length > 0
+            ? log.attachments
+            : log?.has_attachment && log?.attachment_url
+              ? [
+                    {
+                        uuid: log.uuid,
+                        filename: log.attachment_name || 'Lampiran Bukti',
+                        is_image: log.attachment_is_image ?? true,
+                        url: log.attachment_url,
+                    },
+                ]
+              : [];
+
+    const imageAttachments = rawAttachments
+        .filter((att) => att?.url && att.is_image !== false)
+        .map((att, idx) => ({
+            ...att,
+            index: idx,
+            title: `${titlePrefix} #${idx + 1}`,
+            subtitle,
+            alt: att.filename || `${titlePrefix} #${idx + 1}`,
+        }));
+
+    const fileAttachments = rawAttachments.filter((att) => att?.url && att.is_image === false);
+
+    if (imageAttachments.length === 0 && fileAttachments.length === 0) {
+        return null;
+    }
+
+    return (
+        <div className="space-y-2 pt-1">
+            {imageAttachments.length > 0 && (
+                <>
+                    <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
+                        {imageAttachments.map((photo, idx) => (
+                            <PhotoThumbnail
+                                key={photo.uuid ?? photo.url ?? idx}
+                                photo={photo}
+                                position={idx + 1}
+                                label={photo.alt}
+                                onOpen={() => setActiveIndex(idx)}
+                            />
+                        ))}
+                    </div>
+
+                    <BuktiFotoLightbox
+                        open={activeIndex !== null}
+                        onOpenChange={(open) => {
+                            if (!open) setActiveIndex(null);
+                        }}
+                        items={imageAttachments}
+                        activeIndex={activeIndex ?? 0}
+                        onActiveIndexChange={setActiveIndex}
+                        title={titlePrefix}
+                        subtitle={subtitle}
+                    />
+                </>
+            )}
+
+            {fileAttachments.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                    {fileAttachments.map((file, idx) => (
+                        <a
+                            key={file.uuid ?? file.url ?? idx}
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-md border bg-muted/30 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+                        >
+                            <Paperclip className="size-3.5" />
+                            <span>{file.filename || 'Buka Lampiran'}</span>
+                        </a>
+                    ))}
+                </div>
             )}
         </div>
     );

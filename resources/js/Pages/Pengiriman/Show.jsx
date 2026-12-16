@@ -10,6 +10,7 @@ import {
     FileText,
     Lock,
     MapPin,
+    MoreHorizontal,
     PackageCheck,
     RefreshCw,
     Truck,
@@ -21,6 +22,12 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
 import {
     Table,
     TableBody,
@@ -107,8 +114,8 @@ export default function PengirimanShow({ shipment: rawShipment }) {
             <Head title={`Pengiriman ${po?.po_number ?? ''} - PAGORA`} />
 
             <div className="flex flex-col gap-4 w-full">
-                <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                    <div>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="min-w-0">
                         <h1 className="text-xl font-bold tracking-tight flex flex-wrap items-center gap-2">
                             <Truck className="size-5 text-primary" />
                             <span>Pengiriman Logistik</span>
@@ -132,15 +139,15 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                         </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" size="sm" asChild className="h-8">
+                    <div className="flex flex-wrap md:flex-nowrap items-center gap-2 shrink-0">
+                        <Button variant="outline" size="sm" asChild className="h-8 whitespace-nowrap">
                             <Link href="/pengiriman">
                                 <ArrowLeft className="mr-1.5 size-3.5" />
                                 Kembali
                             </Link>
                         </Button>
                         {shipment?.uuid && (
-                            <Button variant="outline" size="sm" asChild className="h-8">
+                            <Button variant="outline" size="sm" asChild className="h-8 whitespace-nowrap">
                                 <a href={`/pengiriman/${shipment.uuid}/download`} download>
                                     <Download className="mr-1.5 size-3.5" />
                                     Unduh Surat Jalan
@@ -151,14 +158,14 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                             <Button
                                 size="sm"
                                 onClick={() => setConfirmArrivedOpen(true)}
-                                className="h-8 gap-1.5 shadow-sm cursor-pointer"
+                                className="h-8 gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
                             >
                                 <PackageCheck className="size-3.5" />
                                 Konfirmasi Tiba di Tujuan
                             </Button>
                         )}
                         {shipment?.can?.inspect && po?.uuid && (
-                            <Button size="sm" asChild className="h-8 gap-1.5 shadow-sm">
+                            <Button size="sm" asChild className="h-8 gap-1.5 shadow-sm whitespace-nowrap">
                                 <Link href={`/inspeksi-qc/create?po=${po.uuid}`}>
                                     <ClipboardCheck className="size-3.5" />
                                     Lakukan Inspeksi Barang
@@ -166,12 +173,26 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                             </Button>
                         )}
                         {shipment?.can?.view_purchase_order && po?.uuid && (
-                            <Button variant="outline" size="sm" asChild className="h-8">
-                                <Link href={`/purchase-order/${po.uuid}`}>
-                                    <FileText className="mr-1.5 size-3.5" />
-                                    Buka Dokumen PO
-                                </Link>
-                            </Button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="size-8 shrink-0 cursor-pointer"
+                                        aria-label="Aksi lainnya"
+                                    >
+                                        <MoreHorizontal className="size-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="min-w-[180px]">
+                                    <DropdownMenuItem asChild className="cursor-pointer whitespace-nowrap">
+                                        <Link href={`/purchase-order/${po.uuid}`}>
+                                            <FileText className="mr-2 size-4" />
+                                            Buka Dokumen PO
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         )}
                     </div>
                 </div>
@@ -279,7 +300,18 @@ export default function PengirimanShow({ shipment: rawShipment }) {
                 <Card className="shadow-sm">
                     <CardHeader className="py-3.5 px-5 border-b">
                         <CardTitle className="text-base font-semibold">
-                            Rincian Barang dalam Pengiriman ({po?.po_number ?? '-'})
+                            Rincian Barang dalam Pengiriman (
+                            {shipment?.can?.view_purchase_order && po?.uuid ? (
+                                <Link
+                                    href={`/purchase-order/${po.uuid}`}
+                                    className="font-mono text-primary hover:underline"
+                                >
+                                    {po.po_number ?? '-'}
+                                </Link>
+                            ) : (
+                                <span>{po?.po_number ?? '-'}</span>
+                            )}
+                            )
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">

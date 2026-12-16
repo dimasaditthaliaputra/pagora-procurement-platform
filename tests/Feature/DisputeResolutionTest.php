@@ -371,6 +371,21 @@ class DisputeResolutionTest extends TestCase
             ])
             ->assertOk();
 
+        // Duplicate proposal while reshipment awaits Vendor response is rejected (422)
+        $this->actingAs($this->ownerA)
+            ->postJson("/log-sengketa/{$dispute->uuid}/penyelesaian", [
+                'resolution_type' => 'reshipment',
+                'resolution_notes' => 'Mengajukan ulang sebelum Vendor menanggapi.',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('resolution_type');
+
+        $this->actingAs($this->ownerA)
+            ->get("/log-sengketa/{$dispute->uuid}/penyelesaian")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('form.has_awaiting_confirmation', true));
+
         $this->actingAs($this->vendorUserA)
             ->postJson("/log-sengketa/{$dispute->uuid}/pengiriman-ulang/keputusan", [
                 'decision' => 'reject',

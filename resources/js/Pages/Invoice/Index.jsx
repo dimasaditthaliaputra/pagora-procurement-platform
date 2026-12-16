@@ -130,19 +130,19 @@ export default function InvoiceIndex({
     });
 
     const breadcrumbs = [
-        { label: 'Invoice Vendor', href: '/invoice' },
+        { label: 'Tagihan', href: '/invoice' },
     ];
 
     return (
         <DashboardLayout breadcrumbs={breadcrumbs}>
-            <Head title="Invoice Vendor - PAGORA" />
+            <Head title="Tagihan - PAGORA" />
 
             <div className="flex flex-col gap-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
                             <Receipt className="size-6 text-primary" />
-                            Invoice Vendor
+                            Tagihan
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             Kelola dan terbitkan tagihan berdasarkan barang yang telah lolos pemeriksaan QC.
@@ -161,7 +161,7 @@ export default function InvoiceIndex({
                     <div className="rounded-xl border border-border/60 bg-card p-4 shadow-2xs">
                         <div className="flex items-center justify-between">
                             <p className="text-xs font-medium text-muted-foreground">
-                                Total Invoice
+                                Total Tagihan
                             </p>
                             <FileText className="size-5 text-primary" />
                         </div>
@@ -169,7 +169,7 @@ export default function InvoiceIndex({
                             {meta.total ?? data.length}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Invoice diterbitkan
+                            Tagihan diterbitkan
                         </p>
                     </div>
 
@@ -182,7 +182,7 @@ export default function InvoiceIndex({
                         </div>
                         <p className="mt-3 text-2xl font-bold">{pendingCount}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Invoice berstatus pending pada halaman ini
+                            Tagihan menunggu verifikasi pada halaman ini
                         </p>
                     </div>
 
@@ -197,7 +197,7 @@ export default function InvoiceIndex({
                             {formatRupiah(totalTagihan)}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            {matchedCount} invoice sudah sesuai
+                            {matchedCount} tagihan sudah sesuai
                         </p>
                     </div>
                 </div>
@@ -207,7 +207,7 @@ export default function InvoiceIndex({
                         <div className="relative w-full min-w-0 sm:col-span-7 lg:col-span-8">
                             <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
                             <Input
-                                placeholder="Cari nomor invoice atau nomor PO..."
+                                placeholder="Cari nomor tagihan atau nomor PO..."
                                 value={search}
                                 onChange={(event) => setSearch(event.target.value)}
                                 className="pl-9 h-9 w-full bg-background"
@@ -248,7 +248,7 @@ export default function InvoiceIndex({
                 <div className="space-y-4">
                     <DataTable
                         table={table}
-                        emptyMessage="Invoice yang sudah diterbitkan akan tampil di sini."
+                        emptyMessage="Tagihan yang sudah diterbitkan akan tampil di sini."
                         onRowClick={(invoice) => router.visit(`/invoice/${invoice.uuid}`)}
                     />
 

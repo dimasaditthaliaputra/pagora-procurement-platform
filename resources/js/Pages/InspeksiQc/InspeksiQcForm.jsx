@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { notify } from '@/lib/notify';
 import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
 import { Combobox } from '@/Components/combobox';
-import { FileDropzone } from '@/Components/file-dropzone';
+import { MultiFileDropzone } from '@/Components/file-dropzone';
 import { LoadingButton } from '@/Components/loading-button';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import {
@@ -34,7 +34,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
@@ -199,29 +199,29 @@ export function InspeksiQcForm({
         clearErrors(`items.${index}.notes`);
     };
 
-    const handleAddPhoto = (index, file) => {
-        if (!file) return;
+    const handlePhotosChange = (index, nextFiles) => {
         updateItem(index, (prev) => ({
             ...prev,
-            photos: [...prev.photos, file].slice(0, MAX_PHOTOS_PER_ITEM),
+            photos: Array.isArray(nextFiles) ? nextFiles.slice(0, MAX_PHOTOS_PER_ITEM) : [],
         }));
         clearErrors(`items.${index}.photos`);
+        for (let i = 0; i < MAX_PHOTOS_PER_ITEM; i += 1) {
+            clearErrors(`items.${index}.photos.${i}`);
+        }
     };
 
-    const handleReplaceOrRemovePhoto = (itemIndex, photoIndex, nextFile) => {
-        updateItem(itemIndex, (prev) => {
-            const nextPhotos = [...prev.photos];
-            if (nextFile instanceof File) {
-                nextPhotos[photoIndex] = nextFile;
-            } else {
-                nextPhotos.splice(photoIndex, 1);
+    const getItemPhotoErrorsMap = (index) => {
+        const map = {};
+        Object.keys(errors).forEach((key) => {
+            const prefix = `items.${index}.photos.`;
+            if (key.startsWith(prefix)) {
+                const idx = Number(key.slice(prefix.length));
+                if (!Number.isNaN(idx)) {
+                    map[idx] = errors[key];
+                }
             }
-            return {
-                ...prev,
-                photos: nextPhotos,
-            };
         });
-        clearErrors(`items.${itemIndex}.photos`, `items.${itemIndex}.photos.${photoIndex}`);
+        return map;
     };
 
     const getItemPhotoError = (index) => {
@@ -229,10 +229,7 @@ export function InspeksiQcForm({
             return errors[`items.${index}.photos`];
         }
 
-        const nestedKey = Object.keys(errors).find((key) =>
-            key.startsWith(`items.${index}.photos.`)
-        );
-        return nestedKey ? errors[nestedKey] : undefined;
+        return undefined;
     };
 
     const validateClientSide = () => {
@@ -295,6 +292,9 @@ export function InspeksiQcForm({
                     if (!Array.isArray(row.photos) || row.photos.length < 1) {
                         nextErrors[`items.${index}.photos`] =
                             'Unggah minimal 1 foto bukti kerusakan untuk item yang ditolak.';
+                    } else if (row.photos.length > MAX_PHOTOS_PER_ITEM) {
+                        nextErrors[`items.${index}.photos`] =
+                            `Maksimal ${MAX_PHOTOS_PER_ITEM} foto bukti kerusakan per item.`;
                     }
                 }
             });
@@ -586,8 +586,9 @@ export function InspeksiQcForm({
                                         return (
                                             <div
                                                 key={poItem.uuid}
+                                                id={`inspect-item-${poItem.uuid}`}
                                                 className={cn(
-                                                    'rounded-xl border p-4 sm:p-5 space-y-4 transition-colors',
+                                                    'scroll-mt-6 rounded-xl border p-4 sm:p-5 space-y-4 transition-colors',
                                                     isAccepted &&
                                                         'border-emerald-500/40 bg-emerald-500/[0.03]',
                                                     isRejected &&
@@ -962,97 +963,40 @@ export function InspeksiQcForm({
                                                                 </span>
                                                             </div>
 
-                                                            {row.photos.length > 0 && (
-                                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                                    {row.photos.map(
-                                                                        (photoFile, photoIdx) => (
-                                                                            <FileDropzone
-                                                                                key={`${poItem.uuid}-photo-${photoIdx}`}
-                                                                                value={photoFile}
-                                                                                accept={
-                                                                                    PHOTO_ACCEPT
-                                                                                }
-                                                                                maxSize={
-                                                                                    MAX_PHOTO_SIZE
-                                                                                }
-                                                                                disabled={
-                                                                                    processing
-                                                                                }
-                                                                                uploading={
-                                                                                    processing
-                                                                                }
-                                                                                progress={
-                                                                                    progress?.percentage ??
-                                                                                    null
-                                                                                }
-                                                                                error={
-                                                                                    errors[
-                                                                                        `items.${index}.photos.${photoIdx}`
-                                                                                    ]
-                                                                                }
-                                                                                onChange={(
-                                                                                    nextFile
-                                                                                ) =>
-                                                                                    handleReplaceOrRemovePhoto(
-                                                                                        index,
-                                                                                        photoIdx,
-                                                                                        nextFile
-                                                                                    )
-                                                                                }
-                                                                                onError={(msg) => {
-                                                                                    setError(
-                                                                                        `items.${index}.photos`,
-                                                                                        msg
-                                                                                    );
-                                                                                    notify.validationFailed();
-                                                                                }}
-                                                                            />
-                                                                        )
-                                                                    )}
-                                                                </div>
-                                                            )}
-
-                                                            {row.photos.length <
-                                                                MAX_PHOTOS_PER_ITEM && (
-                                                                <FileDropzone
-                                                                    value={null}
-                                                                    accept={PHOTO_ACCEPT}
-                                                                    maxSize={MAX_PHOTO_SIZE}
-                                                                    disabled={processing}
-                                                                    uploading={processing}
-                                                                    progress={
-                                                                        progress?.percentage ?? null
-                                                                    }
-                                                                    label={
-                                                                        row.photos.length === 0
-                                                                            ? 'Unggah Foto Bukti Kerusakan Barang'
-                                                                            : 'Tambah Foto Bukti Lainnya (Opsional)'
-                                                                    }
-                                                                    description="Format JPG, JPEG, PNG, atau WEBP (Maksimal 5 MB per foto)"
-                                                                    error={
-                                                                        row.photos.length === 0
-                                                                            ? photoError
-                                                                            : undefined
-                                                                    }
-                                                                    onChange={(file) =>
-                                                                        handleAddPhoto(index, file)
-                                                                    }
-                                                                    onError={(msg) => {
-                                                                        setError(
-                                                                            `items.${index}.photos`,
-                                                                            msg
-                                                                        );
-                                                                        notify.validationFailed();
-                                                                    }}
-                                                                />
-                                                            )}
-
-                                                            {row.photos.length > 0 &&
-                                                                photoError && (
-                                                                    <p className="text-sm text-destructive">
-                                                                        {photoError}
-                                                                    </p>
+                                                            <MultiFileDropzone
+                                                                value={row.photos}
+                                                                accept={PHOTO_ACCEPT}
+                                                                maxSize={MAX_PHOTO_SIZE}
+                                                                maxFiles={MAX_PHOTOS_PER_ITEM}
+                                                                disabled={processing}
+                                                                uploading={processing}
+                                                                progress={
+                                                                    progress?.percentage ?? null
+                                                                }
+                                                                label={
+                                                                    row.photos.length === 0
+                                                                        ? 'Unggah Foto Bukti Kerusakan Barang'
+                                                                        : 'Tambah Foto Bukti Lainnya (Opsional)'
+                                                                }
+                                                                description="Format JPG, JPEG, PNG, atau WEBP (Maksimal 5 MB per foto)"
+                                                                error={photoError}
+                                                                itemErrors={getItemPhotoErrorsMap(
+                                                                    index
                                                                 )}
+                                                                onChange={(nextFiles) =>
+                                                                    handlePhotosChange(
+                                                                        index,
+                                                                        nextFiles
+                                                                    )
+                                                                }
+                                                                onError={(msg) => {
+                                                                    setError(
+                                                                        `items.${index}.photos`,
+                                                                        msg
+                                                                    );
+                                                                    notify.validationFailed();
+                                                                }}
+                                                            />
                                                         </div>
                                                     </div>
                                                 )}
@@ -1076,39 +1020,11 @@ export function InspeksiQcForm({
                                 </CardContent>
                             </Card>
                         )}
-
-                        {/* Tombol Simpan Form Persetujuan / Penolakan */}
-                        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={processing}
-                                asChild
-                                className="min-h-11"
-                            >
-                                <Link href="/inspeksi-qc">Batal</Link>
-                            </Button>
-                            <LoadingButton
-                                type="submit"
-                                variant={summaryCounts.hasRejection ? 'destructive' : 'default'}
-                                loading={processing}
-                                loadingText="Menyimpan Hasil Inspeksi..."
-                                disabled={comboboxOptions.length === 0 || !selectedPo}
-                                className="min-h-11 gap-2 cursor-pointer"
-                            >
-                                {summaryCounts.hasRejection ? (
-                                    <AlertTriangle className="size-4" />
-                                ) : (
-                                    <CheckCircle2 className="size-4" />
-                                )}
-                                {submitButtonLabel}
-                            </LoadingButton>
-                        </div>
                     </div>
 
-                    {/* Panel Samping: Detail Pesanan & Armada yang Dipilih */}
-                    <div className="lg:col-span-1 space-y-4">
-                        <Card className="shadow-sm">
+                    {/* Panel Samping Sticky: Rincian Pesanan, Progres Item, & Aksi Simpan */}
+                    <div className="lg:col-span-1 lg:sticky lg:top-6 lg:self-start space-y-4">
+                        <Card className="shadow-sm overflow-hidden">
                             <CardHeader className="pb-3 border-b">
                                 <CardTitle className="text-sm font-semibold">
                                     Rincian Pesanan yang Dipilih
@@ -1131,7 +1047,7 @@ export function InspeksiQcForm({
                                             </Badge>
                                         )}
 
-                                        <div className="space-y-3 pt-1 border-t text-xs">
+                                        <div className="space-y-3 pt-2 border-t text-xs">
                                             <div>
                                                 <span className="text-muted-foreground block">
                                                     Vendor Pengirim
@@ -1179,11 +1095,90 @@ export function InspeksiQcForm({
                                                 </>
                                             )}
 
+                                            {selectedPo.notes && (
+                                                <div className="pt-2 border-t">
+                                                    <span className="text-muted-foreground block">
+                                                        Catatan Purchase Order
+                                                    </span>
+                                                    <p className="mt-0.5 text-foreground leading-relaxed">
+                                                        {selectedPo.notes}
+                                                    </p>
+                                                </div>
+                                            )}
+
+                                            <div className="pt-3 border-t space-y-2">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-muted-foreground font-medium">
+                                                        Progres Pemeriksaan Item
+                                                    </span>
+                                                    <span className="font-semibold text-foreground tabular-nums">
+                                                        {summaryCounts.accepted + summaryCounts.rejected}/
+                                                        {selectedPo.items.length}
+                                                    </span>
+                                                </div>
+                                                <ul className="space-y-1.5">
+                                                    {selectedPo.items.map((poItem, index) => {
+                                                        const row = data.items[index];
+                                                        const status = row?.status ?? '';
+                                                        return (
+                                                            <li key={poItem.uuid}>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        document
+                                                                            .getElementById(
+                                                                                `inspect-item-${poItem.uuid}`
+                                                                            )
+                                                                            ?.scrollIntoView({
+                                                                                behavior: 'smooth',
+                                                                                block: 'start',
+                                                                            })
+                                                                    }
+                                                                    className="w-full flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left hover:bg-muted/50 transition-colors cursor-pointer"
+                                                                >
+                                                                    <div className="min-w-0 flex items-center gap-2">
+                                                                        <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-bold text-foreground">
+                                                                            {index + 1}
+                                                                        </span>
+                                                                        <div className="min-w-0">
+                                                                            <p className="truncate font-medium text-foreground">
+                                                                                {poItem.commodity_name}
+                                                                            </p>
+                                                                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                                                                                Pesanan: {formatNumber(poItem.quantity)}{' '}
+                                                                                {poItem.unit}
+                                                                            </p>
+                                                                        </div>
+                                                                    </div>
+                                                                    <span
+                                                                        className={cn(
+                                                                            'shrink-0 text-[11px] font-semibold',
+                                                                            status === 'accepted' &&
+                                                                                'text-emerald-600 dark:text-emerald-400',
+                                                                            status === 'rejected' &&
+                                                                                'text-destructive',
+                                                                            status === '' &&
+                                                                                'text-muted-foreground font-normal'
+                                                                        )}
+                                                                    >
+                                                                        {status === 'accepted'
+                                                                            ? 'Disetujui'
+                                                                            : status === 'rejected'
+                                                                              ? 'Ditolak'
+                                                                              : 'Belum'}
+                                                                    </span>
+                                                                </button>
+                                                            </li>
+                                                        );
+                                                    })}
+                                                </ul>
+                                            </div>
+
                                             <div className="pt-2 border-t flex items-center justify-between">
                                                 <span className="text-muted-foreground">
-                                                    Ringkasan Pilihan Saat Ini
+                                                    Ringkasan Pilihan
                                                 </span>
-                                                <span className="font-semibold text-foreground">
+                                                <span className="font-semibold text-foreground tabular-nums">
                                                     {summaryCounts.accepted} Disetujui ·{' '}
                                                     {summaryCounts.rejected} Ditolak
                                                 </span>
@@ -1191,12 +1186,39 @@ export function InspeksiQcForm({
                                         </div>
                                     </>
                                 ) : (
-                                    <p className="text-xs text-muted-foreground">
+                                    <p className="text-xs text-muted-foreground leading-relaxed">
                                         Rincian vendor, jalur logistik, plat nomor armada, dan
-                                        daftar komoditas akan tampil setelah Anda memilih pesanan.
+                                        progres pemeriksaan komoditas akan tampil setelah Anda memilih
+                                        pesanan.
                                     </p>
                                 )}
                             </CardContent>
+                            <CardFooter className="flex flex-col gap-2 border-t bg-muted/20 p-4">
+                                <LoadingButton
+                                    type="submit"
+                                    variant={summaryCounts.hasRejection ? 'destructive' : 'default'}
+                                    loading={processing}
+                                    loadingText="Menyimpan Hasil Inspeksi..."
+                                    disabled={comboboxOptions.length === 0 || !selectedPo}
+                                    className="w-full min-h-10 gap-2 cursor-pointer"
+                                >
+                                    {summaryCounts.hasRejection ? (
+                                        <AlertTriangle className="size-4" />
+                                    ) : (
+                                        <CheckCircle2 className="size-4" />
+                                    )}
+                                    {submitButtonLabel}
+                                </LoadingButton>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={processing}
+                                    asChild
+                                    className="w-full min-h-9"
+                                >
+                                    <Link href="/inspeksi-qc">Batal</Link>
+                                </Button>
+                            </CardFooter>
                         </Card>
                     </div>
                 </div>
@@ -1283,7 +1305,7 @@ export function InspeksiQcForm({
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={processing} className="cursor-pointer">
-                            Periksa Kembali
+                            Batal
                         </AlertDialogCancel>
                         <LoadingButton
                             type="button"
@@ -1293,7 +1315,7 @@ export function InspeksiQcForm({
                             onClick={handleConfirmSubmit}
                             className="cursor-pointer"
                         >
-                            Ya, {submitButtonLabel}
+                            Simpan
                         </LoadingButton>
                     </AlertDialogFooter>
                 </AlertDialogContent>

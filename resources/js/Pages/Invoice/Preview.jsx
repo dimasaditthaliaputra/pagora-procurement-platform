@@ -3,7 +3,6 @@ import {
     ArrowLeft,
     FileText,
     Package,
-    Upload,
 } from 'lucide-react';
 
 import DashboardLayout from '@/Layouts/DashboardLayout';
@@ -41,35 +40,32 @@ export default function Preview({ preview }) {
         purchase_order_uuid: purchaseOrder?.uuid || '',
         nomor_invoice_vendor: '',
         tanggal_invoice: getLocalDate(),
-        file_invoice: null,
     });
 
     const handleSubmit = (event) => {
         event.preventDefault();
 
-        form.post('/invoice', {
-            forceFormData: true,
-        });
+        form.post('/invoice');
     };
 
     return (
         <DashboardLayout
             breadcrumbs={[
-                { label: 'Invoice', href: '/invoice' },
-                { label: 'Buat Invoice', href: '/invoice/create' },
-                { label: 'Preview Invoice' },
+                { label: 'Tagihan', href: '/invoice' },
+                { label: 'Buat Tagihan', href: '/invoice/create' },
+                { label: 'Pratinjau Tagihan' },
             ]}
         >
-            <Head title="Preview Invoice" />
+            <Head title="Pratinjau Tagihan - PAGORA" />
 
             <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">
-                            Preview Invoice
+                            Pratinjau Tagihan
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Periksa rincian tagihan sebelum menerbitkan invoice.
+                            Periksa rincian tagihan sebelum diterbitkan.
                         </p>
                     </div>
 
@@ -229,15 +225,15 @@ export default function Preview({ preview }) {
                 </div>
 
                 <div className="rounded-xl border bg-card p-5 shadow-sm">
-                    <h2 className="mb-1 font-semibold">Data Invoice Vendor</h2>
+                    <h2 className="mb-1 font-semibold">Data Tagihan Vendor</h2>
                     <p className="mb-5 text-sm text-muted-foreground">
-                        Lengkapi informasi invoice sebelum diterbitkan.
+                        Lengkapi informasi tagihan sebelum diterbitkan.
                     </p>
 
                     <div className="grid gap-5 sm:grid-cols-2">
                         <div className="space-y-2">
                             <Label htmlFor="nomor_invoice_vendor">
-                                Nomor Invoice Vendor *
+                                Nomor Tagihan Vendor *
                             </Label>
                             <Input
                                 id="nomor_invoice_vendor"
@@ -260,7 +256,7 @@ export default function Preview({ preview }) {
 
                         <div className="space-y-2">
                             <Label htmlFor="tanggal_invoice">
-                                Tanggal Invoice *
+                                Tanggal Tagihan *
                             </Label>
                             <Input
                                 id="tanggal_invoice"
@@ -281,32 +277,6 @@ export default function Preview({ preview }) {
                             )}
                         </div>
 
-                        <div className="space-y-2 sm:col-span-2">
-                            <Label htmlFor="file_invoice">
-                                Lampiran Invoice (PDF, maksimal 10 MB)
-                            </Label>
-
-                            <div className="flex flex-col gap-3 rounded-lg border border-dashed p-4 sm:flex-row sm:items-center">
-                                <Upload className="h-6 w-6 text-muted-foreground" />
-                                <Input
-                                    id="file_invoice"
-                                    type="file"
-                                    accept=".pdf,application/pdf"
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'file_invoice',
-                                            event.target.files?.[0] || null
-                                        )
-                                    }
-                                />
-                            </div>
-
-                            {form.errors.file_invoice && (
-                                <p className="text-sm text-destructive">
-                                    {form.errors.file_invoice}
-                                </p>
-                            )}
-                        </div>
                     </div>
 
                     {form.errors.purchase_order_uuid && (
@@ -329,7 +299,7 @@ export default function Preview({ preview }) {
                         >
                             {form.processing
                                 ? 'Menerbitkan...'
-                                : 'Konfirmasi & Terbitkan Invoice'}
+                                : 'Konfirmasi & Terbitkan Tagihan'}
                         </Button>
                     </div>
                 </div>

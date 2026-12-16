@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\StatusItemPenerimaan;
+use App\Models\LogSengketa;
 use App\Models\PenerimaanBarangItem;
 use App\Models\Sengketa;
 use App\Models\User;
@@ -271,9 +272,11 @@ class SengketaPdfExporter
         // Section 5: Jejak Audit Log Sengketa (Immutable)
         $this->cursorY -= 8.0;
         $this->drawSectionHeading('5. Jejak Audit Log Sengketa (Permanen / Immutable)');
-        $logs = $sengketa->relationLoaded('logs') ? $sengketa->logs : collect();
+        $logs = $sengketa->relationLoaded('logs')
+            ? LogSengketa::consolidateTimeline($sengketa->logs, static fn (LogSengketa $log): ?string => $log->attachment_path)
+            : [];
 
-        if ($logs->isEmpty()) {
+        if ($logs === []) {
             $this->ensureSpace(22.0);
             $this->drawText(
                 self::MARGIN_X + 4.0,
@@ -286,14 +289,15 @@ class SengketaPdfExporter
             $this->cursorY -= 20.0;
         } else {
             foreach ($logs as $idx => $log) {
-                $authorName = $log->penulis?->name ?? 'Sistem Otomatis';
-                $authorRole = $log->penulis?->roleName()?->label() ?? 'Sistem';
-                $typeLabel = $this->logTypeLabel((string) ($log->type ?? 'note'));
-                $attachmentNote = filled($log->attachment_path)
-                    ? '  [Lampiran Bukti: '.basename((string) $log->attachment_path).']'
+                $authorName = $log['author_name'];
+                $authorRole = $log['author_role_label'];
+                $typeLabel = $this->logTypeLabel($log['type']);
+                $attachments = $log['attachments'] ?? [];
+                $attachmentNote = $attachments !== []
+                    ? '  [Lampiran Bukti ('.count($attachments).'): '.implode(', ', array_column($attachments, 'filename')).']'
                     : '';
-                $headerLine = ($idx + 1).'. ['.$typeLabel.'] '.$authorName." ({$authorRole})  —  ".$this->formatDateTimeWib($log->created_at).$attachmentNote;
-                $bodyText = trim((string) ($log->message ?? '-'));
+                $headerLine = ($idx + 1).'. ['.$typeLabel.'] '.$authorName." ({$authorRole})  -  ".$this->formatDateTimeWib($log['created_at']).$attachmentNote;
+                $bodyText = trim((string) ($log['message'] ?? '-'));
                 $this->drawTimelineEntry($headerLine, $bodyText);
             }
         }

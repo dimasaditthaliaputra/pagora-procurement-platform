@@ -167,7 +167,7 @@ export default function VendorDashboard({ userName, dashboard }) {
                     <Button asChild size="sm" className="h-9 gap-1.5">
                         <Link href="/invoice/create">
                             <Plus className="size-4" />
-                            <span>Buat Invoice</span>
+                            <span>Buat Tagihan</span>
                         </Link>
                     </Button>
                 </div>

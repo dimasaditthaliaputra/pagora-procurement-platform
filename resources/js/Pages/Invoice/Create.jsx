@@ -35,17 +35,17 @@ export default function Create({ purchase_orders = [] }) {
     return (
         <DashboardLayout
             breadcrumbs={[
-                { label: 'Invoice', href: '/invoice' },
-                { label: 'Buat Invoice' },
+                { label: 'Tagihan', href: '/invoice' },
+                { label: 'Buat Tagihan' },
             ]}
         >
-            <Head title="Buat Invoice" />
+            <Head title="Buat Tagihan - PAGORA" />
 
             <div className="space-y-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">
-                            Buat Invoice
+                            Buat Tagihan
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             Pilih Purchase Order yang memiliki barang lolos QC
@@ -161,7 +161,7 @@ export default function Create({ purchase_orders = [] }) {
                             onClick={handlePreview}
                             disabled={!selectedPo}
                         >
-                            Lanjut Preview
+                            Lanjut Pratinjau
                             <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                     </div>

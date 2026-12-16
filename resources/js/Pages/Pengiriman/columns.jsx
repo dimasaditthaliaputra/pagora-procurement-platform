@@ -115,14 +115,12 @@ export function getColumns({ onSortChange, isVendor = false, onMarkArrived }) {
                 return (
                     <div className="flex flex-col gap-0.5">
                         <span
-                            className={`inline-flex items-center gap-1.5 text-sm tabular-nums ${
-                                isOverdue ? 'font-medium text-red-600 dark:text-red-400' : ''
-                            }`}
+                            className={`inline-flex items-center gap-1.5 text-sm tabular-nums ${isOverdue ? 'font-medium text-red-600 dark:text-red-400' : ''
+                                }`}
                         >
                             <Calendar
-                                className={`size-3.5 ${
-                                    isOverdue ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'
-                                }`}
+                                className={`size-3.5 ${isOverdue ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'
+                                    }`}
                             />
                             {formatDate(row.original.estimated_arrival_date)}
                         </span>

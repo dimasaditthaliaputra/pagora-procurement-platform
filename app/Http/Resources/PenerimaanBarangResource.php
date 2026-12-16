@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Enums\StatusItemPenerimaan;
 use App\Enums\StatusPengiriman;
+use App\Models\LogSengketa;
 use App\Models\PenerimaanBarang;
 use App\Models\PenerimaanBarangItem;
 use App\Models\Sengketa;
@@ -78,21 +79,10 @@ class PenerimaanBarangResource extends JsonResource
                     $disputePayload = null;
                     if ($dispute !== null) {
                         $disputeLogs = $dispute->relationLoaded('logs')
-                            ? $dispute->logs->map(function ($log): array {
-                                $hasAttachment = is_string($log->attachment_path) && $log->attachment_path !== '';
-
-                                return [
-                                    'uuid' => $log->uuid,
-                                    'type' => $log->type ?? 'note',
-                                    'message' => $log->message,
-                                    'has_attachment' => $hasAttachment,
-                                    'attachment_url' => $hasAttachment
-                                        ? route('inspeksi-qc.dispute-log.photo', ['logUuid' => $log->uuid])
-                                        : null,
-                                    'author_name' => ($log->relationLoaded('penulis') ? $log->penulis?->name : null) ?? 'Sistem',
-                                    'created_at' => $log->created_at?->toISOString(),
-                                ];
-                            })->values()->all()
+                            ? LogSengketa::consolidateTimeline(
+                                $dispute->logs,
+                                static fn (LogSengketa $log): string => route('inspeksi-qc.dispute-log.photo', ['logUuid' => $log->uuid])
+                            )
                             : [];
 
                         $disputePayload = [

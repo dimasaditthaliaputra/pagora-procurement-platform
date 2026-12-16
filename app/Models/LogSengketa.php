@@ -89,4 +89,116 @@ class LogSengketa extends Model
     {
         return $this->belongsTo(User::class, 'user_id');
     }
+
+    /**
+     * Consolidate split follow-up photo logs (`Lampiran foto bukti ... ke-N`) into their
+     * preceding parent entry so notes and all related attachments appear in one timeline item.
+     *
+     * @param  iterable<int, self>  $logs
+     * @param  callable(self): ?string  $attachmentUrlResolver
+     * @return list<array{
+     *     uuid: string,
+     *     type: string,
+     *     type_label: string,
+     *     message: ?string,
+     *     author_name: string,
+     *     author_role_label: string,
+     *     has_attachment: bool,
+     *     attachment_name: ?string,
+     *     attachment_is_image: bool,
+     *     attachment_url: ?string,
+     *     attachments: list<array{uuid: string, filename: string, is_image: bool, url: ?string}>,
+     *     created_at: ?string,
+     * }>
+     */
+    public static function consolidateTimeline(iterable $logs, callable $attachmentUrlResolver): array
+    {
+        $entries = [];
+        $lastRawUserId = null;
+
+        foreach ($logs as $log) {
+            if (! $log instanceof self) {
+                continue;
+            }
+
+            $attachment = self::buildAttachmentPayload($log, $attachmentUrlResolver);
+            $lastIndex = count($entries) - 1;
+
+            if ($lastIndex >= 0 && $attachment !== null && self::isContinuationPhotoLog($log, $lastRawUserId)) {
+                $entries[$lastIndex]['attachments'][] = $attachment;
+                $entries[$lastIndex]['has_attachment'] = true;
+                if ($entries[$lastIndex]['attachment_url'] === null) {
+                    $entries[$lastIndex]['attachment_url'] = $attachment['url'];
+                    $entries[$lastIndex]['attachment_name'] = $attachment['filename'];
+                    $entries[$lastIndex]['attachment_is_image'] = $attachment['is_image'];
+                }
+
+                continue;
+            }
+
+            $author = $log->relationLoaded('penulis') ? $log->penulis : null;
+            $type = (string) ($log->type ?? 'note');
+
+            $entries[] = [
+                'uuid' => $log->uuid,
+                'type' => $type,
+                'type_label' => self::resolveTypeLabel($type),
+                'message' => $log->message,
+                'author_name' => $author?->name ?? 'Sistem Otomatis',
+                'author_role_label' => $author?->roleName()?->label() ?? 'Sistem',
+                'has_attachment' => $attachment !== null,
+                'attachment_name' => $attachment['filename'] ?? null,
+                'attachment_is_image' => $attachment['is_image'] ?? false,
+                'attachment_url' => $attachment['url'] ?? null,
+                'attachments' => $attachment !== null ? [$attachment] : [],
+                'created_at' => $log->created_at?->toISOString(),
+            ];
+            $lastRawUserId = $log->user_id;
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @param  callable(self): ?string  $attachmentUrlResolver
+     * @return array{uuid: string, filename: string, is_image: bool, url: ?string}|null
+     */
+    private static function buildAttachmentPayload(self $log, callable $attachmentUrlResolver): ?array
+    {
+        if (! is_string($log->attachment_path) || $log->attachment_path === '') {
+            return null;
+        }
+
+        $ext = strtolower(pathinfo($log->attachment_path, PATHINFO_EXTENSION));
+
+        return [
+            'uuid' => $log->uuid,
+            'filename' => basename($log->attachment_path),
+            'is_image' => in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true),
+            'url' => $attachmentUrlResolver($log),
+        ];
+    }
+
+    private static function isContinuationPhotoLog(self $log, ?int $previousUserId): bool
+    {
+        if (($log->type ?? '') !== 'evidence' || $log->user_id !== $previousUserId) {
+            return false;
+        }
+
+        $message = trim((string) ($log->message ?? ''));
+
+        return str_starts_with($message, 'Lampiran foto bukti kerusakan ke-')
+            || str_starts_with($message, 'Lampiran foto bukti tambahan kerusakan ke-');
+    }
+
+    private static function resolveTypeLabel(string $type): string
+    {
+        return match ($type) {
+            'status_change' => 'Perubahan Status',
+            'evidence' => 'Bukti Tambahan',
+            'chat_snapshot' => 'Snapshot Negosiasi',
+            'resolution' => 'Penyelesaian',
+            default => 'Catatan Tinjauan atau Mediasi',
+        };
+    }
 }

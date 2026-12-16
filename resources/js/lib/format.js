@@ -5,6 +5,8 @@ const rupiahFormatter = new Intl.NumberFormat('id-ID', {
 });
 
 const numberFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 });
+const numberFormatterTwoDecimals = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
+const numberFormatterOneDecimal = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
 
 const dateFormatter = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -15,9 +17,28 @@ export function formatRupiah(value) {
     return Number.isFinite(number) ? rupiahFormatter.format(number) : '-';
 }
 
-export function formatNumber(value) {
+export function formatNumber(value, maxDecimals = null) {
     const number = Number(value);
-    return Number.isFinite(number) ? numberFormatter.format(number) : '-';
+    if (!Number.isFinite(number)) return '-';
+    if (maxDecimals === 1) return numberFormatterOneDecimal.format(number);
+    if (maxDecimals === 2) return numberFormatterTwoDecimals.format(number);
+
+    return numberFormatter.format(number);
+}
+
+/**
+ * Format kuantitas selisih/susut agar ringkas dibaca tanpa deretan desimal panjang
+ * pada nilai besar, sembari mempertahankan presisi untuk angka di bawah 1.
+ */
+export function formatCompactQuantity(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '-';
+
+    const abs = Math.abs(number);
+    if (abs >= 100) return numberFormatterOneDecimal.format(number);
+    if (abs >= 1) return numberFormatterTwoDecimals.format(number);
+
+    return numberFormatter.format(number);
 }
 
 export function formatDate(value) {

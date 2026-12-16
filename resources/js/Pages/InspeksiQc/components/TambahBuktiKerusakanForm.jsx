@@ -3,7 +3,7 @@ import { useForm } from '@inertiajs/react';
 import { Camera, FilePlus2, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { notify } from '@/lib/notify';
-import { FileDropzone } from '@/Components/file-dropzone';
+import { MultiFileDropzone } from '@/Components/file-dropzone';
 import { LoadingButton } from '@/Components/loading-button';
 import {
     AlertDialog,
@@ -36,28 +36,28 @@ export function TambahBuktiKerusakanForm({ itemUuid, commodityName, poNumber }) 
             photos: [],
         });
 
-    const handleAddPhoto = (file) => {
-        if (!file) return;
-        setData('photos', [...data.photos, file].slice(0, MAX_PHOTOS));
+    const handlePhotosChange = (nextFiles) => {
+        setData('photos', Array.isArray(nextFiles) ? nextFiles.slice(0, MAX_PHOTOS) : []);
         clearErrors('photos');
-    };
-
-    const handleReplaceOrRemovePhoto = (photoIndex, nextFile) => {
-        const nextPhotos = [...data.photos];
-        if (nextFile instanceof File) {
-            nextPhotos[photoIndex] = nextFile;
-        } else {
-            nextPhotos.splice(photoIndex, 1);
+        for (let i = 0; i < MAX_PHOTOS; i += 1) {
+            clearErrors(`photos.${i}`);
         }
-        setData('photos', nextPhotos);
-        clearErrors('photos', `photos.${photoIndex}`);
     };
 
-    const getPhotoError = () => {
-        if (errors.photos) return errors.photos;
-        const nestedKey = Object.keys(errors).find((key) => key.startsWith('photos.'));
-        return nestedKey ? errors[nestedKey] : undefined;
+    const getPhotoErrorsMap = () => {
+        const map = {};
+        Object.keys(errors).forEach((key) => {
+            if (key.startsWith('photos.')) {
+                const idx = Number(key.slice('photos.'.length));
+                if (!Number.isNaN(idx)) {
+                    map[idx] = errors[key];
+                }
+            }
+        });
+        return map;
     };
+
+    const getPhotoError = () => errors.photos;
 
     const validateClientSide = () => {
         const trimmedMessage = (data.message || '').trim();
@@ -156,56 +156,28 @@ export function TambahBuktiKerusakanForm({ itemUuid, commodityName, poNumber }) 
                                 </span>
                             </div>
 
-                            {data.photos.length > 0 && (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {data.photos.map((photoFile, idx) => (
-                                        <FileDropzone
-                                            key={`extra-damage-photo-${idx}`}
-                                            value={photoFile}
-                                            accept={PHOTO_ACCEPT}
-                                            maxSize={MAX_PHOTO_SIZE}
-                                            disabled={processing}
-                                            uploading={processing}
-                                            progress={progress?.percentage ?? null}
-                                            error={errors[`photos.${idx}`]}
-                                            onChange={(nextFile) =>
-                                                handleReplaceOrRemovePhoto(idx, nextFile)
-                                            }
-                                            onError={(msg) => {
-                                                setError('photos', msg);
-                                                notify.validationFailed();
-                                            }}
-                                        />
-                                    ))}
-                                </div>
-                            )}
-
-                            {data.photos.length < MAX_PHOTOS && (
-                                <FileDropzone
-                                    value={null}
-                                    accept={PHOTO_ACCEPT}
-                                    maxSize={MAX_PHOTO_SIZE}
-                                    disabled={processing}
-                                    uploading={processing}
-                                    progress={progress?.percentage ?? null}
-                                    label={
-                                        data.photos.length === 0
-                                            ? 'Unggah Foto Bukti Kerusakan Tambahan'
-                                            : 'Tambah Foto Bukti Lainnya'
-                                    }
-                                    description="Format JPG, JPEG, PNG, atau WEBP (Maksimal 5 MB per foto)"
-                                    error={data.photos.length === 0 ? photoError : undefined}
-                                    onChange={handleAddPhoto}
-                                    onError={(msg) => {
-                                        setError('photos', msg);
-                                        notify.validationFailed();
-                                    }}
-                                />
-                            )}
-
-                            {data.photos.length > 0 && photoError && (
-                                <p className="text-sm text-destructive">{photoError}</p>
-                            )}
+                            <MultiFileDropzone
+                                value={data.photos}
+                                accept={PHOTO_ACCEPT}
+                                maxSize={MAX_PHOTO_SIZE}
+                                maxFiles={MAX_PHOTOS}
+                                disabled={processing}
+                                uploading={processing}
+                                progress={progress?.percentage ?? null}
+                                label={
+                                    data.photos.length === 0
+                                        ? 'Unggah Foto Bukti Kerusakan Tambahan'
+                                        : 'Tambah Foto Bukti Lainnya'
+                                }
+                                description="Format JPG, JPEG, PNG, atau WEBP (Maksimal 5 MB per foto)"
+                                error={photoError}
+                                itemErrors={getPhotoErrorsMap()}
+                                onChange={handlePhotosChange}
+                                onError={(msg) => {
+                                    setError('photos', msg);
+                                    notify.validationFailed();
+                                }}
+                            />
                         </div>
 
                         <div className="flex justify-end pt-2">

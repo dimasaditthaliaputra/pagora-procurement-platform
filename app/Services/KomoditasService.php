@@ -65,6 +65,26 @@ class KomoditasService
         'Gula Pasir' => 'Gula & Pemanis',
     ];
 
+    /**
+     * Default measurement units per PIHPS Bank Indonesia group (solid vs liquid alignment).
+     * PIHPS exposes prices uniformly per `kg`; liquid goods such as cooking oil use `liter`
+     * while solid commodities remain in `kg` so price recommendations stay directly comparable.
+     *
+     * @var array<string, string>
+     */
+    public const UNIT_BY_BI_GROUP = [
+        'Beras' => 'kg',
+        'Daging Ayam' => 'kg',
+        'Daging Sapi' => 'kg',
+        'Telur Ayam' => 'kg',
+        'Bawang Merah' => 'kg',
+        'Bawang Putih' => 'kg',
+        'Cabai Merah' => 'kg',
+        'Cabai Rawit' => 'kg',
+        'Minyak Goreng' => 'liter',
+        'Gula Pasir' => 'kg',
+    ];
+
     public const FALLBACK_CATEGORY = 'Pangan Pokok';
 
     private const BI_OPTIONS_CACHE_KEY = 'komoditas:bi-options';
@@ -373,7 +393,7 @@ class KomoditasService
                 $this->create([
                     'name' => $item['name'],
                     'commodity_category_uuid' => $categories->get($categoryName)?->uuid,
-                    'unit' => in_array($item['unit'], self::SATUAN_OPTIONS, true) ? $item['unit'] : 'kg',
+                    'unit' => $this->resolveUnitForBiCommodity($item),
                     'api_reference_code' => $item['code'],
                     'default_shrinkage_tolerance' => 0,
                     'is_active' => true,
@@ -383,5 +403,30 @@ class KomoditasService
 
             return ['created' => $created, 'skipped' => count($biCommodities) - $created];
         });
+    }
+
+    /**
+     * Determine the logical procurement unit (liquid vs solid) for an imported BI commodity.
+     *
+     * @param  array{code?: string, name?: string, category?: ?string, unit?: string}  $item
+     */
+    public function resolveUnitForBiCommodity(array $item): string
+    {
+        $group = trim((string) ($item['category'] ?? ''));
+        if ($group !== '' && isset(self::UNIT_BY_BI_GROUP[$group])) {
+            return self::UNIT_BY_BI_GROUP[$group];
+        }
+
+        $apiUnit = trim((string) ($item['unit'] ?? ''));
+        if ($apiUnit !== '' && $apiUnit !== 'kg' && in_array($apiUnit, self::SATUAN_OPTIONS, true)) {
+            return $apiUnit;
+        }
+
+        $name = Str::lower((string) ($item['name'] ?? ''));
+        if (preg_match('/\b(minyak|kecap|saus|sirup|cuka|santan|air mineral|susu cair)\b/u', $name) === 1) {
+            return 'liter';
+        }
+
+        return in_array($apiUnit, self::SATUAN_OPTIONS, true) ? $apiUnit : 'kg';
     }
 }

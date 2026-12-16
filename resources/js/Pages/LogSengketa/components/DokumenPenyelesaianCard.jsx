@@ -37,7 +37,7 @@ function DecisionButtons({ can, onDecide }) {
         <div className="flex flex-wrap gap-2 pt-1">
             {can.confirm && (
                 <Button size="sm" className="cursor-pointer" onClick={() => onDecide('accept')}>
-                    Konfirmasi
+                    Setujui
                 </Button>
             )}
             {can.reject && (

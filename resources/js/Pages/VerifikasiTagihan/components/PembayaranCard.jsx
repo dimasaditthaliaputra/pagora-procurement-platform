@@ -6,6 +6,27 @@ import { notify } from '@/lib/notify';
 import { LoadingButton } from '@/Components/loading-button';
 import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Label } from '@/Components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/Components/ui/select';
+
+const PAYMENT_METHOD_OPTIONS = [
+    { value: 'all', label: 'Semua Metode (Midtrans Snap)' },
+    { value: 'bca_va', label: 'BCA Virtual Account' },
+    { value: 'bni_va', label: 'BNI Virtual Account' },
+    { value: 'bri_va', label: 'BRI Virtual Account' },
+    { value: 'mandiri_va', label: 'Mandiri Virtual Account' },
+    { value: 'permata_va', label: 'Permata Virtual Account' },
+    { value: 'qris', label: 'QRIS' },
+    { value: 'gopay', label: 'GoPay' },
+    { value: 'shopeepay', label: 'ShopeePay' },
+    { value: 'credit_card', label: 'Kartu Kredit / Debit' },
+];
 
 const PAYMENT_STATUS_VARIANTS = {
     pending: 'warning',
@@ -55,6 +76,7 @@ export function PembayaranCard({ invoice, canPay, remainingAmount }) {
     const creditTotal = Number(invoice.confirmed_credit_total ?? 0);
     const isSettled = Number(remainingAmount) < 1;
     const [processing, setProcessing] = useState(false);
+    const [selectedMethod, setSelectedMethod] = useState('all');
 
     const refresh = () => router.reload({ preserveScroll: true });
 
@@ -70,7 +92,15 @@ export function PembayaranCard({ invoice, canPay, remainingAmount }) {
         setProcessing(true);
 
         try {
-            const response = await fetch(`/pembayaran/${invoice.uuid}`, { method: 'POST', headers: csrfHeaders(), credentials: 'same-origin' });
+            const response = await fetch(`/pembayaran/${invoice.uuid}`, {
+                method: 'POST',
+                headers: {
+                    ...csrfHeaders(),
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ payment_method: selectedMethod }),
+            });
             const body = await response.json();
 
             if (!response.ok || !body.success) {
@@ -120,10 +150,33 @@ export function PembayaranCard({ invoice, canPay, remainingAmount }) {
                     </div>
                 ) : (
                     canPay && (
-                        <LoadingButton loading={processing} loadingText="Menyiapkan pembayaran..." onClick={startPayment} className="w-full gap-1.5 cursor-pointer">
-                            <CreditCard className="size-4" />
-                            Bayar Sekarang
-                        </LoadingButton>
+                        <div className="space-y-3">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="payment_method" className="text-xs font-medium">
+                                    Metode Pembayaran
+                                </Label>
+                                <Select
+                                    value={selectedMethod}
+                                    onValueChange={setSelectedMethod}
+                                    disabled={processing}
+                                >
+                                    <SelectTrigger id="payment_method" className="h-9 w-full text-sm">
+                                        <SelectValue placeholder="Pilih metode pembayaran" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {PAYMENT_METHOD_OPTIONS.map((option) => (
+                                            <SelectItem key={option.value} value={option.value}>
+                                                {option.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <LoadingButton loading={processing} loadingText="Menyiapkan pembayaran..." onClick={startPayment} className="w-full gap-1.5 cursor-pointer">
+                                <CreditCard className="size-4" />
+                                Bayar Sekarang
+                            </LoadingButton>
+                        </div>
                     )
                 )}
 

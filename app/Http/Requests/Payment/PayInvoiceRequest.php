@@ -23,6 +23,22 @@ class PayInvoiceRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [];
+        return [
+            'payment_method' => [
+                'nullable',
+                'string',
+                'in:all,bca_va,bni_va,bri_va,mandiri_va,permata_va,qris,gopay,shopeepay,credit_card',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'payment_method.in' => 'Metode pembayaran yang dipilih tidak valid.',
+        ];
     }
 }

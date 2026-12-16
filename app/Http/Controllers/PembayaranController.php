@@ -41,7 +41,12 @@ class PembayaranController extends Controller
         }
 
         try {
-            $payment = $this->service->initiate($user, $uuid);
+            $paymentMethod = $request->validated('payment_method');
+            $payment = $this->service->initiate(
+                $user,
+                $uuid,
+                is_string($paymentMethod) ? $paymentMethod : null
+            );
 
             return ResponseHelper::success('Pembayaran siap diproses.', [
                 'payment_uuid' => $payment->uuid,

@@ -33,6 +33,23 @@ class PaymentService
     /** Remaining balance below this (Rp) counts as fully paid, absorbing the whole-rupiah rounding. */
     private const SETTLED_TOLERANCE = 1;
 
+    /**
+     * Map of selectable UI payment methods to Midtrans Snap `enabled_payments` codes.
+     *
+     * @var array<string, list<string>>
+     */
+    private const PAYMENT_METHOD_MAP = [
+        'bca_va' => ['bca_va'],
+        'bni_va' => ['bni_va'],
+        'bri_va' => ['bri_va'],
+        'mandiri_va' => ['echannel'],
+        'permata_va' => ['permata_va'],
+        'qris' => ['other_qris'],
+        'gopay' => ['gopay'],
+        'shopeepay' => ['shopeepay'],
+        'credit_card' => ['credit_card'],
+    ];
+
     public function __construct(
         private readonly InvoiceRepositoryInterface $invoiceRepository,
         private readonly PaymentRepositoryInterface $paymentRepository,
@@ -76,7 +93,7 @@ class PaymentService
      * @throws ValidationException
      * @throws MidtransException
      */
-    public function initiate(User $actor, string $invoiceUuid): Payment
+    public function initiate(User $actor, string $invoiceUuid, ?string $paymentMethod = null): Payment
     {
         $invoice = $actor->tenant_id !== null
             ? $this->invoiceRepository->findByUuidForTenant($invoiceUuid, (int) $actor->tenant_id)
@@ -87,8 +104,11 @@ class PaymentService
         }
 
         Gate::forUser($actor)->authorize('pay', $invoice);
+        $normalizedMethod = ($paymentMethod !== null && $paymentMethod !== '' && $paymentMethod !== 'all')
+            ? $paymentMethod
+            : null;
 
-        return DB::transaction(function () use ($actor, $invoice): Payment {
+        return DB::transaction(function () use ($actor, $invoice, $normalizedMethod): Payment {
             $locked = $this->invoiceRepository->lockForPurchaseOrder((int) $invoice->purchase_order_id, $invoice->uuid) ?? $invoice;
 
             // BR-13: the gateway opens only for a matched invoice with no unresolved dispute.
@@ -106,16 +126,16 @@ class PaymentService
 
             $pending = $this->paymentRepository->findPendingForInvoice((int) $locked->id);
 
-            if ($pending !== null) {
+            if ($pending !== null && $pending->payment_method === $normalizedMethod) {
                 return $pending;
             }
 
             $amount = (int) round($remaining);
-            $number = $this->paymentRepository->getNextNumber((int) now()->year);
-            // Random suffix: a reset database must not reuse an order id that Midtrans already knows.
+            $number = $pending !== null ? $pending->payment_number : $this->paymentRepository->getNextNumber((int) now()->year);
+            // Random suffix: a reset database or switched payment method must not reuse an order id that Midtrans already knows.
             $orderId = $number.'-'.Str::upper(Str::random(6));
 
-            $snap = $this->midtrans->createSnapTransaction([
+            $snapPayload = [
                 'transaction_details' => ['order_id' => $orderId, 'gross_amount' => $amount],
                 'item_details' => [[
                     'id' => $invoice->uuid,
@@ -127,13 +147,29 @@ class PaymentService
                     'first_name' => Str::limit((string) $actor->name, 255, ''),
                     'email' => $actor->email,
                 ],
-            ]);
+            ];
+
+            if ($normalizedMethod !== null && isset(self::PAYMENT_METHOD_MAP[$normalizedMethod])) {
+                $snapPayload['enabled_payments'] = self::PAYMENT_METHOD_MAP[$normalizedMethod];
+            }
+
+            $snap = $this->midtrans->createSnapTransaction($snapPayload);
+
+            if ($pending !== null) {
+                return $this->paymentRepository->update($pending, [
+                    'gateway_order_id' => $orderId,
+                    'amount' => $amount,
+                    'payment_method' => $normalizedMethod,
+                    'snap_token' => $snap['token'],
+                ]);
+            }
 
             return $this->paymentRepository->create([
                 'invoice_id' => $locked->id,
                 'payment_number' => $number,
                 'gateway_order_id' => $orderId,
                 'amount' => $amount,
+                'payment_method' => $normalizedMethod,
                 'payment_status' => PaymentStatus::Pending->value,
                 'snap_token' => $snap['token'],
                 'created_by' => $actor->id,

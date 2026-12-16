@@ -71,12 +71,12 @@ export default function InvoiceShow({ invoice }) {
             <DashboardLayout>
                 <div className="rounded-lg border p-8 text-center">
                     <FileText className="mx-auto mb-3 size-10 text-muted-foreground" />
-                    <h2 className="font-semibold">Invoice tidak ditemukan</h2>
+                    <h2 className="font-semibold">Tagihan tidak ditemukan</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Data invoice tidak tersedia atau tidak dapat diakses.
+                        Data tagihan tidak tersedia atau tidak dapat diakses.
                     </p>
                     <Button asChild className="mt-4">
-                        <Link href="/invoice">Kembali ke Invoice</Link>
+                        <Link href="/invoice">Kembali ke Daftar Tagihan</Link>
                     </Button>
                 </div>
             </DashboardLayout>
@@ -88,16 +88,16 @@ export default function InvoiceShow({ invoice }) {
     const vendor = data.vendor || {};
 
     const breadcrumbs = [
-        { label: 'Invoice', href: '/invoice' },
-        { label: data.nomor_invoice_vendor || 'Detail Invoice' },
+        { label: 'Tagihan', href: '/invoice' },
+        { label: data.nomor_invoice_vendor || 'Detail Tagihan' },
     ];
 
     return (
         <DashboardLayout breadcrumbs={breadcrumbs}>
-            <Head title={`${data.nomor_invoice_vendor || 'Detail Invoice'} - PAGORA`} />
+            <Head title={`${data.nomor_invoice_vendor || 'Detail Tagihan'} - PAGORA`} />
 
             <div className="flex w-full flex-col gap-4">
-                {/* Header Invoice dan Tombol Aksi */}
+                {/* Header Tagihan dan Tombol Aksi */}
                 <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
                     <div>
                         <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold tracking-tight">
@@ -109,7 +109,7 @@ export default function InvoiceShow({ invoice }) {
                         </h1>
 
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Invoice vendor · {formatDate(data.tanggal_invoice)}
+                            Tagihan vendor · {formatDate(data.tanggal_invoice)}
                         </p>
                     </div>
 
@@ -127,27 +127,27 @@ export default function InvoiceShow({ invoice }) {
                                 download
                             >
                                 <Download className="mr-1.5 size-4" />
-                                Unduh PDF
+                                Unduh Tagihan
                             </a>
                         </Button>
                     </div>
                 </div>
 
-                {/* Informasi Invoice dan Purchase Order */}
+                {/* Informasi Tagihan dan Purchase Order */}
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                     <Card className="shadow-sm lg:col-span-1">
                         <CardHeader className="border-b px-5 py-3.5">
                             <CardTitle className="text-base font-semibold">
-                                Informasi Invoice
+                                Informasi Tagihan
                             </CardTitle>
                         </CardHeader>
 
                         <CardContent className="grid gap-4 p-5">
-                            <Info label="Nomor Invoice" icon={Hash}>
+                            <Info label="Nomor Tagihan" icon={Hash}>
                                 {data.nomor_invoice_vendor}
                             </Info>
 
-                            <Info label="Tanggal Invoice" icon={CalendarDays}>
+                            <Info label="Tanggal Tagihan" icon={CalendarDays}>
                                 {formatDate(data.tanggal_invoice)}
                             </Info>
 
@@ -201,12 +201,12 @@ export default function InvoiceShow({ invoice }) {
                     </Card>
                 </div>
 
-                {/* Rincian Barang Invoice */}
+                {/* Rincian Barang Tagihan */}
                 <Card className="shadow-sm">
                     <CardHeader className="border-b px-5 py-3.5">
                         <CardTitle className="flex items-center gap-2 text-base font-semibold">
                             <Package className="size-4 text-primary" />
-                            Rincian Barang Invoice
+                            Rincian Barang Tagihan
                         </CardTitle>
                     </CardHeader>
 
@@ -262,7 +262,7 @@ export default function InvoiceShow({ invoice }) {
                                             colSpan={4}
                                             className="p-8 text-center text-muted-foreground"
                                         >
-                                            Belum ada rincian barang pada invoice ini.
+                                            Belum ada rincian barang pada tagihan ini.
                                         </TableCell>
                                     </TableRow>
                                 )}
@@ -291,10 +291,10 @@ export default function InvoiceShow({ invoice }) {
                                 <div>
                                     <CardTitle className="flex items-center gap-2 text-base font-semibold">
                                         <Package className="size-4 text-primary" />
-                                        Hasil Pencocokan 3 Dokumen (3-Way Matching)
+                                        Hasil Pencocokan Tiga Dokumen
                                     </CardTitle>
                                     <CardDescription className="text-xs">
-                                        Hasil verifikasi perbandingan PO, bukti penerimaan QC Gudang, dan tagihan invoice.
+                                        Hasil verifikasi perbandingan PO, bukti penerimaan QC Gudang, dan tagihan pemasok.
                                     </CardDescription>
                                 </div>
                                 <MatchingBadge status={data.status_matching} />
@@ -306,10 +306,10 @@ export default function InvoiceShow({ invoice }) {
                                 <Alert className="border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/40 dark:bg-emerald-950/20">
                                     <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                                     <AlertTitle className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                                        Invoice Telah Terverifikasi (Sesuai)
+                                        Tagihan Sesuai &amp; Disetujui
                                     </AlertTitle>
                                     <AlertDescription className="text-xs text-emerald-700 dark:text-emerald-400">
-                                        Seluruh kuantitas dan harga satuan pada invoice telah sesuai dengan Purchase Order dan barang yang diterima oleh QC Gudang.
+                                        Seluruh kuantitas dan harga satuan pada tagihan telah sesuai dengan Purchase Order dan barang yang diterima oleh QC Gudang.
                                         {data.diverifikasi_pada && (
                                             <span className="block mt-1 text-[11px] text-muted-foreground">
                                                 Diverifikasi oleh {data.verifikator?.name || 'Buyer'} pada {formatDate(data.diverifikasi_pada)}.
@@ -324,7 +324,7 @@ export default function InvoiceShow({ invoice }) {
                                         Ketidaksesuaian Tagihan Terdeteksi
                                     </AlertTitle>
                                     <AlertDescription className="text-xs text-rose-700 dark:text-rose-400">
-                                        Ditemukan perbedaan antara kuantitas/harga pada invoice dengan data PO atau penerimaan QC Gudang. Sengketa otomatis telah dibuka untuk penyelesaian.
+                                        Ditemukan perbedaan antara kuantitas/harga pada tagihan dengan data PO atau penerimaan QC Gudang. Sengketa otomatis telah dibuka untuk penyelesaian.
                                         {data.diverifikasi_pada && (
                                             <span className="block mt-1 text-[11px] text-muted-foreground">
                                                 Diverifikasi oleh {data.verifikator?.name || 'Buyer'} pada {formatDate(data.diverifikasi_pada)}.
@@ -365,9 +365,9 @@ export default function InvoiceShow({ invoice }) {
                                         <TableHeader>
                                             <TableRow className="bg-muted/40 text-xs">
                                                 <TableHead className="pl-4">Komoditas</TableHead>
-                                                <TableHead className="text-right">Qty Pesan (PO)</TableHead>
-                                                <TableHead className="text-right">Qty Diterima (QC)</TableHead>
-                                                <TableHead className="text-right">Qty Ditagih</TableHead>
+                                                <TableHead className="text-right">Kuantitas Pesan</TableHead>
+                                                <TableHead className="text-right">Kuantitas Diterima</TableHead>
+                                                <TableHead className="text-right">Kuantitas Ditagih</TableHead>
                                                 <TableHead className="text-right">Harga PO</TableHead>
                                                 <TableHead className="text-right">Harga Ditagih</TableHead>
                                                 <TableHead className="pr-4 text-center">Status</TableHead>

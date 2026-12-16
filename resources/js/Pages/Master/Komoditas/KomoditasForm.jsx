@@ -285,6 +285,9 @@ export function KomoditasForm({
                                         {errors.unit}
                                     </p>
                                 )}
+                                <p className="text-[11px] text-muted-foreground">
+                                    Sesuaikan bentuk bahan: satuan berat (kg/gram) untuk komoditas padat dan satuan volume (liter/ml) untuk komoditas cair.
+                                </p>
                             </div>
 
                             <div className="grid gap-1.5">
@@ -426,6 +429,14 @@ export function KomoditasForm({
                                         onChange={(value) => {
                                             setData('api_reference_code', value);
                                             if (errors.api_reference_code) clearErrors('api_reference_code');
+
+                                            if (!data.unit && value) {
+                                                const matched = biOptions.find((opt) => opt.value === value);
+                                                const labelLower = (matched?.label ?? '').toLowerCase();
+                                                const isLiquid = /\b(minyak|kecap|saus|sirup|cuka|santan|air mineral|susu cair)\b/.test(labelLower);
+                                                setData('unit', isLiquid ? 'liter' : 'kg');
+                                                if (errors.unit) clearErrors('unit');
+                                            }
                                         }}
                                         placeholder="Tidak dipetakan"
                                         searchPlaceholder="Cari komoditas Bank Indonesia..."

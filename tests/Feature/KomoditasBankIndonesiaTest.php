@@ -48,6 +48,7 @@ class KomoditasBankIndonesiaTest extends TestCase
             ['code' => 'com_1', 'name' => 'Beras Kualitas Bawah I', 'category' => 'Beras', 'unit' => 'kg'],
             ['code' => 'com_11', 'name' => 'Bawang Merah Ukuran Sedang', 'category' => 'Bawang Merah', 'unit' => 'kg'],
             ['code' => 'com_14', 'name' => 'Cabai Merah Keriting', 'category' => 'Cabai Merah', 'unit' => 'kg'],
+            ['code' => 'com_17', 'name' => 'Minyak Goreng Curah', 'category' => 'Minyak Goreng', 'unit' => 'kg'],
             ['code' => 'com_99', 'name' => 'Jagung Pipil', 'category' => 'Jagung', 'unit' => 'kg'],
         ])]);
     }
@@ -59,14 +60,17 @@ class KomoditasBankIndonesiaTest extends TestCase
         $this->actingAs($this->superadmin)
             ->post('/master/komoditas/impor-bi')
             ->assertRedirect('/master/komoditas')
-            ->assertSessionHas('success', '4 komoditas Bank Indonesia berhasil diimpor.');
+            ->assertSessionHas('success', '5 komoditas Bank Indonesia berhasil diimpor.');
 
         $imported = Komoditas::with('category')->get()->keyBy('api_reference_code');
 
-        $this->assertCount(4, $imported);
+        $this->assertCount(5, $imported);
         $this->assertSame('Beras Kualitas Bawah I', $imported['com_1']->name);
         $this->assertSame('Pangan Pokok', $imported['com_1']->category->name);
+        $this->assertSame('kg', $imported['com_1']->unit);
         $this->assertSame('Bumbu & Rempah', $imported['com_14']->category->name);
+        $this->assertSame('Minyak & Lemak', $imported['com_17']->category->name);
+        $this->assertSame('liter', $imported['com_17']->unit);
         $this->assertSame('Pangan Pokok', $imported['com_99']->category->name);
         $this->assertSame('kg', $imported['com_11']->unit);
         $this->assertTrue($imported['com_11']->is_active);
@@ -80,15 +84,15 @@ class KomoditasBankIndonesiaTest extends TestCase
 
         $this->actingAs($this->superadmin)
             ->post('/master/komoditas/impor-bi')
-            ->assertSessionHas('success', '2 komoditas Bank Indonesia berhasil diimpor. 2 komoditas dilewati karena sudah terdaftar.');
+            ->assertSessionHas('success', '3 komoditas Bank Indonesia berhasil diimpor. 2 komoditas dilewati karena sudah terdaftar.');
 
-        $this->assertSame(4, Komoditas::count());
+        $this->assertSame(5, Komoditas::count());
 
         $this->actingAs($this->superadmin)
             ->post('/master/komoditas/impor-bi')
             ->assertSessionHas('success', 'Semua komoditas Bank Indonesia sudah terdaftar.');
 
-        $this->assertSame(4, Komoditas::count());
+        $this->assertSame(5, Komoditas::count());
     }
 
     public function test_tenant_users_cannot_import(): void
@@ -125,7 +129,7 @@ class KomoditasBankIndonesiaTest extends TestCase
             ->get('/master/komoditas/create')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('bi_commodities.available', true)
-                ->has('bi_commodities.options', 4)
+                ->has('bi_commodities.options', 5)
                 ->where('bi_commodities.options.1', ['value' => 'com_11', 'label' => 'Bawang Merah Ukuran Sedang (com_11)'])
             );
     }

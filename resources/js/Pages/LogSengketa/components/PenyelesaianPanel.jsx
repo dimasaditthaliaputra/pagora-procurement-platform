@@ -32,6 +32,12 @@ function formatDateTime(value) {
 export function PenyelesaianPanel({ dispute, resolveBlocker }) {
     const resolution = dispute.resolution ?? {};
     const isResolved = dispute.status === 'resolved';
+    const hasAwaitingVendorConfirmation =
+        Boolean(resolution.awaiting_reshipment_decision) ||
+        (dispute.credit_notes ?? []).some((note) => note.status === 'awaiting_vendor_confirmation') ||
+        (dispute.purchase_returns ?? []).some((item) => item.status === 'awaiting_vendor_confirmation');
+    const canShowProposeButton =
+        Boolean(dispute.can?.propose_resolution) && !hasAwaitingVendorConfirmation;
     const canShowResolveButton =
         Boolean(dispute.can?.resolve) &&
         Boolean(resolution.type) &&
@@ -42,7 +48,7 @@ export function PenyelesaianPanel({ dispute, resolveBlocker }) {
         Boolean(resolution.type) &&
         Boolean(resolveBlocker);
     const hasGovernanceActions =
-        Boolean(dispute.can?.propose_resolution) ||
+        canShowProposeButton ||
         canShowResolveButton ||
         showPendingConfirmationHint;
     const [resolveOpen, setResolveOpen] = useState(false);
@@ -124,7 +130,7 @@ export function PenyelesaianPanel({ dispute, resolveBlocker }) {
                         </p>
                         <div className="flex flex-wrap gap-2">
                             <Button size="sm" className="cursor-pointer" onClick={() => setReshipmentDecision('accept')}>
-                                Setujui Pengiriman Ulang
+                                Setujui
                             </Button>
                             <Button
                                 size="sm"
@@ -152,7 +158,7 @@ export function PenyelesaianPanel({ dispute, resolveBlocker }) {
 
                 {hasGovernanceActions && (
                     <div className="flex flex-col gap-2 pt-4 border-t">
-                        {dispute.can?.propose_resolution && (
+                        {canShowProposeButton && (
                             <Button asChild variant="outline" className="w-full gap-1.5">
                                 <Link href={`/log-sengketa/${dispute.uuid}/penyelesaian`}>
                                     <Handshake className="size-4" />

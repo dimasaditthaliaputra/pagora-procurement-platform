@@ -69,6 +69,7 @@ class DisputeResolutionService
 
         return [
             'resolution_options' => DisputeResolutionType::options(),
+            'has_awaiting_confirmation' => $this->hasAwaitingDocument($sengketa),
             ...$this->formOptions($sengketa),
         ];
     }
@@ -182,7 +183,7 @@ class DisputeResolutionService
 
             if ($this->hasAwaitingDocument($sengketa)) {
                 throw ValidationException::withMessages([
-                    'resolution_type' => 'Masih ada dokumen penyelesaian yang menunggu konfirmasi Vendor.',
+                    'resolution_type' => 'Masih ada pengajuan penyelesaian yang menunggu konfirmasi Vendor.',
                 ]);
             }
 
@@ -510,13 +511,15 @@ class DisputeResolutionService
         return $purchaseOrder->penerimaanBarang
             ->flatMap(fn ($receipt) => $receipt->items)
             ->filter(fn (PenerimaanBarangItem $line): bool => $line->status === StatusItemPenerimaan::Rejected
+                && ! ($line->poItem?->isRemoved() ?? false)
                 && ($sengketa->purchase_order_item_id === null || (int) $line->purchase_order_item_id === (int) $sengketa->purchase_order_item_id))
             ->values();
     }
 
     private function hasAwaitingDocument(Sengketa $sengketa): bool
     {
-        return $this->creditNoteRepository->hasAwaitingForDispute((int) $sengketa->id)
+        return ($sengketa->resolution_type === DisputeResolutionType::Reshipment && $sengketa->vendor_confirmed_at === null)
+            || $this->creditNoteRepository->hasAwaitingForDispute((int) $sengketa->id)
             || $this->purchaseReturnRepository->hasAwaitingForDispute((int) $sengketa->id);
     }
 

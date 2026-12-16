@@ -14,6 +14,7 @@ use App\Models\LogSengketa;
 use App\Models\PenerimaanBarang;
 use App\Models\PenerimaanBarangItem;
 use App\Models\Pengiriman;
+use App\Models\PoItem;
 use App\Models\PurchaseOrder;
 use App\Models\Role;
 use App\Models\Sengketa;
@@ -136,6 +137,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
         $query = $this->itemModel->newQuery()
             ->with($this->damageReportRelations())
             ->where('status', StatusItemPenerimaan::Rejected->value)
+            ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ))
             ->whereHas('goodsReceipt.purchaseOrder', function (Builder $poQuery) use ($tenantId): void {
                 $poQuery->where('perusahaan_buyer_id', $tenantId);
             });
@@ -154,6 +156,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
         $query = $this->itemModel->newQuery()
             ->with($this->damageReportRelations())
             ->where('status', StatusItemPenerimaan::Rejected->value)
+            ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ))
             ->whereHas('goodsReceipt.purchaseOrder', function (Builder $poQuery) use ($vendorId): void {
                 $poQuery->where('vendor_id', $vendorId)
                     ->where('status', '!=', StatusPurchaseOrder::Draft->value);
@@ -226,6 +229,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
             ->with($this->damageReportRelations())
             ->where('uuid', $itemUuid)
             ->where('status', StatusItemPenerimaan::Rejected->value)
+            ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ))
             ->whereHas('goodsReceipt.purchaseOrder', function (Builder $poQuery) use ($tenantId, $vendorId): void {
                 if ($tenantId !== null) {
                     $poQuery->where('perusahaan_buyer_id', $tenantId);
@@ -440,11 +444,14 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
 
         $totalInspections = $base()->count();
         $withRejections = $base()
-            ->whereHas('items', fn (Builder $q) => $q->where('status', StatusItemPenerimaan::Rejected->value))
+            ->whereHas('items', fn (Builder $q) => $q
+                ->where('status', StatusItemPenerimaan::Rejected->value)
+                ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ)))
             ->count();
 
         $rejectedItemsCount = $this->itemModel->newQuery()
             ->where('status', StatusItemPenerimaan::Rejected->value)
+            ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ))
             ->whereHas('goodsReceipt.purchaseOrder', fn (Builder $q) => $q->where('perusahaan_buyer_id', $tenantId))
             ->count();
 
@@ -478,11 +485,14 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
 
         $totalInspections = $base()->count();
         $withRejections = $base()
-            ->whereHas('items', fn (Builder $q) => $q->where('status', StatusItemPenerimaan::Rejected->value))
+            ->whereHas('items', fn (Builder $q) => $q
+                ->where('status', StatusItemPenerimaan::Rejected->value)
+                ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ)))
             ->count();
 
         $rejectedItemsCount = $this->itemModel->newQuery()
             ->where('status', StatusItemPenerimaan::Rejected->value)
+            ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ))
             ->whereHas('goodsReceipt.purchaseOrder', fn (Builder $q) => $q->where('vendor_id', $vendorId))
             ->count();
 
@@ -504,6 +514,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
     {
         $base = fn (): Builder => $this->itemModel->newQuery()
             ->where('status', StatusItemPenerimaan::Rejected->value)
+            ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ))
             ->whereHas('goodsReceipt.purchaseOrder', fn (Builder $q) => $q->where('perusahaan_buyer_id', $tenantId));
 
         $total = $base()->count();
@@ -531,6 +542,7 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
     {
         $base = fn (): Builder => $this->itemModel->newQuery()
             ->where('status', StatusItemPenerimaan::Rejected->value)
+            ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ))
             ->whereHas('goodsReceipt.purchaseOrder', fn (Builder $q) => $q->where('vendor_id', $vendorId));
 
         $total = $base()->count();
@@ -677,9 +689,13 @@ class PenerimaanBarangRepository implements PenerimaanBarangRepositoryInterface
 
         $resultFilter = trim((string) ($filters['result'] ?? ''));
         if ($resultFilter === 'accepted') {
-            $query->whereDoesntHave('items', fn (Builder $q) => $q->where('status', StatusItemPenerimaan::Rejected->value));
+            $query->whereDoesntHave('items', fn (Builder $q) => $q
+                ->where('status', StatusItemPenerimaan::Rejected->value)
+                ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ)));
         } elseif ($resultFilter === 'rejected') {
-            $query->whereHas('items', fn (Builder $q) => $q->where('status', StatusItemPenerimaan::Rejected->value));
+            $query->whereHas('items', fn (Builder $q) => $q
+                ->where('status', StatusItemPenerimaan::Rejected->value)
+                ->whereHas('poItem', fn (Builder $piQ) => PoItem::filterActive($piQ)));
         }
 
         $vendorUuid = trim((string) ($filters['vendor_uuid'] ?? ''));

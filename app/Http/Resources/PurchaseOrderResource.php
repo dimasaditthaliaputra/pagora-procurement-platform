@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
-use App\Enums\NegotiationStatus;
 use App\Helpers\LocationHelper;
 use App\Models\PurchaseOrder;
 use Illuminate\Http\Request;
@@ -42,7 +41,7 @@ class PurchaseOrderResource extends JsonResource
         $user = $request->user();
         $isVendorUser = $user?->isVendor() ?? false;
 
-        $items = $this->poItems->map(function ($item) use ($isVendorUser) {
+        $items = $this->resolveActivePoItems()->map(function ($item) use ($isVendorUser) {
             $komoditas = $item->komoditas;
             $ceilingValue = $isVendorUser
                 ? null
@@ -52,7 +51,6 @@ class PurchaseOrderResource extends JsonResource
             $hargaSatuan = $item->harga_satuan_po !== null
                 ? (float) round((float) $item->harga_satuan_po)
                 : ($isVendorUser ? null : (float) round((float) $item->estimated_unit_price));
-            $removed = $item->status_item === NegotiationStatus::Removed;
 
             return [
                 'uuid' => $item->uuid,
@@ -63,7 +61,7 @@ class PurchaseOrderResource extends JsonResource
                 'harga_satuan_po' => $hargaSatuan,
                 'estimasi_harga_satuan' => $isVendorUser ? null : (float) round((float) $item->estimated_unit_price),
                 'harga_tawar_vendor' => $item->harga_tawar_vendor !== null ? (float) round((float) $item->harga_tawar_vendor) : null,
-                'subtotal' => $hargaSatuan !== null && ! $removed ? (float) round((float) $item->jumlah_pesanan * $hargaSatuan) : null,
+                'subtotal' => $hargaSatuan !== null ? (float) round((float) $item->jumlah_pesanan * $hargaSatuan) : null,
                 'harga_pagu' => $isVendorUser ? null : $hargaPagu,
                 'status_item' => $item->status_item?->value,
                 'status_item_label' => $item->status_item?->label(),
@@ -72,11 +70,11 @@ class PurchaseOrderResource extends JsonResource
 
         $totalPo = (float) round((float) $items->sum('subtotal'));
         $hasAnyCeiling = ! $isVendorUser && $items->contains(
-            fn (array $i): bool => $i['status_item'] !== NegotiationStatus::Removed->value && $i['harga_pagu'] !== null
+            fn (array $i): bool => $i['harga_pagu'] !== null
         );
         $totalPagu = $hasAnyCeiling
             ? (float) round((float) $items
-                ->filter(fn (array $i): bool => $i['status_item'] !== NegotiationStatus::Removed->value && $i['harga_pagu'] !== null)
+                ->filter(fn (array $i): bool => $i['harga_pagu'] !== null)
                 ->sum(fn (array $i): float => round((float) $i['jumlah_pesanan'] * (float) $i['harga_pagu'])))
             : null;
 

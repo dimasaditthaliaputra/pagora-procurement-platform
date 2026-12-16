@@ -262,6 +262,10 @@ class InvoiceService
                 $invoiceItems = [];
 
                 foreach ($availableItems as $item) {
+                    if ($item->isRemoved()) {
+                        continue;
+                    }
+
                     $quantity = (float) $item->getAttribute(
                         'jumlah_tersedia_ditagihkan'
                     );
@@ -427,6 +431,9 @@ class InvoiceService
 
         foreach ($invoice->items as $item) {
             $poItem = $item->purchaseOrderItem;
+            if ($poItem !== null && $poItem->isRemoved() && (float) $item->subtotal === 0.0) {
+                continue;
+            }
             $commodity = $poItem?->komoditas;
             $commodityName = $commodity?->name ?? 'Komoditas';
             $unit = $commodity?->unit ?? 'kg';

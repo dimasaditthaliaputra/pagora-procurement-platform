@@ -6,18 +6,20 @@
     <style>
         @page { margin: 35px 40px; }
         body { font-family: DejaVu Sans, sans-serif; color: #263238; font-size: 10.5px; line-height: 1.5; }
-        .section-title { font-size: 11.5px; font-weight: bold; color: #1e40af; margin: 16px 0 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; }
+        .section-title { font-size: 11px; font-weight: bold; color: #1e3a5f; margin: 16px 0 6px; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; }
         .grid-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
         .grid-table td.col { width: 50%; vertical-align: top; padding-right: 10px; }
+        .info-card { background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 10px; margin-top: 4px; }
         .info-table { width: 100%; border-collapse: collapse; }
         .info-table td { padding: 3px 2px; vertical-align: top; }
-        .label { color: #64748b; width: 115px; }
-        .items-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-        .items-table th { background: #1e40af; color: #ffffff; padding: 8px 7px; text-align: left; font-size: 10px; }
-        .items-table td { border-bottom: 1px solid #e2e8f0; padding: 8px 7px; }
+        .label { color: #475569; width: 115px; }
+        .items-table { width: 100%; border-collapse: collapse; margin-top: 8px; border: 1px solid #cbd5e1; }
+        .items-table th { background: #1e3a5f; color: #ffffff; padding: 8px 7px; text-align: left; font-size: 10px; }
+        .items-table td { border-bottom: 1px solid #cbd5e1; padding: 8px 7px; }
+        .items-table tr.alt td { background: #f8fafc; }
         .text-right { text-align: right; }
-        .total-box { margin-top: 14px; text-align: right; }
-        .total-value { font-size: 17px; font-weight: bold; color: #1e40af; }
+        .total-box { margin-top: 14px; text-align: right; background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px 14px; }
+        .total-value { font-size: 17px; font-weight: bold; color: #1e3a5f; margin-top: 2px; }
         .signature { margin-top: 38px; width: 100%; }
         .signature td { width: 50%; text-align: center; vertical-align: top; }
         .footer { margin-top: 35px; border-top: 1px solid #cbd5e1; padding-top: 10px; text-align: center; color: #64748b; font-size: 9px; }
@@ -72,14 +74,16 @@
     </table>
 
     <div class="section-title">INFORMASI PESANAN</div>
-    <table class="info-table">
-        <tr><td class="label">Nomor PO</td><td>: {{ $po->nomor_po }}</td></tr>
-        <tr><td class="label">Tanggal PO</td><td>: {{ $po->tanggal_po?->format('d/m/Y') ?? '-' }}</td></tr>
-        <tr><td class="label">Status PO</td><td>: {{ $po->status?->label() ?? ucfirst((string) ($po->status->value ?? $po->status)) }}</td></tr>
-        @if (!empty($po->catatan))
-            <tr><td class="label">Catatan</td><td>: {{ $po->catatan }}</td></tr>
-        @endif
-    </table>
+    <div class="info-card">
+        <table class="info-table">
+            <tr><td class="label">Nomor PO</td><td>: {{ $po->nomor_po }}</td></tr>
+            <tr><td class="label">Tanggal PO</td><td>: {{ $po->tanggal_po?->format('d/m/Y') ?? '-' }}</td></tr>
+            <tr><td class="label">Status PO</td><td>: {{ $po->status?->label() ?? ucfirst((string) ($po->status->value ?? $po->status)) }}</td></tr>
+            @if (!empty($po->catatan))
+                <tr><td class="label">Catatan</td><td>: {{ $po->catatan }}</td></tr>
+            @endif
+        </table>
+    </div>
 
     <div class="section-title">RINCIAN KOMODITAS PESANAN</div>
     <table class="items-table">
@@ -105,7 +109,7 @@
                         : ($unitPrice !== null ? round($qty * $unitPrice, 2) : 0.0);
                     $grandTotal += $sub;
                 @endphp
-                <tr>
+                <tr class="{{ $index % 2 === 1 ? 'alt' : '' }}">
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $item->komoditas->name ?? '-' }} {{ !empty($item->komoditas?->unit) ? '('.$item->komoditas->unit.')' : '' }}</td>
                     <td class="text-right">{{ number_format($qty, 3, ',', '.') }}</td>
@@ -119,7 +123,7 @@
     </table>
 
     <div class="total-box">
-        <div style="color: #64748b; font-size: 10px;">TOTAL NILAI PURCHASE ORDER</div>
+        <div style="color: #475569; font-size: 9.5px; font-weight: bold; letter-spacing: 0.3px;">TOTAL NILAI PURCHASE ORDER</div>
         <div class="total-value">Rp {{ number_format($grandTotal, 2, ',', '.') }}</div>
     </div>
 

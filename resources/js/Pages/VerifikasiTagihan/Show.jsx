@@ -184,7 +184,7 @@ export default function VerifikasiTagihanShow({ invoice, matching_evaluation, ca
                         <Button variant="outline" size="sm" asChild>
                             <a href={`/invoice/${data.uuid}/download`} download>
                                 <Download className="mr-1.5 size-4" />
-                                Unduh PDF
+                                Unduh Tagihan
                             </a>
                         </Button>
 

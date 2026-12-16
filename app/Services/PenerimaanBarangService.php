@@ -758,7 +758,9 @@ class PenerimaanBarangService
      */
     private function resolveInspectablePoItems(PurchaseOrder $po): Collection
     {
-        $unaccepted = $po->poItems->filter(function (PoItem $item): bool {
+        $activeItems = $po->resolveActivePoItems();
+
+        $unaccepted = $activeItems->filter(function (PoItem $item): bool {
             if (! $item->relationLoaded('penerimaanBarangItems')) {
                 return true;
             }
@@ -768,7 +770,7 @@ class PenerimaanBarangService
             );
         })->values();
 
-        return $unaccepted->isNotEmpty() ? $unaccepted : $po->poItems->values();
+        return $unaccepted->isNotEmpty() ? $unaccepted : $activeItems;
     }
 
     /**
@@ -860,13 +862,14 @@ class PenerimaanBarangService
             ->first()
             ?? $po->pengiriman->sortByDesc('id')->first();
 
+        $activeItems = $po->resolveActivePoItems();
         $inspectableUuids = $this->resolveInspectablePoItems($po)->pluck('uuid')->flip();
         $tenantId = (int) $po->perusahaan_buyer_id;
 
         $inspectableItems = [];
         $alreadyAcceptedItems = [];
 
-        foreach ($po->poItems as $item) {
+        foreach ($activeItems as $item) {
             $orderedQty = (float) $item->jumlah_pesanan;
             $shrinkageTolerance = self::resolveEffectiveShrinkageTolerance($item->komoditas, $tenantId);
             $minAcceptableQty = round($orderedQty * (1 - ($shrinkageTolerance / 100)), 3);
@@ -899,7 +902,7 @@ class PenerimaanBarangService
             'notes' => $po->catatan,
             'vendor_name' => $po->vendor?->company_name ?? 'Vendor',
             'vendor_phone' => $po->vendor?->phone,
-            'total_amount' => (float) $po->poItems->sum('subtotal'),
+            'total_amount' => (float) $activeItems->sum('subtotal'),
             'items_count' => count($inspectableItems),
             'items' => $inspectableItems,
             'already_accepted_items' => $alreadyAcceptedItems,

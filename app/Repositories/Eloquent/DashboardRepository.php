@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\NegotiationStatus;
 use App\Enums\RoleName;
 use App\Enums\StatusItemPenerimaan;
 use App\Enums\StatusKerjaSama;
@@ -21,6 +22,7 @@ use App\Models\KerjaSama;
 use App\Models\Komoditas;
 use App\Models\PenerimaanBarang;
 use App\Models\PenerimaanBarangItem;
+use App\Models\Pengiriman;
 use App\Models\PerusahaanBuyer;
 use App\Models\PoItem;
 use App\Models\PurchaseOrder;
@@ -31,6 +33,7 @@ use App\Models\UndanganVendor;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Repositories\Contracts\DashboardRepositoryInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -773,6 +776,7 @@ class DashboardRepository implements DashboardRepositoryInterface
         );
 
         $qcItemsAgg = $this->safeFirst(fn () => PenerimaanBarangItem::query()
+            ->whereHas('poItem', static fn (Builder $q) => PoItem::filterActive($q))
             ->whereHas('penerimaanBarang.purchaseOrder', static fn ($q) => $q->where('perusahaan_buyer_id', $tenantId))
             ->selectRaw("
             {$this->countFilter("status = 'accepted'")} as accepted_items,
@@ -912,6 +916,7 @@ class DashboardRepository implements DashboardRepositoryInterface
         try {
             return PenerimaanBarangItem::query()
                 ->where('status', StatusItemPenerimaan::Rejected->value)
+                ->whereHas('poItem', static fn (Builder $q) => PoItem::filterActive($q))
                 ->whereHas('penerimaanBarang.purchaseOrder', static fn ($q) => $q->where('perusahaan_buyer_id', $tenantId))
                 ->with([
                     'penerimaanBarang.purchaseOrder.vendor:id,uuid,company_name',
@@ -1096,7 +1101,10 @@ class DashboardRepository implements DashboardRepositoryInterface
                 StatusPurchaseOrder::Lunas->value,
             ];
 
-            $agreedValueAgg = PoItem::query()
+            $agreedValueQuery = PoItem::query();
+            PoItem::filterActive($agreedValueQuery);
+
+            $agreedValueAgg = $agreedValueQuery
                 ->whereHas('purchaseOrder', static fn ($q) => $q
                     ->where('perusahaan_buyer_id', $tenantId)
                     ->whereIn('status', $agreedStatuses))
@@ -1235,15 +1243,16 @@ class DashboardRepository implements DashboardRepositoryInterface
                 ->with([
                     'vendor:id,uuid,company_name,business_entity',
                     'pembuat:id,uuid,name',
-                    'poItems:id,purchase_order_id,jumlah_pesanan,harga_satuan_po,estimated_unit_price,subtotal',
+                    'poItems:id,purchase_order_id,jumlah_pesanan,harga_satuan_po,estimated_unit_price,subtotal,status_item',
                 ])
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')
                 ->limit($limit)
                 ->get()
                 ->map(static function (PurchaseOrder $po): array {
+                    $activeItems = $po->resolveActivePoItems();
                     $totalAmount = 0.0;
-                    foreach ($po->poItems as $item) {
+                    foreach ($activeItems as $item) {
                         $sub = (float) ($item->subtotal ?? 0);
                         if ($sub > 0) {
                             $totalAmount += $sub;
@@ -1266,7 +1275,7 @@ class DashboardRepository implements DashboardRepositoryInterface
                         'created_by_name' => $po->pembuat?->name ?? 'Internal Tenant',
                         'status' => $statusEnum?->value ?? (string) $po->status,
                         'status_label' => $statusEnum?->label() ?? (string) $po->status,
-                        'items_count' => $po->poItems->count(),
+                        'items_count' => $activeItems->count(),
                         'total_amount' => round($totalAmount, 2),
                         'tanggal_po' => $po->tanggal_po?->toDateString(),
                         'created_at' => $po->created_at?->toISOString(),
@@ -1394,8 +1403,9 @@ class DashboardRepository implements DashboardRepositoryInterface
             StatusPurchaseOrder::ReadyToPay->value,
             StatusPurchaseOrder::Lunas->value,
         ]);
+        $removedStatus = NegotiationStatus::Removed->value;
         $itemValueExpr = 'CASE WHEN po_item.subtotal IS NOT NULL AND po_item.subtotal > 0 THEN po_item.subtotal ELSE (COALESCE(po_item.jumlah_pesanan, 0) * COALESCE(po_item.harga_satuan_po, po_item.estimated_unit_price, 0)) END';
-        $agreedItemValueExpr = "CASE WHEN purchase_order.status IN ('{$agreedStatusesSql}') THEN ({$itemValueExpr}) ELSE 0 END";
+        $agreedItemValueExpr = "CASE WHEN purchase_order.status IN ('{$agreedStatusesSql}') AND COALESCE(po_item.status_item, '') != '{$removedStatus}' THEN ({$itemValueExpr}) ELSE 0 END";
 
         $poTrends = $this->safeMonthlyMetrics(
             fn () => PurchaseOrder::query()
@@ -1554,14 +1564,15 @@ class DashboardRepository implements DashboardRepositoryInterface
                 ->with([
                     'vendor:id,uuid,company_name,business_entity',
                     'pembuat:id,uuid,name',
-                    'poItems:id,purchase_order_id,jumlah_pesanan,harga_satuan_po,estimated_unit_price,subtotal',
+                    'poItems:id,purchase_order_id,jumlah_pesanan,harga_satuan_po,estimated_unit_price,subtotal,status_item',
                 ])
                 ->orderByDesc('created_at')
                 ->limit($limit)
                 ->get()
                 ->map(static function (PurchaseOrder $po): array {
+                    $activeItems = $po->resolveActivePoItems();
                     $totalAmount = 0.0;
-                    foreach ($po->poItems as $item) {
+                    foreach ($activeItems as $item) {
                         $sub = (float) ($item->subtotal ?? 0);
                         if ($sub > 0) {
                             $totalAmount += $sub;
@@ -1584,7 +1595,7 @@ class DashboardRepository implements DashboardRepositoryInterface
                         'created_by_name' => $po->pembuat?->name ?? 'Internal',
                         'status' => $statusEnum?->value ?? (string) $po->status,
                         'status_label' => $statusEnum?->label() ?? (string) $po->status,
-                        'items_count' => $po->poItems->count(),
+                        'items_count' => $activeItems->count(),
                         'total_amount' => round($totalAmount, 2),
                         'tanggal_po' => $po->tanggal_po?->toDateString(),
                         'created_at' => $po->created_at?->toISOString(),
@@ -1720,6 +1731,7 @@ class DashboardRepository implements DashboardRepositoryInterface
             ->count());
 
         $qcItemsAgg = $this->safeFirst(fn () => PenerimaanBarangItem::query()
+            ->whereHas('poItem', static fn (Builder $q) => PoItem::filterActive($q))
             ->whereHas('penerimaanBarang.purchaseOrder', static fn ($q) => $q->where('perusahaan_buyer_id', $tenantId))
             ->selectRaw("
             {$this->countFilter("status = '".StatusItemPenerimaan::Accepted->value."'")} as accepted_items,
@@ -1764,18 +1776,19 @@ class DashboardRepository implements DashboardRepositoryInterface
                 ])
                 ->with([
                     'vendor:id,uuid,company_name',
-                    'poItems:id,purchase_order_id,komoditas_id,jumlah_pesanan',
+                    'poItems:id,purchase_order_id,komoditas_id,jumlah_pesanan,status_item',
                     'poItems.komoditas:id,uuid,name,unit',
                 ])
                 ->orderByDesc('created_at')
                 ->limit($limit)
                 ->get()
                 ->map(static function (PurchaseOrder $po): array {
+                    $activeItems = $po->resolveActivePoItems();
                     $statusEnum = $po->status instanceof StatusPurchaseOrder
                         ? $po->status
                         : StatusPurchaseOrder::tryFrom((string) $po->status);
 
-                    $commodityNames = $po->poItems
+                    $commodityNames = $activeItems
                         ->map(static fn ($item) => $item->komoditas?->name)
                         ->filter()
                         ->values()
@@ -1787,7 +1800,7 @@ class DashboardRepository implements DashboardRepositoryInterface
                         'vendor_name' => $po->vendor?->company_name ?? 'Vendor',
                         'status' => $statusEnum?->value ?? (string) $po->status,
                         'status_label' => $statusEnum?->label() ?? (string) $po->status,
-                        'items_count' => $po->poItems->count(),
+                        'items_count' => $activeItems->count(),
                         'commodity_names' => $commodityNames,
                         'tanggal_po' => $po->tanggal_po?->toDateString(),
                         'created_at' => $po->created_at?->toISOString(),
@@ -1976,14 +1989,15 @@ class DashboardRepository implements DashboardRepositoryInterface
                 ->where('status', '!=', StatusPurchaseOrder::Draft->value)
                 ->with([
                     'perusahaanBuyer:id,uuid,company_name',
-                    'poItems:id,purchase_order_id,jumlah_pesanan,harga_satuan_po,harga_tawar_vendor,subtotal',
+                    'poItems:id,purchase_order_id,jumlah_pesanan,harga_satuan_po,harga_tawar_vendor,subtotal,status_item',
                 ])
                 ->orderByDesc('created_at')
                 ->limit($limit)
                 ->get()
                 ->map(static function (PurchaseOrder $po): array {
+                    $activeItems = $po->resolveActivePoItems();
                     $totalAmount = 0.0;
-                    foreach ($po->poItems as $item) {
+                    foreach ($activeItems as $item) {
                         $sub = (float) ($item->subtotal ?? 0);
                         if ($sub > 0) {
                             $totalAmount += $sub;
@@ -2005,7 +2019,7 @@ class DashboardRepository implements DashboardRepositoryInterface
                         'buyer_name' => $po->perusahaanBuyer?->company_name ?? 'Buyer',
                         'status' => $statusEnum?->value ?? (string) $po->status,
                         'status_label' => $statusEnum?->label() ?? (string) $po->status,
-                        'items_count' => $po->poItems->count(),
+                        'items_count' => $activeItems->count(),
                         'total_amount' => round($totalAmount, 2),
                         'tanggal_po' => $po->tanggal_po?->toDateString(),
                         'created_at' => $po->created_at?->toISOString(),
@@ -2152,7 +2166,7 @@ class DashboardRepository implements DashboardRepositoryInterface
                 ->where('status', StatusPurchaseOrder::Sengketa->value)
                 ->with([
                     'perusahaanBuyer:id,uuid,company_name',
-                    'poItems:id,purchase_order_id,jumlah_pesanan,harga_satuan_po,harga_tawar_vendor,subtotal',
+                    'poItems:id,purchase_order_id,jumlah_pesanan,harga_satuan_po,harga_tawar_vendor,subtotal,status_item',
                 ])
                 ->orderByDesc('updated_at')
                 ->limit($limit)
@@ -2160,7 +2174,7 @@ class DashboardRepository implements DashboardRepositoryInterface
 
             foreach ($disputedPos as $po) {
                 $totalAmount = 0.0;
-                foreach ($po->poItems as $item) {
+                foreach ($po->resolveActivePoItems() as $item) {
                     $sub = (float) ($item->subtotal ?? 0);
                     if ($sub > 0) {
                         $totalAmount += $sub;

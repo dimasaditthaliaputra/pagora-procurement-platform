@@ -8,7 +8,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
-import { formatRupiah } from '@/lib/format';
+import { formatDate, formatRupiah } from '@/lib/format';
 
 const MATCHING_LABELS = {
     pending: 'Menunggu Verifikasi',
@@ -26,7 +26,7 @@ export function getColumns() {
     return [
         {
             accessorKey: 'nomor_invoice_vendor',
-            header: 'Nomor Invoice',
+            header: 'Nomor Tagihan',
             cell: ({ row }) => {
                 const invoice = row.original;
                 return (
@@ -62,9 +62,11 @@ export function getColumns() {
         },
         {
             accessorKey: 'tanggal_invoice',
-            header: 'Tanggal',
+            header: 'Tanggal Tagihan',
             cell: ({ row }) => (
-                <span className="text-sm tabular-nums">{row.original.tanggal_invoice ?? '-'}</span>
+                <span className="text-sm tabular-nums">
+                    {row.original.tanggal_invoice ? formatDate(row.original.tanggal_invoice) : '-'}
+                </span>
             ),
         },
         {
@@ -78,7 +80,7 @@ export function getColumns() {
         },
         {
             accessorKey: 'status_matching',
-            header: 'Status Matching',
+            header: 'Status Pencocokan',
             cell: ({ row }) => {
                 const status = row.original.status_matching;
                 return (
@@ -111,7 +113,7 @@ export function getColumns() {
                                     className="size-8 p-0 cursor-pointer"
                                     onClick={(e) => e.stopPropagation()}
                                 >
-                                    <span className="sr-only">Aksi Invoice</span>
+                                    <span className="sr-only">Aksi Tagihan</span>
                                     <MoreHorizontal className="size-4" />
                                 </Button>
                             </DropdownMenuTrigger>
@@ -120,7 +122,7 @@ export function getColumns() {
                                 className="w-52"
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <DropdownMenuLabel>Aksi Invoice</DropdownMenuLabel>
+                                <DropdownMenuLabel>Aksi Tagihan</DropdownMenuLabel>
                                 <DropdownMenuItem asChild>
                                     <Link href={`/invoice/${invoice.uuid}`} className="cursor-pointer whitespace-nowrap">
                                         <Eye className="mr-2 size-4 shrink-0" />

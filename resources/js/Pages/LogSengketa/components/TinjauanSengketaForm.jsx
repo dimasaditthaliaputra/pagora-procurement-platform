@@ -216,7 +216,7 @@ export function TinjauanSengketaForm({ disputeUuid, poNumber, status, mode = 're
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={processing} className="cursor-pointer">
-                            Periksa Kembali
+                            Batal
                         </AlertDialogCancel>
                         <LoadingButton
                             type="button"
@@ -225,7 +225,7 @@ export function TinjauanSengketaForm({ disputeUuid, poNumber, status, mode = 're
                             onClick={handleConfirmSubmit}
                             className="cursor-pointer"
                         >
-                            {isVendor ? 'Ya, Kirim Tanggapan' : 'Ya, Simpan Catatan'}
+                            Kirim
                         </LoadingButton>
                     </AlertDialogFooter>
                 </AlertDialogContent>

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -8,15 +7,13 @@ import {
     Download,
     FileText,
     History,
-    Image as ImageIcon,
     Lock,
     MessagesSquare,
-    Paperclip,
     Receipt,
     Scale,
     Truck,
 } from 'lucide-react';
-import { formatDate, formatNumber, formatRupiah, formatTime } from '@/lib/format';
+import { formatCompactQuantity, formatDate, formatNumber, formatRupiah, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
@@ -24,7 +21,10 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { SengketaStatusBadge, SengketaTriggerBadge } from '@/Pages/LogSengketa/columns';
-import { BuktiFotoGallery, BuktiFotoLightbox } from '@/Pages/LogSengketa/components/BuktiFotoGallery';
+import {
+    BuktiFotoGallery,
+    DisputeLogAttachments,
+} from '@/Pages/LogSengketa/components/BuktiFotoGallery';
 import { DokumenPenyelesaianCard } from '@/Pages/LogSengketa/components/DokumenPenyelesaianCard';
 import { PenyelesaianPanel } from '@/Pages/LogSengketa/components/PenyelesaianPanel';
 import { TinjauanSengketaForm } from '@/Pages/LogSengketa/components/TinjauanSengketaForm';
@@ -67,8 +67,6 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
     const messages = dispute?.negotiation_messages ?? [];
     const logs = dispute?.logs ?? [];
     const isResolved = dispute?.status === 'resolved';
-
-    const [previewLogAttachment, setPreviewLogAttachment] = useState(null);
 
     const breadcrumbs = [
         { label: 'Log Sengketa', href: '/log-sengketa' },
@@ -124,7 +122,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                             <Button asChild className="h-9 gap-1.5">
                                 <a href={dispute.export_url}>
                                     <Download className="size-4" />
-                                    Unduh Sengketa PDF
+                                    Unduh Log Sengketa
                                 </a>
                             </Button>
                         )}
@@ -142,8 +140,8 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                     </Alert>
                 )}
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-                    <div className="lg:col-span-2 space-y-5">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div className="lg:col-span-2 flex flex-col gap-5">
                         {/* Ringkasan Kendala */}
                         <Card className="shadow-sm">
                             <CardHeader className="border-b">
@@ -199,22 +197,28 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
 
                                     {qc ? (
                                         <>
-                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 rounded-lg border bg-muted/20 p-4">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border bg-muted/20 p-4">
                                                 <DetailRow label="Diterima Fisik">
                                                     <span className="tabular-nums">
                                                         {formatNumber(qc.received_quantity)} {item.unit}
                                                     </span>
                                                 </DetailRow>
                                                 <DetailRow label="Selisih atau Susut">
-                                                    <span
-                                                        className={cn(
-                                                            'tabular-nums',
-                                                            qc.exceeds_tolerance && 'text-destructive'
-                                                        )}
-                                                    >
-                                                        {formatNumber(qc.shortage_quantity)} {item.unit} ·{' '}
-                                                        {formatNumber(qc.shrinkage_percentage)}%
-                                                    </span>
+                                                    <div className="flex flex-wrap items-center gap-2 tabular-nums">
+                                                        <span
+                                                            className={cn(
+                                                                qc.exceeds_tolerance && 'text-destructive'
+                                                            )}
+                                                        >
+                                                            {formatCompactQuantity(qc.shortage_quantity)} {item.unit}
+                                                        </span>
+                                                        <Badge
+                                                            variant={qc.exceeds_tolerance ? 'destructive' : 'outline'}
+                                                            className="text-[11px] px-1.5 py-0"
+                                                        >
+                                                            {formatNumber(qc.shrinkage_percentage, 1)}%
+                                                        </Badge>
+                                                    </div>
                                                 </DetailRow>
                                                 <DetailRow label="Petugas QC">{qc.inspector_name}</DetailRow>
                                                 <DetailRow label="Waktu Inspeksi">
@@ -336,7 +340,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                         )}
 
                         {/* Jejak Audit Log Sengketa */}
-                        <Card className="shadow-sm">
+                        <Card className="shadow-sm flex-1 flex flex-col">
                             <CardHeader className="border-b">
                                 <CardTitle className="text-base font-semibold flex items-center gap-2">
                                     <History className="size-4 text-primary" />
@@ -373,36 +377,11 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                                                 {log.message && (
                                                     <p className="mt-1.5 text-sm text-foreground whitespace-pre-line">{log.message}</p>
                                                 )}
-                                                {log.has_attachment && (
-                                                    log.attachment_is_image ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                setPreviewLogAttachment({
-                                                                    url: log.attachment_url,
-                                                                    filename: log.attachment_name,
-                                                                    title: 'Lampiran Foto Bukti Log Sengketa',
-                                                                    subtitle: `${log.author_name} · ${formatDateTime(log.created_at)}`,
-                                                                    alt: log.attachment_name || 'Lampiran foto bukti sengketa',
-                                                                })
-                                                            }
-                                                            className="mt-2 inline-flex items-center gap-1.5 rounded-md border bg-muted/30 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
-                                                        >
-                                                            <ImageIcon className="size-3.5 text-primary" />
-                                                            Lihat Foto Bukti
-                                                        </button>
-                                                    ) : (
-                                                        <a
-                                                            href={log.attachment_url}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="mt-2 inline-flex items-center gap-1.5 rounded-md border bg-muted/30 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors"
-                                                        >
-                                                            <Paperclip className="size-3.5" />
-                                                            Buka Lampiran
-                                                        </a>
-                                                    )
-                                                )}
+                                                <DisputeLogAttachments
+                                                    log={log}
+                                                    titlePrefix="Lampiran Foto Bukti Log Sengketa"
+                                                    subtitle={`${log.author_name} · ${formatDateTime(log.created_at)}`}
+                                                />
                                             </li>
                                         ))}
                                     </ol>
@@ -412,7 +391,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                     </div>
 
                     {/* Panel Samping */}
-                    <div className="lg:col-span-1 space-y-5">
+                    <div className="lg:col-span-1 flex flex-col gap-5">
                         <PenyelesaianPanel dispute={dispute} resolveBlocker={settlement?.resolve_blocker ?? null} />
 
                         {(dispute?.can?.review || dispute?.can?.respond) && (
@@ -425,7 +404,7 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                         )}
 
                         {po && (
-                            <Card className="shadow-sm">
+                            <Card className="shadow-sm flex-1 flex flex-col">
                                 <CardHeader className="pb-3 border-b">
                                     <CardTitle className="text-sm font-semibold flex items-center gap-2">
                                         <Building2 className="size-4 text-primary" />
@@ -549,16 +528,6 @@ export default function LogSengketaShow({ dispute: rawDispute, settlement }) {
                 </div>
             </div>
 
-            <BuktiFotoLightbox
-                open={Boolean(previewLogAttachment)}
-                onOpenChange={(open) => {
-                    if (!open) setPreviewLogAttachment(null);
-                }}
-                items={previewLogAttachment ? [previewLogAttachment] : []}
-                activeIndex={0}
-                title="Lampiran Foto Bukti Log Sengketa"
-                subtitle={dispute?.po_number ?? ''}
-            />
         </DashboardLayout>
     );
 }

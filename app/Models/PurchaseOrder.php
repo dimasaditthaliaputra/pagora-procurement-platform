@@ -8,6 +8,7 @@ use App\Enums\StatusPurchaseOrder;
 use Database\Factories\PurchaseOrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -98,6 +99,37 @@ class PurchaseOrder extends Model
     public function poItems(): HasMany
     {
         return $this->hasMany(PoItem::class, 'purchase_order_id');
+    }
+
+    /**
+     * Active PO items relationship excluding items removed during negotiation.
+     */
+    public function activePoItems(): HasMany
+    {
+        $relation = $this->poItems();
+        PoItem::filterActive($relation);
+
+        return $relation;
+    }
+
+    /**
+     * Return active PO items from the loaded relation (or query them when unloaded),
+     * excluding any item dropped/removed from the order.
+     *
+     * @return EloquentCollection<int, PoItem>
+     */
+    public function resolveActivePoItems(): EloquentCollection
+    {
+        $items = $this->relationLoaded('poItems')
+            ? $this->poItems
+            : $this->activePoItems()->get();
+
+        $active = $items
+            ->filter(static fn (PoItem $item): bool => $item->isActive())
+            ->values()
+            ->all();
+
+        return new EloquentCollection($active);
     }
 
     public function chatNegosiasi(): HasMany

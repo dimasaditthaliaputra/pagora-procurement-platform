@@ -6,15 +6,17 @@
     <style>
         @page { margin: 35px 40px; }
         body { font-family: DejaVu Sans, sans-serif; color: #263238; font-size: 10.5px; line-height: 1.5; }
-        .section-title { font-size: 11.5px; font-weight: bold; color: #1e40af; margin: 16px 0 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; }
+        .section-title { font-size: 11px; font-weight: bold; color: #1e3a5f; margin: 16px 0 6px; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; }
         .grid-table { width: 100%; border-collapse: collapse; }
         .grid-table td.col { width: 50%; vertical-align: top; padding-right: 10px; }
+        .info-card { background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 10px; margin-top: 4px; }
         .info-table { width: 100%; border-collapse: collapse; }
         .info-table td { padding: 3px 2px; vertical-align: top; }
-        .label { color: #64748b; width: 130px; }
-        .items-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-        .items-table th { background: #1e40af; color: #ffffff; padding: 8px 7px; text-align: left; font-size: 10px; }
-        .items-table td { border-bottom: 1px solid #e2e8f0; padding: 8px 7px; }
+        .label { color: #475569; width: 130px; }
+        .items-table { width: 100%; border-collapse: collapse; margin-top: 8px; border: 1px solid #cbd5e1; }
+        .items-table th { background: #1e3a5f; color: #ffffff; padding: 8px 7px; text-align: left; font-size: 10px; }
+        .items-table td { border-bottom: 1px solid #cbd5e1; padding: 8px 7px; }
+        .items-table tr.alt td { background: #f8fafc; }
         .text-right { text-align: right; }
         .signature { margin-top: 40px; width: 100%; }
         .signature td { width: 33.33%; text-align: center; vertical-align: top; }
@@ -70,14 +72,16 @@
     </table>
 
     <div class="section-title">INFORMASI ARMADA &amp; LOGISTIK</div>
-    <table class="info-table">
-        <tr><td class="label">Referensi Purchase Order</td><td>: {{ $po->nomor_po ?? '-' }}</td></tr>
-        <tr><td class="label">Ekspedisi / Kurir</td><td>: {{ $shipment->carrier_name ?? '-' }}</td></tr>
-        <tr><td class="label">Nomor Polisi Armada</td><td>: <strong>{{ $shipment->vehicle_plate_number ?? '-' }}</strong></td></tr>
-        <tr><td class="label">Rute Pengiriman</td><td>: {{ $shipment->route ?? '-' }}</td></tr>
-        <tr><td class="label">Estimasi Tiba</td><td>: {{ $shipment->estimated_arrival_date?->format('d/m/Y') ?? '-' }}</td></tr>
-        <tr><td class="label">Status Pengiriman</td><td>: {{ $shipment->status?->label() ?? ucfirst((string) ($shipment->status->value ?? $shipment->status)) }}</td></tr>
-    </table>
+    <div class="info-card">
+        <table class="info-table">
+            <tr><td class="label">Referensi Purchase Order</td><td>: {{ $po->nomor_po ?? '-' }}</td></tr>
+            <tr><td class="label">Ekspedisi / Kurir</td><td>: {{ $shipment->carrier_name ?? '-' }}</td></tr>
+            <tr><td class="label">Nomor Polisi Armada</td><td>: <strong>{{ $shipment->vehicle_plate_number ?? '-' }}</strong></td></tr>
+            <tr><td class="label">Rute Pengiriman</td><td>: {{ $shipment->route ?? '-' }}</td></tr>
+            <tr><td class="label">Estimasi Tiba</td><td>: {{ $shipment->estimated_arrival_date?->format('d/m/Y') ?? '-' }}</td></tr>
+            <tr><td class="label">Status Pengiriman</td><td>: {{ $shipment->status?->label() ?? ucfirst((string) ($shipment->status->value ?? $shipment->status)) }}</td></tr>
+        </table>
+    </div>
 
     <div class="section-title">DAFTAR MUATAN BARANG</div>
     <table class="items-table">
@@ -91,7 +95,7 @@
         </thead>
         <tbody>
             @forelse ($activeItems as $index => $item)
-                <tr>
+                <tr class="{{ $index % 2 === 1 ? 'alt' : '' }}">
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $item->komoditas->name ?? '-' }}</td>
                     <td>{{ $item->komoditas->unit ?? '-' }}</td>

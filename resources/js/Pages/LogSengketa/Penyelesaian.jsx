@@ -12,11 +12,11 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { notify } from '@/lib/notify';
-import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
+import { formatCompactQuantity, formatDate, formatNumber, formatRupiah } from '@/lib/format';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { CurrencyInput } from '@/Components/currency-input';
 import { LoadingButton } from '@/Components/loading-button';
-import { Alert, AlertDescription } from '@/Components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -201,8 +201,16 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                     </Button>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                     <form onSubmit={submit} noValidate className="lg:col-span-2 flex flex-col gap-5">
+                        {options?.has_awaiting_confirmation && (
+                            <Alert className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                                <AlertTitle>Menunggu Konfirmasi Vendor</AlertTitle>
+                                <AlertDescription className="text-xs">
+                                    Pengajuan penyelesaian sebelumnya masih menunggu tanggapan dari Vendor. Pengajuan baru hanya dapat dilakukan setelah Vendor menyetujui atau menolak penyelesaian tersebut.
+                                </AlertDescription>
+                            </Alert>
+                        )}
                         <Card className="shadow-sm">
                     <CardHeader className="border-b">
                         <CardTitle className="text-base font-semibold">
@@ -522,7 +530,7 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                                                         Selisih atau Susut
                                                     </span>
                                                     <span className="font-medium text-foreground tabular-nums">
-                                                        {formatNumber(item.shortage_quantity)} {item.unit}
+                                                        {formatCompactQuantity(item.shortage_quantity)} {item.unit}
                                                     </span>
                                                 </div>
                                             </div>
@@ -546,8 +554,8 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                     </Card>
                 )}
 
-                <Card className="shadow-sm">
-                    <CardContent className="p-5 space-y-2">
+                <Card className="shadow-sm flex-1 flex flex-col">
+                    <CardContent className="p-5 space-y-2 flex-1">
                         <Label htmlFor="resolution_notes" className="gap-1">
                             Alasan atau Catatan Penyelesaian
                             <span className="text-destructive">*</span>
@@ -575,7 +583,13 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                         <Button variant="outline" asChild disabled={processing}>
                             <Link href={`/log-sengketa/${dispute.uuid}`}>Batal</Link>
                         </Button>
-                        <LoadingButton type="submit" loading={processing} loadingText="Mengirim..." className="cursor-pointer">
+                        <LoadingButton
+                            type="submit"
+                            loading={processing}
+                            loadingText="Mengirim..."
+                            disabled={Boolean(options?.has_awaiting_confirmation)}
+                            className="cursor-pointer"
+                        >
                             Kirim ke Vendor
                         </LoadingButton>
                     </CardFooter>
@@ -583,8 +597,8 @@ export default function LogSengketaPenyelesaian({ dispute: rawDispute, form: opt
                     </form>
 
                     {/* Panel Samping: Ringkasan Sengketa */}
-                    <aside className="lg:col-span-1 lg:sticky lg:top-6 space-y-5">
-                        <Card className="shadow-sm">
+                    <aside className="lg:col-span-1 flex flex-col gap-5">
+                        <Card className="shadow-sm flex-1 flex flex-col">
                             <CardHeader className="pb-3 border-b">
                                 <div className="flex items-center justify-between gap-2">
                                     <CardTitle className="text-sm font-semibold flex items-center gap-2">

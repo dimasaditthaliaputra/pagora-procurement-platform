@@ -8,26 +8,22 @@ import {
     Camera,
     ClipboardCheck,
     FileText,
-    Image as ImageIcon,
     Lock,
     Scale,
     ShieldAlert,
     Truck,
     UserCheck,
 } from 'lucide-react';
-import { formatDate, formatNumber, formatRupiah } from '@/lib/format';
+import { formatCompactQuantity, formatDate, formatNumber, formatRupiah, formatTime } from '@/lib/format';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/Components/ui/dialog';
+    BuktiFotoLightbox,
+    DisputeLogAttachments,
+} from '@/Pages/LogSengketa/components/BuktiFotoGallery';
 import { TambahBuktiKerusakanForm } from '@/Pages/InspeksiQc/components/TambahBuktiKerusakanForm';
 import {
     DamageTriggerBadge,
@@ -52,7 +48,19 @@ export default function InspeksiQcDamageReportShow({ damage_report: rawReport })
     const logs = dispute?.logs ?? [];
     const hasShrinkageTolerance = typeof report?.shrinkage_tolerance === 'number';
 
-    const [previewPhoto, setPreviewPhoto] = useState(null);
+    const [activeInitialPhotoIdx, setActiveInitialPhotoIdx] = useState(null);
+
+    const initialPhotoItems = photos.map((photo, idx) => ({
+        ...photo,
+        title: `${report?.commodity_name ?? 'Komoditas'} - Bukti Awal #${idx + 1}`,
+        subtitle: po?.po_number ?? '',
+        alt: `Bukti kerusakan ${report?.commodity_name ?? ''} #${idx + 1}`,
+    }));
+
+    const formatDateTime = (value) => {
+        if (!value) return '-';
+        return `${formatDate(value)}, ${formatTime(value)} WIB`;
+    };
 
     const breadcrumbs = [
         { label: 'Inspeksi QC', href: '/inspeksi-qc' },
@@ -70,12 +78,14 @@ export default function InspeksiQcDamageReportShow({ damage_report: rawReport })
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div>
-                        <h1 className="text-xl font-bold tracking-tight flex flex-wrap items-center gap-2">
-                            <ShieldAlert className="size-5 text-destructive" />
+                        <h1 className="text-xl font-bold tracking-tight flex items-center gap-2">
+                            <ShieldAlert className="size-5 text-destructive shrink-0" />
                             <span>Berita Acara Laporan Kerusakan Barang</span>
+                        </h1>
+                        <div className="flex flex-wrap items-center gap-2 mt-1.5">
                             {po?.po_number && (
-                                <span className="font-mono text-muted-foreground">
-                                    · {po.po_number}
+                                <span className="font-mono text-sm font-semibold text-foreground">
+                                    {po.po_number}
                                 </span>
                             )}
                             <DamageTriggerBadge
@@ -88,18 +98,18 @@ export default function InspeksiQcDamageReportShow({ damage_report: rawReport })
                                     label={dispute.status_label}
                                 />
                             )}
-                        </h1>
-                        <p className="text-xs text-muted-foreground mt-1">
-                            Dilaporkan oleh {report?.inspector?.name ?? 'QC Gudang'} pada{' '}
-                            {formatDate(report?.inspected_at || report?.created_at)}
-                        </p>
+                            <span className="text-xs text-muted-foreground">
+                                Dilaporkan oleh {report?.inspector?.name ?? 'QC Gudang'} pada{' '}
+                                {formatDate(report?.inspected_at || report?.created_at)}
+                            </span>
+                        </div>
                     </div>
 
                     <div className="flex flex-wrap items-center md:justify-end gap-2 shrink-0">
                         <Button variant="outline" size="sm" asChild className="h-8">
                             <Link href="/inspeksi-qc/laporan-kerusakan">
                                 <ArrowLeft className="mr-1.5 size-3.5" />
-                                Daftar Laporan Kerusakan
+                                Kembali
                             </Link>
                         </Button>
                         {report?.can?.view_receipt && report?.goods_receipt_uuid && (
@@ -178,8 +188,8 @@ export default function InspeksiQcDamageReportShow({ damage_report: rawReport })
                             <DetailRow label="Selisih / Penyusutan Fisik">
                                 <div className="flex flex-wrap items-center gap-2 tabular-nums">
                                     <span>
-                                        {formatNumber(report?.shortage_quantity)} {report?.unit} (
-                                        {formatNumber(report?.shrinkage_percent)}%)
+                                        {formatCompactQuantity(report?.shortage_quantity)} {report?.unit} (
+                                        {formatNumber(report?.shrinkage_percent, 1)}%)
                                     </span>
                                     {hasShrinkageTolerance && (
                                         <Badge
@@ -282,16 +292,11 @@ export default function InspeksiQcDamageReportShow({ damage_report: rawReport })
 
                         {photos.length > 0 && (
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                                {photos.map((photo) => (
+                                {photos.map((photo, idx) => (
                                     <button
-                                        key={photo.index}
+                                        key={photo.index ?? idx}
                                         type="button"
-                                        onClick={() =>
-                                            setPreviewPhoto({
-                                                url: photo.url,
-                                                title: `${report.commodity_name} - Bukti Awal #${photo.index + 1}`,
-                                            })
-                                        }
+                                        onClick={() => setActiveInitialPhotoIdx(idx)}
                                         className="group relative aspect-video overflow-hidden rounded-lg border bg-muted cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                     >
                                         <img
@@ -338,15 +343,15 @@ export default function InspeksiQcDamageReportShow({ damage_report: rawReport })
                                                         {log.author_name}
                                                     </strong>
                                                     <Badge variant="outline" className="text-[10px]">
-                                                        {log.type === 'evidence'
-                                                            ? 'Bukti Foto'
-                                                            : log.type === 'status_change'
-                                                              ? 'Pembukaan Sengketa'
-                                                              : 'Catatan'}
+                                                        {log.type === 'status_change'
+                                                            ? 'Pembukaan Sengketa'
+                                                            : log.type === 'evidence'
+                                                                ? 'Catatan Tambahan'
+                                                                : 'Catatan'}
                                                     </Badge>
                                                 </div>
                                                 <span className="text-muted-foreground tabular-nums">
-                                                    {formatDate(log.created_at)}
+                                                    {formatDateTime(log.created_at)}
                                                 </span>
                                             </div>
 
@@ -354,25 +359,11 @@ export default function InspeksiQcDamageReportShow({ damage_report: rawReport })
                                                 {log.message}
                                             </p>
 
-                                            {log.has_attachment && log.attachment_url && (
-                                                <div className="pt-1">
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            setPreviewPhoto({
-                                                                url: log.attachment_url,
-                                                                title: `Lampiran Log Sengketa #${idx + 1} - ${log.author_name}`,
-                                                            })
-                                                        }
-                                                        className="h-8 gap-1.5 text-xs cursor-pointer"
-                                                    >
-                                                        <ImageIcon className="size-3.5 text-primary" />
-                                                        Lihat Lampiran Foto Bukti
-                                                    </Button>
-                                                </div>
-                                            )}
+                                            <DisputeLogAttachments
+                                                log={log}
+                                                titlePrefix={`Lampiran Log Sengketa #${idx + 1}`}
+                                                subtitle={`${log.author_name} · ${formatDateTime(log.created_at)}`}
+                                            />
                                         </li>
                                     ))}
                                 </ol>
@@ -407,32 +398,18 @@ export default function InspeksiQcDamageReportShow({ damage_report: rawReport })
                 </div>
             </div>
 
-            {/* Modal Pratinjau Foto Bukti */}
-            <Dialog
-                open={Boolean(previewPhoto)}
+            {/* Modal Pratinjau Foto Bukti Awal */}
+            <BuktiFotoLightbox
+                open={activeInitialPhotoIdx !== null}
                 onOpenChange={(open) => {
-                    if (!open) setPreviewPhoto(null);
+                    if (!open) setActiveInitialPhotoIdx(null);
                 }}
-            >
-                <DialogContent className="sm:max-w-3xl">
-                    <DialogHeader>
-                        <DialogTitle>{previewPhoto?.title ?? 'Foto Bukti Kerusakan QC'}</DialogTitle>
-                        <DialogDescription>
-                            Bukti visual ketidaksesuaian penerimaan barang yang tersimpan secara
-                            immutable.
-                        </DialogDescription>
-                    </DialogHeader>
-                    {previewPhoto && (
-                        <div className="flex items-center justify-center rounded-lg bg-muted/40 p-2">
-                            <img
-                                src={previewPhoto.url}
-                                alt={previewPhoto.title}
-                                className="max-h-[70vh] w-auto rounded-md object-contain"
-                            />
-                        </div>
-                    )}
-                </DialogContent>
-            </Dialog>
+                items={initialPhotoItems}
+                activeIndex={activeInitialPhotoIdx ?? 0}
+                onActiveIndexChange={setActiveInitialPhotoIdx}
+                title="Foto Bukti Kerusakan QC"
+                subtitle={[report?.commodity_name, po?.po_number].filter(Boolean).join(' · ')}
+            />
         </DashboardLayout>
     );
 }

@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Enums\StatusItemPenerimaan;
 use App\Enums\StatusPengiriman;
+use App\Models\LogSengketa;
 use App\Models\PenerimaanBarang;
 use App\Models\PenerimaanBarangItem;
 use App\Models\Sengketa;
@@ -36,107 +37,98 @@ class PenerimaanBarangResource extends JsonResource
         $rejectedCount = 0;
 
         $mappedItems = $this->relationLoaded('items')
-            ? $this->items->map(function (PenerimaanBarangItem $item) use (&$acceptedCount, &$rejectedCount, $user): array {
-                $statusEnum = $item->status instanceof StatusItemPenerimaan
-                    ? $item->status
-                    : StatusItemPenerimaan::tryFrom((string) $item->status);
+            ? $this->items
+                ->filter(static fn (PenerimaanBarangItem $item): bool => ! ($item->relationLoaded('poItem') && $item->poItem !== null && $item->poItem->isRemoved()))
+                ->map(function (PenerimaanBarangItem $item) use (&$acceptedCount, &$rejectedCount, $user): array {
+                    $statusEnum = $item->status instanceof StatusItemPenerimaan
+                        ? $item->status
+                        : StatusItemPenerimaan::tryFrom((string) $item->status);
 
-                $statusValue = $statusEnum?->value ?? (string) $item->status;
-                $statusLabel = $statusEnum?->label() ?? ucfirst(str_replace('_', ' ', $statusValue));
+                    $statusValue = $statusEnum?->value ?? (string) $item->status;
+                    $statusLabel = $statusEnum?->label() ?? ucfirst(str_replace('_', ' ', $statusValue));
 
-                if ($statusEnum === StatusItemPenerimaan::Rejected) {
-                    $rejectedCount++;
-                } else {
-                    $acceptedCount++;
-                }
+                    if ($statusEnum === StatusItemPenerimaan::Rejected) {
+                        $rejectedCount++;
+                    } else {
+                        $acceptedCount++;
+                    }
 
-                $poItem = $item->relationLoaded('poItem') ? $item->poItem : null;
-                $commodity = ($poItem !== null && $poItem->relationLoaded('komoditas')) ? $poItem->komoditas : null;
+                    $poItem = $item->relationLoaded('poItem') ? $item->poItem : null;
+                    $commodity = ($poItem !== null && $poItem->relationLoaded('komoditas')) ? $poItem->komoditas : null;
 
-                $rawPhotos = is_array($item->rejection_photos) ? array_values($item->rejection_photos) : [];
-                $photoUrls = [];
-                foreach ($rawPhotos as $idx => $path) {
-                    if (is_string($path) && $path !== '') {
-                        $photoUrls[] = [
-                            'index' => $idx,
-                            'url' => route('inspeksi-qc.photo', [
-                                'itemUuid' => $item->uuid,
+                    $rawPhotos = is_array($item->rejection_photos) ? array_values($item->rejection_photos) : [];
+                    $photoUrls = [];
+                    foreach ($rawPhotos as $idx => $path) {
+                        if (is_string($path) && $path !== '') {
+                            $photoUrls[] = [
                                 'index' => $idx,
-                            ]),
+                                'url' => route('inspeksi-qc.photo', [
+                                    'itemUuid' => $item->uuid,
+                                    'index' => $idx,
+                                ]),
+                            ];
+                        }
+                    }
+
+                    /** @var Sengketa|null $dispute */
+                    $dispute = null;
+                    if ($poItem !== null && $poItem->relationLoaded('sengketa')) {
+                        $dispute = $poItem->sengketa->sortByDesc('id')->first();
+                    }
+
+                    $disputePayload = null;
+                    if ($dispute !== null) {
+                        $disputeLogs = $dispute->relationLoaded('logs')
+                            ? LogSengketa::consolidateTimeline(
+                                $dispute->logs,
+                                static fn (LogSengketa $log): string => route('inspeksi-qc.dispute-log.photo', ['logUuid' => $log->uuid])
+                            )
+                            : [];
+
+                        $disputePayload = [
+                            'uuid' => $dispute->uuid,
+                            'trigger_type' => $dispute->trigger_type,
+                            'trigger_type_label' => $dispute->triggerLabel(),
+                            'reason' => $dispute->reason,
+                            'status' => $dispute->status->value,
+                            'status_label' => $dispute->status->label(),
+                            'opened_at' => $dispute->opened_at?->toISOString(),
+                            'resolved_at' => $dispute->resolved_at?->toISOString(),
+                            'can_view_dispute' => (bool) $user?->can('view', $dispute),
+                            'logs' => $disputeLogs,
                         ];
                     }
-                }
 
-                /** @var Sengketa|null $dispute */
-                $dispute = null;
-                if ($poItem !== null && $poItem->relationLoaded('sengketa')) {
-                    $dispute = $poItem->sengketa->sortByDesc('id')->first();
-                }
+                    $orderedQty = round((float) ($poItem?->jumlah_pesanan ?? 0), 3);
+                    $receivedQty = round((float) $item->received_quantity, 3);
+                    $shortageQty = max(0.0, round($orderedQty - $receivedQty, 3));
+                    $shrinkagePercent = $orderedQty > 0
+                        ? round(($shortageQty / $orderedQty) * 100, 2)
+                        : 0.0;
 
-                $disputePayload = null;
-                if ($dispute !== null) {
-                    $disputeLogs = $dispute->relationLoaded('logs')
-                        ? $dispute->logs->map(function ($log): array {
-                            $hasAttachment = is_string($log->attachment_path) && $log->attachment_path !== '';
-
-                            return [
-                                'uuid' => $log->uuid,
-                                'type' => $log->type ?? 'note',
-                                'message' => $log->message,
-                                'has_attachment' => $hasAttachment,
-                                'attachment_url' => $hasAttachment
-                                    ? route('inspeksi-qc.dispute-log.photo', ['logUuid' => $log->uuid])
-                                    : null,
-                                'author_name' => ($log->relationLoaded('penulis') ? $log->penulis?->name : null) ?? 'Sistem',
-                                'created_at' => $log->created_at?->toISOString(),
-                            ];
-                        })->values()->all()
-                        : [];
-
-                    $disputePayload = [
-                        'uuid' => $dispute->uuid,
-                        'trigger_type' => $dispute->trigger_type,
-                        'trigger_type_label' => $dispute->triggerLabel(),
-                        'reason' => $dispute->reason,
-                        'status' => $dispute->status->value,
-                        'status_label' => $dispute->status->label(),
-                        'opened_at' => $dispute->opened_at?->toISOString(),
-                        'resolved_at' => $dispute->resolved_at?->toISOString(),
-                        'can_view_dispute' => (bool) $user?->can('view', $dispute),
-                        'logs' => $disputeLogs,
+                    return [
+                        'uuid' => $item->uuid,
+                        'po_item_uuid' => $poItem?->uuid,
+                        'commodity_uuid' => $commodity?->uuid,
+                        'commodity_name' => $commodity?->name ?? 'Komoditas',
+                        'unit' => $commodity?->unit ?? 'kg',
+                        'ordered_quantity' => $orderedQty,
+                        'received_quantity' => $receivedQty,
+                        'shortage_quantity' => $shortageQty,
+                        'shrinkage_percent' => $shrinkagePercent,
+                        'unit_price' => (float) ($poItem?->harga_satuan_po ?? 0),
+                        'subtotal' => (float) ($poItem?->subtotal ?? 0),
+                        'status' => $statusValue,
+                        'status_label' => $statusLabel,
+                        'notes' => $item->notes,
+                        'photos_count' => count($photoUrls),
+                        'photos' => $photoUrls,
+                        'damage_report_url' => $statusEnum === StatusItemPenerimaan::Rejected
+                            ? route('inspeksi-qc.damage-reports.show', ['itemUuid' => $item->uuid])
+                            : null,
+                        'dispute' => $disputePayload,
                     ];
-                }
-
-                $orderedQty = round((float) ($poItem?->jumlah_pesanan ?? 0), 3);
-                $receivedQty = round((float) $item->received_quantity, 3);
-                $shortageQty = max(0.0, round($orderedQty - $receivedQty, 3));
-                $shrinkagePercent = $orderedQty > 0
-                    ? round(($shortageQty / $orderedQty) * 100, 2)
-                    : 0.0;
-
-                return [
-                    'uuid' => $item->uuid,
-                    'po_item_uuid' => $poItem?->uuid,
-                    'commodity_uuid' => $commodity?->uuid,
-                    'commodity_name' => $commodity?->name ?? 'Komoditas',
-                    'unit' => $commodity?->unit ?? 'kg',
-                    'ordered_quantity' => $orderedQty,
-                    'received_quantity' => $receivedQty,
-                    'shortage_quantity' => $shortageQty,
-                    'shrinkage_percent' => $shrinkagePercent,
-                    'unit_price' => (float) ($poItem?->harga_satuan_po ?? 0),
-                    'subtotal' => (float) ($poItem?->subtotal ?? 0),
-                    'status' => $statusValue,
-                    'status_label' => $statusLabel,
-                    'notes' => $item->notes,
-                    'photos_count' => count($photoUrls),
-                    'photos' => $photoUrls,
-                    'damage_report_url' => $statusEnum === StatusItemPenerimaan::Rejected
-                        ? route('inspeksi-qc.damage-reports.show', ['itemUuid' => $item->uuid])
-                        : null,
-                    'dispute' => $disputePayload,
-                ];
-            })->values()->all()
+                })->values()->all()
             : [];
 
         $hasRejection = $rejectedCount > 0;

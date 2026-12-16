@@ -19,7 +19,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
-import { formatDate, formatNumber } from '@/lib/format';
+import { formatCompactQuantity, formatDate, formatNumber } from '@/lib/format';
 
 export function DamageTriggerBadge({ triggerType, label }) {
     if (triggerType === 'goods_mismatch') {
@@ -118,8 +118,8 @@ export function getDamageColumns({ onSortChange, isVendor = false }) {
                             {formatNumber(r.ordered_quantity)} {r.unit}
                         </span>
                         <span className="font-medium text-destructive">
-                            Selisih: {formatNumber(r.shortage_quantity)} {r.unit} (
-                            {formatNumber(r.shrinkage_percent)}%)
+                            Selisih: {formatCompactQuantity(r.shortage_quantity)} {r.unit} (
+                            {formatNumber(r.shrinkage_percent, 1)}%)
                         </span>
                     </div>
                 );

@@ -12,6 +12,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Vendor;
 use App\Repositories\Contracts\InvoiceRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -96,7 +97,10 @@ class InvoiceRepository implements InvoiceRepositoryInterface
      */
     public function getAvailableItems(PurchaseOrder $purchaseOrder): Collection
     {
-        $items = PoItem::query()
+        $itemsQuery = PoItem::query();
+        PoItem::filterActive($itemsQuery);
+
+        $items = $itemsQuery
             ->where('purchase_order_id', $purchaseOrder->id)
             ->whereHas('penerimaanBarangItems', function ($query) use ($purchaseOrder): void {
                 $query->whereIn('status', ['accepted', 'diterima', 'ditolak_sebagian'])
@@ -209,14 +213,17 @@ class InvoiceRepository implements InvoiceRepositoryInterface
     ): Collection {
         return PurchaseOrder::query()
             ->where('vendor_id', $vendorId)
-            ->whereHas('poItems.penerimaanBarangItems', function ($query): void {
-                $query->whereIn('status', ['accepted', 'diterima', 'ditolak_sebagian'])
-                    ->whereHas('penerimaanBarang', function ($receipt): void {
-                        $receipt->whereColumn(
-                            'goods_receipts.purchase_order_id',
-                            'purchase_order.id'
-                        );
-                    });
+            ->whereHas('poItems', function (Builder $poItemQ): void {
+                PoItem::filterActive($poItemQ);
+                $poItemQ->whereHas('penerimaanBarangItems', function ($query): void {
+                    $query->whereIn('status', ['accepted', 'diterima', 'ditolak_sebagian'])
+                        ->whereHas('penerimaanBarang', function ($receipt): void {
+                            $receipt->whereColumn(
+                                'goods_receipts.purchase_order_id',
+                                'purchase_order.id'
+                            );
+                        });
+                });
             })
             ->with([
                 'tenant:id,uuid,company_name',

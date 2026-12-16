@@ -486,6 +486,18 @@ class LaporanKerusakanQcTest extends TestCase
 
         $this->assertCount($initialLogsCount + 3, LogSengketa::where('dispute_id', $dispute->id)->get());
 
+        // Consolidated chronology groups split multi-photo evidence logs under their parent entry
+        $this->actingAs($this->qcA)
+            ->get("/inspeksi-qc/laporan-kerusakan/{$rejectedItem->uuid}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('InspeksiQc/DamageReportShow')
+                ->where('damage_report.data.dispute.logs_count', 3)
+                ->has('damage_report.data.dispute.logs', 3)
+                ->has('damage_report.data.dispute.logs.1.attachments', 2)
+                ->where('damage_report.data.dispute.logs.2.attachments', [])
+            );
+
         // Vendor A received in-app notification pointing to the damage report
         $this->assertTrue(
             Notification::where('user_id', $this->vendorUserA->id)

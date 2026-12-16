@@ -152,22 +152,22 @@ export default function PurchaseOrderNegosiasi({ negotiation: initialNegotiation
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-                    <Card className="flex flex-col overflow-hidden shadow-xs lg:col-span-2">
-                        <CardHeader className="border-b px-5 py-3.5">
+                <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
+                    <Card className="flex min-h-[65dvh] max-h-[75dvh] flex-col overflow-hidden shadow-xs lg:col-span-2 lg:min-h-[calc(100dvh-12.5rem)] lg:max-h-none">
+                        <CardHeader className="shrink-0 border-b px-5 py-3.5">
                             <CardTitle className="text-base font-semibold">Riwayat Negosiasi</CardTitle>
                             <CardDescription className="text-xs">
                                 Log aktivitas pengajuan harga per item, tawaran balasan vendor, kesepakatan, dan pengeluaran item.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="flex flex-col p-0">
+                        <CardContent className="flex min-h-0 flex-1 flex-col p-0">
                             <div
                                 ref={scrollRef}
                                 onScroll={(e) => {
                                     const box = e.currentTarget;
                                     stickToBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_BOTTOM_PX;
                                 }}
-                                className="h-[min(60vh,560px)] space-y-4 overflow-y-auto bg-muted/20 p-5"
+                                className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/20 p-5"
                                 aria-live="polite"
                                 aria-label="Riwayat negosiasi"
                             >
@@ -208,14 +208,14 @@ export default function PurchaseOrderNegosiasi({ negotiation: initialNegotiation
                         </CardContent>
                     </Card>
 
-                    <Card className="shadow-xs">
-                        <CardHeader className="border-b px-5 py-3.5">
+                    <Card className="flex flex-col shadow-xs">
+                        <CardHeader className="shrink-0 border-b px-5 py-3.5">
                             <CardTitle className="text-base font-semibold">Item Pesanan</CardTitle>
                             <CardDescription className="text-xs">
                                 {agreedCount} dari {activeItems.length} {hasRemovedItems ? 'item aktif' : 'item'} disepakati
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-3 p-4">
+                        <CardContent className="flex flex-1 flex-col justify-between gap-3 p-4">
                             <ul className="space-y-2.5">
                                 {negotiation.items.map((item) => (
                                     <NegotiationItemCard

@@ -470,6 +470,19 @@ class PembayaranTest extends TestCase
         ]);
     }
 
+    public function test_midtrans_test_notification_probe_returns_ok_without_touching_payments(): void
+    {
+        $this->postJson('/pembayaran/midtrans/notifikasi', [
+            'order_id' => 'payment_notif_test_123456',
+            'status_code' => '200',
+            'gross_amount' => '10000.00',
+            'signature_key' => 'dummy-test-signature',
+            'transaction_status' => 'settlement',
+        ])
+            ->assertOk()
+            ->assertJson(['message' => 'OK']);
+    }
+
     private function makeUser(RoleName $role, ?int $tenantId, ?int $vendorId): User
     {
         return User::factory()->create([

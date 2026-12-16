@@ -105,7 +105,13 @@ class PembayaranController extends Controller
     public function notification(MidtransNotificationRequest $request): JsonResponse
     {
         try {
-            $this->service->handleNotification($request->validated());
+            $validated = $request->validated();
+
+            if (str_starts_with((string) ($validated['order_id'] ?? ''), 'payment_notif_test_')) {
+                return response()->json(['message' => 'OK']);
+            }
+
+            $this->service->handleNotification($validated);
 
             return response()->json(['message' => 'OK']);
         } catch (AuthorizationException) {

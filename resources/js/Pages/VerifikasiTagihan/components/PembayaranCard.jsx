@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
-import { CheckCircle2, CreditCard } from 'lucide-react';
+import { CheckCircle2, CreditCard, RefreshCw } from 'lucide-react';
 import { formatDate, formatRupiah } from '@/lib/format';
 import { notify } from '@/lib/notify';
 import { LoadingButton } from '@/Components/loading-button';
@@ -75,18 +75,109 @@ export function PembayaranCard({ invoice, canPay, remainingAmount }) {
     const paidTotal = Number(invoice.paid_total ?? 0);
     const creditTotal = Number(invoice.confirmed_credit_total ?? 0);
     const isSettled = Number(remainingAmount) < 1;
+    const pendingPayment = payments.find((payment) => payment.status === 'pending') ?? null;
+    const initialMethod = pendingPayment?.method && PAYMENT_METHOD_OPTIONS.some((opt) => opt.value === pendingPayment.method)
+        ? pendingPayment.method
+        : 'all';
     const [processing, setProcessing] = useState(false);
-    const [selectedMethod, setSelectedMethod] = useState('all');
+    const [syncing, setSyncing] = useState(false);
+    const [syncNotice, setSyncNotice] = useState(null);
+    const [selectedMethod, setSelectedMethod] = useState(initialMethod);
+    const syncingRef = useRef(false);
+    const lastAutoSyncedUuidRef = useRef(null);
+    const lastFocusSyncAtRef = useRef(0);
 
-    const refresh = () => router.reload({ preserveScroll: true });
+    const refresh = useCallback(() => router.reload({ preserveScroll: true }), []);
 
-    const syncStatus = async () => {
-        try {
-            await fetch(`/pembayaran/${invoice.uuid}/sinkron`, { method: 'POST', headers: csrfHeaders(), credentials: 'same-origin' });
-        } finally {
-            refresh();
+    const syncStatus = useCallback(async ({ silent = false, reloadWhenPending = false } = {}) => {
+        if (syncingRef.current) {
+            return;
         }
-    };
+
+        syncingRef.current = true;
+        setSyncing(true);
+        if (!silent) {
+            setSyncNotice(null);
+        }
+
+        try {
+            const response = await fetch(`/pembayaran/${invoice.uuid}/sinkron`, {
+                method: 'POST',
+                headers: csrfHeaders(),
+                credentials: 'same-origin',
+            });
+            const body = await response.json().catch(() => null);
+
+            if (!response.ok) {
+                if (!silent) {
+                    notify.error(body?.message ?? 'Gagal memeriksa status pembayaran ke Midtrans.');
+                }
+                return;
+            }
+
+            const nextStatus = body?.data?.payment_status ?? null;
+
+            if (nextStatus === 'paid') {
+                setSyncNotice(null);
+                notify.success('Pembayaran berhasil dikonfirmasi. Tagihan ini sudah lunas.');
+                refresh();
+                return;
+            }
+
+            if (nextStatus === 'failed') {
+                setSyncNotice(null);
+                notify.error('Pembayaran gagal atau kedaluwarsa. Silakan lakukan pembayaran ulang.');
+                refresh();
+                return;
+            }
+
+            if (!silent) {
+                setSyncNotice('Status di Midtrans masih menunggu pembayaran.');
+                refresh();
+            } else if (reloadWhenPending) {
+                refresh();
+            }
+        } catch {
+            if (!silent) {
+                notify.error('Gagal memeriksa status pembayaran ke Midtrans.');
+            }
+        } finally {
+            syncingRef.current = false;
+            setSyncing(false);
+        }
+    }, [invoice.uuid, refresh]);
+
+    useEffect(() => {
+        if (!canPay || isSettled || !pendingPayment) {
+            return;
+        }
+
+        if (lastAutoSyncedUuidRef.current !== pendingPayment.uuid) {
+            lastAutoSyncedUuidRef.current = pendingPayment.uuid;
+            syncStatus({ silent: true });
+        }
+
+        const handleReturnToTab = () => {
+            if (document.visibilityState === 'hidden') {
+                return;
+            }
+
+            const now = Date.now();
+            if (now - lastFocusSyncAtRef.current < 3000) {
+                return;
+            }
+            lastFocusSyncAtRef.current = now;
+            syncStatus({ silent: true });
+        };
+
+        window.addEventListener('focus', handleReturnToTab);
+        document.addEventListener('visibilitychange', handleReturnToTab);
+
+        return () => {
+            window.removeEventListener('focus', handleReturnToTab);
+            document.removeEventListener('visibilitychange', handleReturnToTab);
+        };
+    }, [canPay, isSettled, pendingPayment, syncStatus]);
 
     const startPayment = async () => {
         setProcessing(true);
@@ -110,10 +201,10 @@ export function PembayaranCard({ invoice, canPay, remainingAmount }) {
 
             const snap = await loadSnap(body.data.snap_url, body.data.client_key);
             snap.pay(body.data.snap_token, {
-                onSuccess: syncStatus,
-                onPending: syncStatus,
-                onError: syncStatus,
-                onClose: syncStatus,
+                onSuccess: () => syncStatus(),
+                onPending: () => syncStatus({ silent: true, reloadWhenPending: true }),
+                onError: () => syncStatus(),
+                onClose: () => syncStatus({ silent: true, reloadWhenPending: true }),
             });
         } catch {
             notify.error('Pembayaran belum dapat dimulai. Periksa koneksi Anda lalu coba lagi.');
@@ -158,7 +249,7 @@ export function PembayaranCard({ invoice, canPay, remainingAmount }) {
                                 <Select
                                     value={selectedMethod}
                                     onValueChange={setSelectedMethod}
-                                    disabled={processing}
+                                    disabled={processing || syncing}
                                 >
                                     <SelectTrigger id="payment_method" className="h-9 w-full text-sm">
                                         <SelectValue placeholder="Pilih metode pembayaran" />
@@ -172,7 +263,7 @@ export function PembayaranCard({ invoice, canPay, remainingAmount }) {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <LoadingButton loading={processing} loadingText="Menyiapkan pembayaran..." onClick={startPayment} className="w-full gap-1.5 cursor-pointer">
+                            <LoadingButton loading={processing} disabled={syncing} loadingText="Menyiapkan pembayaran..." onClick={startPayment} className="w-full gap-1.5 cursor-pointer">
                                 <CreditCard className="size-4" />
                                 Bayar Sekarang
                             </LoadingButton>
@@ -183,10 +274,27 @@ export function PembayaranCard({ invoice, canPay, remainingAmount }) {
                 {payments.length > 0 && (
                     <ul className="space-y-2">
                         {payments.map((payment) => (
-                            <li key={payment.uuid} className="rounded-lg border p-3 text-sm space-y-1">
+                            <li key={payment.uuid} className="rounded-lg border p-3 text-sm space-y-1.5">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="font-mono font-semibold">{payment.number}</span>
-                                    <Badge variant={PAYMENT_STATUS_VARIANTS[payment.status] ?? 'gray'}>{payment.status_label}</Badge>
+                                    <div className="flex items-center gap-2">
+                                        <Badge variant={PAYMENT_STATUS_VARIANTS[payment.status] ?? 'gray'}>{payment.status_label}</Badge>
+                                        {payment.status === 'pending' && canPay && (
+                                            <LoadingButton
+                                                type="button"
+                                                variant="outline"
+                                                size="xs"
+                                                loading={syncing}
+                                                loadingText="Memeriksa..."
+                                                disabled={processing}
+                                                onClick={() => syncStatus()}
+                                                className="gap-1 cursor-pointer"
+                                            >
+                                                <RefreshCw className="size-3" />
+                                                Periksa Status
+                                            </LoadingButton>
+                                        )}
+                                    </div>
                                 </div>
                                 <p className="text-lg font-bold tabular-nums">{formatRupiah(payment.amount)}</p>
                                 <p className="text-xs text-muted-foreground">
@@ -194,6 +302,9 @@ export function PembayaranCard({ invoice, canPay, remainingAmount }) {
                                     {formatDate(payment.paid_at ?? payment.created_at)}
                                     {payment.reference_number ? ` · Ref. ${payment.reference_number}` : ''}
                                 </p>
+                                {payment.status === 'pending' && syncNotice && (
+                                    <p className="text-xs text-amber-700 dark:text-amber-400">{syncNotice}</p>
+                                )}
                             </li>
                         ))}
                     </ul>

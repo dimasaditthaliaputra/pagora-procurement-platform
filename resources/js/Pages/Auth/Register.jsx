@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { isEmail, isNpwp, isPhoneNumber, isPostalCode, normalizePhoneNumber, limitNpwpInput, limitNibInput, limitKtpInput, limitPhoneInput, limitPostalCodeInput } from '@/lib/validators';
 import {
     Building2,
+    BookOpen,
     ArrowRight,
     ArrowLeft,
     CheckCircle2,
@@ -850,12 +851,26 @@ export default function Register({ google_user = null, status = null, acceptance
                         <span>Kembali ke Beranda</span>
                     </Link>
 
-                    <Link
-                        href="/login"
-                        className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer sm:hidden"
-                    >
-                        Sudah punya akun? Masuk
-                    </Link>
+                    <div className="flex items-center gap-3 shrink-0">
+                        <a
+                            href="/files/docs/pagora-manual-book.pdf"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                            aria-label="Buku Panduan (buka dokumen PDF di tab baru)"
+                            title="Buku Panduan"
+                        >
+                            <BookOpen className="size-3.5 shrink-0" />
+                            <span>Buku Panduan</span>
+                        </a>
+
+                        <Link
+                            href="/login"
+                            className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer sm:hidden"
+                        >
+                            Masuk
+                        </Link>
+                    </div>
                 </div>
 
                 {/* Form Body Area */}
@@ -1947,10 +1962,6 @@ export default function Register({ google_user = null, status = null, acceptance
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
                 <div className="absolute bottom-0 left-0 right-0 p-10">
                     <blockquote className="space-y-3 text-white">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-xs text-xs font-medium border border-white/20">
-                            <ShieldCheck className="size-3.5 text-emerald-400" />
-                            <span>Ekosistem Pengadaan B2B Terpercaya</span>
-                        </div>
                         <p className="text-xl font-medium leading-relaxed">
                             "Integrasikan rantai pasok manufaktur Anda dengan efisiensi PO, transparansi harga acuan komoditas, dan tata kelola vendor modern."
                         </p>

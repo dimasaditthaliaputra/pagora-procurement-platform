@@ -27,6 +27,7 @@ import { notify } from '@/lib/notify';
 import { cn, sortCategoriesWithLainnyaLast } from '@/lib/utils';
 import {
     CheckCircle2,
+    BookOpen,
     ArrowLeft,
     ChevronLeft,
     ChevronRight,
@@ -1056,12 +1057,32 @@ export default function RegisterVendor({
                         </div>
                     </Link>
 
-                    <Button asChild variant="outline" size="sm" className="rounded-full gap-1.5">
-                        <Link href="/register">
-                            <ArrowLeft className="size-4" />
-                            <span>Kembali</span>
-                        </Link>
-                    </Button>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="h-8 w-8 sm:w-auto rounded-full px-0 sm:px-3 gap-1.5"
+                        >
+                            <a
+                                href="/files/docs/pagora-manual-book.pdf"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Buku Panduan (buka dokumen PDF di tab baru)"
+                                title="Buku Panduan"
+                            >
+                                <BookOpen className="size-3.5 shrink-0" />
+                                <span className="hidden sm:inline">Buku Panduan</span>
+                            </a>
+                        </Button>
+
+                        <Button asChild variant="outline" size="sm" className="rounded-full gap-1.5">
+                            <Link href="/register">
+                                <ArrowLeft className="size-4" />
+                                <span>Kembali</span>
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Pinned Wizard Stepper Bar */}

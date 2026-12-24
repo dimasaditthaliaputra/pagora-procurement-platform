@@ -35,8 +35,6 @@ import {
 import { Button } from '@/Components/ui/button';
 import { LoadingButton } from '@/Components/loading-button';
 import { Input } from '@/Components/ui/input';
-import { ThemeToggle } from '@/Components/ThemeToggle';
-import { NotificationBell } from '@/Components/NotificationBell';
 import {
     LayoutDashboard,
     Users,
@@ -153,12 +151,12 @@ export function AppSidebar({ className, ...props }) {
             className="border-r border-zinc-800/80 bg-zinc-950 text-zinc-100 transition-all duration-200"
             {...props}
         >
-            {/* Header: Logo, Theme Toggle, Notification Bell, & Quick Search */}
+            {/* Header: Brand Logo & Quick Search */}
             <SidebarHeader className="border-b border-zinc-800/80 px-4 py-4 group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 transition-all">
-                <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
+                <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
                     <Link
                         href="/dashboard"
-                        className="group/logo flex items-center gap-2.5 min-w-0 outline-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0"
+                        className="group/logo flex items-center gap-2.5 min-w-0 flex-1 outline-none group-data-[collapsible=icon]:flex-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0"
                     >
                         <div className="flex aspect-square size-9 group-data-[collapsible=icon]:size-8 items-center justify-center rounded-xl group-data-[collapsible=icon]:rounded-lg bg-white shadow-2xs border border-white/20 p-1.5 group-data-[collapsible=icon]:p-1 shrink-0 transition-transform duration-200 group-hover/logo:scale-105">
                             <img
@@ -180,12 +178,6 @@ export function AppSidebar({ className, ...props }) {
                             )}
                         </div>
                     </Link>
-
-                    {/* Quick Action Icons: Theme Toggle & Notification */}
-                    <div className="flex items-center gap-1 group-data-[collapsible=icon]:hidden shrink-0">
-                        <ThemeToggle className="text-zinc-400 hover:text-white hover:bg-white/10" />
-                        <NotificationBell />
-                    </div>
                 </div>
 
                 {/* Company Identity (Tenant / Vendor) */}

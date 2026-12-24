@@ -23,7 +23,7 @@ export function ThemeToggle({ className, variant = 'ghost', size = 'icon', ...pr
             <Button
                 variant={variant}
                 size={size}
-                className={cn('size-8 rounded-full', className)}
+                className={cn('size-9 sm:size-8 rounded-lg text-muted-foreground', className)}
                 disabled
                 {...props}
             >
@@ -40,13 +40,13 @@ export function ThemeToggle({ className, variant = 'ghost', size = 'icon', ...pr
                     variant={variant}
                     size={size}
                     className={cn(
-                        'size-8 rounded-full transition-colors relative',
+                        'size-9 sm:size-8 rounded-lg text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-colors relative shrink-0',
                         className
                     )}
                     title="Ubah tema tampilan"
                     {...props}
                 >
-                    <Sun className="size-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-amber-500" />
+                    <Sun className="size-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 text-amber-600 dark:text-amber-400" />
                     <Moon className="absolute size-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100 text-sky-400" />
                     <span className="sr-only">Ubah tema</span>
                 </Button>

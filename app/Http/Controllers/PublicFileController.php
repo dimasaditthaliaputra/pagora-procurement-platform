@@ -18,7 +18,7 @@ class PublicFileController extends Controller
      *
      * @var list<string>
      */
-    private const SERVABLE_DIRECTORIES = ['avatar', 'pengaturan', 'company-logos'];
+    private const SERVABLE_DIRECTORIES = ['avatar', 'pengaturan', 'company-logos', 'docs'];
 
     public function __invoke(string $path): StreamedResponse
     {
@@ -37,11 +37,20 @@ class PublicFileController extends Controller
 
         abort_unless($disk->exists($path), 404);
 
-        return $disk->response($path, null, [
-            // Stored names are random per upload, so a changed file always gets a new URL.
-            'Cache-Control' => 'public, max-age=2592000, immutable',
-            'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-        ]);
+        $isPdf = str_ends_with(strtolower($path), '.pdf');
+        $headers = $isPdf
+            ? [
+                'Content-Type' => 'application/pdf',
+                'Cache-Control' => 'public, max-age=86400',
+                'X-Content-Type-Options' => 'nosniff',
+            ]
+            : [
+                // Stored names are random per upload, so a changed file always gets a new URL.
+                'Cache-Control' => 'public, max-age=2592000, immutable',
+                'X-Content-Type-Options' => 'nosniff',
+                'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+            ];
+
+        return $disk->response($path, null, $headers);
     }
 }

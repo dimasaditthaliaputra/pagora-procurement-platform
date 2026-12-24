@@ -1,10 +1,12 @@
 import { Fragment } from 'react';
 import { Link, usePage } from '@inertiajs/react';
-import { ChartLine, LayoutDashboard } from 'lucide-react';
+import { BookOpen, ChartLine, LayoutDashboard } from 'lucide-react';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/Components/ui/sidebar';
 import { TooltipProvider } from '@/Components/ui/tooltip';
 import { Separator } from '@/Components/ui/separator';
+import { Button } from '@/Components/ui/button';
 import { AppSidebar } from '@/Components/AppSidebar';
+import { NotificationBell } from '@/Components/NotificationBell';
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -16,6 +18,8 @@ import {
 import { FlashHandler } from '@/Components/flash-handler';
 import { ThemeToggle } from '@/Components/ThemeToggle';
 import { cn } from '@/lib/utils';
+
+const MANUAL_BOOK_URL = '/files/docs/pagora-manual-book.pdf';
 
 export default function DashboardLayout({ children, breadcrumbs = [] }) {
     const { props, url } = usePage();
@@ -41,8 +45,8 @@ export default function DashboardLayout({ children, breadcrumbs = [] }) {
                 <AppSidebar />
                 <SidebarInset className="min-w-0 overflow-x-clip">
                     <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border/40 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-                        <div className="flex w-full items-center justify-between px-4">
-                            <div className="flex items-center gap-2">
+                        <div className="flex w-full items-center justify-between gap-2 px-4 min-w-0">
+                            <div className="flex items-center gap-2 min-w-0">
                                 <SidebarTrigger className="-ml-1" />
                                 <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
                                 {showDashboardHeaderTabs ? (
@@ -100,6 +104,31 @@ export default function DashboardLayout({ children, breadcrumbs = [] }) {
                                         </BreadcrumbList>
                                     </Breadcrumb>
                                 )}
+                            </div>
+
+                            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-9 w-9 sm:h-8 sm:w-auto rounded-lg border-border/80 bg-background px-0 sm:px-3 text-xs font-medium text-foreground shadow-none hover:bg-muted/80"
+                                >
+                                    <a
+                                        href={MANUAL_BOOK_URL}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label="Buku Panduan (buka dokumen PDF di tab baru)"
+                                        title="Buku Panduan"
+                                    >
+                                        <BookOpen className="size-4 sm:size-3.5 shrink-0 text-muted-foreground" />
+                                        <span className="hidden sm:inline">Buku Panduan</span>
+                                    </a>
+                                </Button>
+
+                                <Separator orientation="vertical" className="mx-0.5 hidden h-4 sm:block" />
+
+                                <ThemeToggle />
+                                <NotificationBell />
                             </div>
                         </div>
                     </header>

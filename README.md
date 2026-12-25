@@ -423,5 +423,6 @@ Konfigurasi deployment produksi ditujukan untuk **Heroku** dan didefinisikan pad
 
 ### Dokumentasi Terkait
 
+- [PAGORA Docs](https://pbl-docs.vercel.app/): dokumentasi teknis sistem pengadaan (arsitektur MVC dan Service Repository, alur data, aturan frontend, standar penulisan kode, serta alur kerja Git).
 - [Syarat dan Ketentuan](docs/terms-and-conditions.md) (sumber tampilan halaman `/syarat-dan-ketentuan` berada pada `docs/terms-and-conditions.json`).
-- **Buku Panduan Pengguna (PDF):** dapat diakses melalui tombol **Buku Panduan** pada header aplikasi setelah login (`/files/docs/pagora-manual-book.pdf`).
+- **Buku Panduan Pengguna (PDF):** dapat diakses melalui tombol **Buku Panduan** pada header dashboard, footer halaman publik, serta halaman registrasi (`/files/docs/pagora-manual-book.pdf`).
